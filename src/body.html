@@ -484,6 +484,24 @@
       <div class="fld"><label for="stDim">تعتيم</label><output id="stDimV"></output><input type="range" id="stDim" min="0" max="90"></div>
       <div class="fld"><label for="stBlur">تغبيش</label><output id="stBlurV"></output><input type="range" id="stBlur" min="0" max="30"></div>
     </div>
+    <div class="box tabp hqbox" data-p="sound" hidden style="grid-column:1/-1" id="hqBox">
+      <h3>صوت الاستوديو الكامل <span class="tag" id="hqTag"></span></h3>
+      <p class="note">ملفات البيانو الأصلية نفسها بدون أي ضغط: 24 بت، 48 كيلوهرتز، ستيريو حقيقي، وكل نوتة بطولها الكامل لين تختفي. 16 طبقة قوة، وصوت الأوتار لما ترفع إصبعك، وأصوات البيدال الحقيقية. الحجم ‎~750 ميقا تنزل مرة وحدة وتبقى بجهازك.</p>
+      <div class="hqbar" id="hqBar" hidden><i></i></div>
+      <div class="row"><button class="pri" id="hqGo">نزّل صوت الاستوديو</button><button id="hqStop" hidden>وقّف</button><button id="hqDel" hidden>احذفه</button><span class="note" id="hqState"></span></div>
+      <div class="fld" style="max-width:420px"><label for="hqMem">ذاكرة الصوت</label><select id="hqMem"><option value="1">1 جيجا (جهاز خفيف)</option><option value="2">2 جيجا (مستحسن)</option><option value="3">3 جيجا (كل الطبقات جاهزة)</option></select></div>
+    </div>
+    <div class="box tabp extbox" data-p="sound" hidden style="grid-column:1/-1" id="extBox">
+      <h3>صوت خارجي: نوار أو أي مكتبة Kontakt <span class="tag" id="extTag"></span></h3>
+      <p class="note">البرنامج يرسل عزفك وكل المعزوفات والتمارين لـ Kontakt، فتسمع صوت نوار نفسه. النوتات والتعليم والمدرب يشتغلون مثل ما هم.</p>
+      <div class="row"><button class="pri" id="extGo">جهّزها بضغطة</button><button id="extTest">جرّب كورد</button><button id="extOff" hidden>رجّع صوت البرنامج</button><span class="note" id="extState"></span></div>
+      <ol class="extsteps" id="extSteps" hidden>
+        <li><b>loopMIDI</b> (سلك ميدي وهمي، مجاني): نزّله وثبّته، افتحه واضغط <span class="kbd">+</span> مرة وحدة. فعّل من داخله إنه يشتغل مع ويندوز. <a href="https://www.tobias-erichsen.de/software/loopmidi.html" target="_blank" rel="noopener">صفحة التحميل</a></li>
+        <li><b>Native Access</b>: سجّل دخول ونزّل منه <b>Kontakt</b> و<b>Noire</b>. <a href="https://www.native-instruments.com/en/specials/native-access/" target="_blank" rel="noopener">Native Access</a> · <a href="https://www.native-instruments.com/en/products/komplete/keys/noire/" target="_blank" rel="noopener">صفحة نوار</a></li>
+        <li>افتح <b>Kontakt</b> كبرنامج لحاله، وحمّل Noire. من <b>Options ← MIDI</b> فعّل <b>loopMIDI Port</b> تحت Inputs، ولا تفعّل كيبوردك هناك. ومن <b>Audio</b> اختر <b>ASIO</b> (أو WASAPI) وخل الـ Latency على 128 أو 256.</li>
+        <li>ارجع هنا وخل الصفحة مفتوحة: البرنامج يلقط المنفذ لحاله ويعزف كورد تجربة.</li>
+      </ol>
+    </div>
     <div class="box tabp" data-p="sound" hidden>
       <h3>الآلة</h3>
       <div class="sw" id="stInst"></div>
@@ -497,6 +515,9 @@
         <div class="fld"><label for="tnBright">السطوع</label><output id="tnBrightV"></output><input type="range" id="tnBright" min="40" max="160"></div>
         <div class="fld"><label for="tnHard">حساسية القوة</label><output id="tnHardV"></output><input type="range" id="tnHard" min="50" max="160"></div>
         <div class="fld"><label for="tnRel">طول رجوع المفتاح</label><output id="tnRelV"></output><input type="range" id="tnRel" min="30" max="300"></div>
+        <div class="fld"><label for="tnWidth">عرض الستيريو</label><output id="tnWidthV"></output><input type="range" id="tnWidth" min="0" max="160"></div>
+        <div class="fld"><label for="tnRes">رنين الأوتار</label><output id="tnResV"></output><input type="range" id="tnRes" min="0" max="200"></div>
+        <div class="tog"><label for="tnFlip">اسمعه من مكان الجمهور (يعكس اليمين واليسار)</label><input type="checkbox" id="tnFlip"></div>
       </div>
       <div class="row"><button class="pri" id="fxTest">جرّب الصوت</button><span class="note">التأثيرات تنطبق على عزفك وعلى ملفات WAV والفيديو.</span></div>
       <div class="rack" id="liveRack"></div>

@@ -268,7 +268,7 @@ function startCapture(withVideo){audioGraph();routeInternal();const needPCM=S.aS
     else{const p=AC.createScriptProcessor(16384,2,2);p.onaudioprocess=e=>{REC.pcmL.push(new Float32Array(e.inputBuffer.getChannelData(0)));REC.pcmR.push(new Float32Array(e.inputBuffer.getChannelData(1)))};AUD.mix.connect(p);const z=AC.createGain();z.gain.value=0;p.connect(z);z.connect(AC.destination);REC.proc=p}}
   REC.chunks=[];REC.mr=null;if(withVideo){REC.capRes=S.aspect==='auto';if(REC.capRes)layout();const mime=pickMime();if(!mime||!cv.captureStream){msg('المتصفح ما يدعم تسجيل الفيديو، بنسجل الصوت والميدي بس');return}
     const vs=cv.captureStream(S.fps),st=new MediaStream([...vs.getVideoTracks(),...AUD.dest.stream.getAudioTracks()]);
-    try{REC.mr=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:S.mbps?S.mbps*1e6:(BITRATE[S.res]||24e6)*(S.fps>=120?1.6:S.fps<=30?.7:1),audioBitsPerSecond:320000})}catch(e){REC.mr=new MediaRecorder(st)}
+    const vbr=S.mbps?S.mbps*1e6:(BITRATE[S.res]||24e6)*(S.fps>=120?1.6:S.fps<=30?.7:1);try{REC.mr=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:vbr,audioBitsPerSecond:mime.includes('opus')?510000:320000})}catch(e){try{REC.mr=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:vbr,audioBitsPerSecond:320000})}catch(e2){REC.mr=new MediaRecorder(st)}}
     REC.mr.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data)};REC.mr.start(1000)}}
 function stopCapture(){if(REC.capRes){REC.capRes=false;setTimeout(layout,50)}return new Promise(res=>{if(REC.proc&&REC.proc.port){REC.proc.port.postMessage('flush')}if(REC.proc){try{REC.proc.disconnect();AUD.mix.disconnect(REC.proc)}catch(e){}REC.proc=null}
   const pcm=REC.pcmL.length?{L:REC.pcmL,R:REC.pcmR,sr:AC.sampleRate}:null;
@@ -307,6 +307,7 @@ let playTim=[];function replay(r,onEnd){playTim.forEach(clearTimeout);playTim=[]
   r.ev.forEach(([t,k,a,v])=>playTim.push(setTimeout(()=>{if(k===1)BUS.emit('on',a,v/127,'play');else if(k===0)BUS.emit('off',a,0,'play');else BUS.emit('pedal',!!a,0,'play')},t+200)));
   playTim.push(setTimeout(()=>{[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'play'));BUS.emit('pedal',false,0,'play');onEnd&&onEnd()},r.dur+400))}
 async function renderRecBuffer(r){const sr=48000,len=Math.ceil((r.dur/1000+4.5)*sr);
+  try{msg('أجهّز طبقات الصوت المطلوبة…');const hd=(settingsSound.tone&&settingsSound.tone.hard)||1;await SG.ensure(r.ev.filter(e=>e[1]===1).map(e=>[e[2],Math.pow(Math.max(.05,e[3]/127),hd)]))}catch(e){}
   const off=new OfflineAudioContext(2,len,sr),E=new Engine(off,{inst:ENG?ENG.inst:settingsSound.inst,vol:1,rev:settingsSound.rev,tone:settingsSound.tone});if(settingsSound.rack.length)await E.setRack(settingsSound.rack);
   r.ev.forEach(([t,k,a,v])=>{const tt=t/1000+.05;if(k===1)E.noteOn(a,v/127,tt);else if(k===0)E.noteOff(a,tt);else E.pedal(!!a,tt)});E.pedal(false,r.dur/1000+.1);
   const buf=await off.startRendering();const L=buf.getChannelData(0),R=buf.getChannelData(1);let pk=0;for(let i=0;i<L.length;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));const g=pk>0?.89/pk:1;for(let i=0;i<L.length;i++){L[i]*=g;R[i]*=g}return buf}
@@ -544,6 +545,29 @@ $('#cloudList').addEventListener('click',async e=>{const b=e.target.closest('[da
 /* live sound design */
 const TN=settingsSound.tone;const tnRng=(id,key)=>{const el=$(id),o=$(id+'V');el.value=Math.round(TN[key]*100);o.textContent=el.value+'%';el.oninput=()=>{TN[key]=el.value/100;o.textContent=el.value+'%';store.set('sound',settingsSound);if(ENG)ENG.tone=TN}};
 tnRng('#tnBright','bright');tnRng('#tnHard','hard');tnRng('#tnRel','rel');
+TN.width??=1;TN.res??=1;TN.flip??=false;tnRng('#tnWidth','width');tnRng('#tnRes','res');
+$('#tnWidth').addEventListener('input',()=>{if(ENG)ENG.setStereo()});$('#tnFlip').checked=!!TN.flip;$('#tnFlip').onchange=e=>{TN.flip=e.target.checked;store.set('sound',settingsSound);if(ENG)ENG.setStereo()};
+/* studio sound pack */
+(()=>{const mb=n=>(n/1048576).toFixed(0);const ui=()=>{const done=HQ.ready,busy=HQ.busy,pct=HQ.total?Math.round(HQ.got/HQ.total*100):0;
+    $('#hqTag').textContent=done?'شغّال ✓':busy?pct+'%':HQ.got?'ناقص':'';$('#hqTag').classList.toggle('ok',done);
+    $('#hqBar').hidden=!busy&&!(HQ.got&&!done);$('#hqBar i').style.width=pct+'%';
+    $('#hqGo').hidden=done;$('#hqGo').textContent=HQ.got&&!done?'كمّل التحميل':'نزّل صوت الاستوديو';$('#hqGo').disabled=busy;$('#hqStop').hidden=!busy;$('#hqDel').hidden=!(done||HQ.got)||busy;
+    $('#hqState').textContent=busy?`${HQ.got} من ${HQ.total} ملف · ${mb(HQ.bytes)} ميقا نزلت`:done?'البيانو يعزف الحين بالملفات الأصلية بدون ضغط':HQ.err||(HQ.got?`${HQ.got} من ${HQ.total} ملف موجودة`:'')};
+  HQ.listeners.push(ui);HQ.check().catch(()=>{});ui();
+  $('#hqGo').onclick=()=>{HQ.download().then(()=>{if(HQ.ready)toast('صوت الاستوديو جاهز ✓')})};$('#hqStop').onclick=()=>HQ.stop();
+  $('#hqDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟';setTimeout(()=>{delete b.dataset.sure;b.textContent='احذفه'},3000);return}HQ.remove()};
+  $('#hqMem').value=String(settingsSound.mem||2);$('#hqMem').onchange=e=>{settingsSound.mem=+e.target.value;store.set('sound',settingsSound);SG.reset()}})();
+/* external sound in one press */
+(()=>{let waiting=false;const name=()=>{const o=EXT.out();return o?o.name:''};
+  const ui=()=>{const live=EXT.on&&!!EXT.out();$('#extTag').textContent=live?'متصل ✓':EXT.on?'ينتظر Kontakt':'';$('#extTag').classList.toggle('ok',live);$('#extOff').hidden=!EXT.on;$('#extTest').hidden=!live;
+    $('#extState').textContent=live?'الصوت يطلع من '+name():waiting?'أدوّر على loopMIDI… سوّ الخطوات تحت وأنا ألقطه لحالي':EXT.on?'المنفذ مقفل. شغّل loopMIDI و Kontakt وأرجع ألقطه':'';$('#extSteps').hidden=!(waiting||(EXT.on&&!live))};
+  const test=()=>{eng();[[48,.62],[55,.6],[60,.66],[64,.7],[67,.72]].forEach(([m,v],i)=>tone(m,i*.09,2.4,v))};
+  const tryPick=()=>{const o=EXT.pick();if(!o)return false;if(MIDI.outSel===o.id){MIDI.outSel='';store.set('midiOut','')}if(!settingsSound.on){settingsSound.on=true;store.set('sound',settingsSound);const c=$('#stSnd');if(c)c.checked=true}
+    const was=EXT.on&&EXT.port===o.id;EXT.set(true,o.id);waiting=false;ui();if(!was){toast('وصلنا بـ '+o.name+' ✓ لو سمعت الكورد من نوار يعني كل شي تمام');setTimeout(test,250)}return true};
+  MIDI.listeners.push(()=>{if(waiting||(EXT.on&&!EXT.out()))tryPick();ui()});EXT.listeners.push(ui);
+  $('#extGo').onclick=async()=>{if(!MIDI.access){const ok=await MIDI.connect();if(!ok){$('#extState').textContent='المتصفح ما سمح بالميدي';return}}waiting=true;if(!tryPick())ui()};
+  $('#extTest').onclick=test;$('#extOff').onclick=()=>{waiting=false;EXT.set(false);ui();toast('رجع صوت البرنامج')};
+  if(EXT.on&&!MIDI.access)MIDI.connect().then(()=>{if(!EXT.out())tryPick();ui()});ui()})();
 let rackBusy=null;const liveRackStruct=()=>{store.set('sound',settingsSound);if(ENG){clearTimeout(rackBusy);rackBusy=setTimeout(()=>ENG.setRack(settingsSound.rack),60)}};
 rackUI($('#liveRack'),()=>settingsSound.rack,liveRackStruct,u=>{store.set('sound',settingsSound);if(ENG&&ENG.rack)ENG.rack.set(u.id,u.p)});
 $('#fxTest').onclick=()=>{eng();const seq=[[48,60,64,67],[43,59,62,67],[45,60,64,69],[41,60,65,69]];seq.forEach((ch,i)=>setTimeout(()=>{ch.forEach(m=>tone(m,0,1.1,.7));tone([76,74,72,72][i],.35,.6,.8)},i*900))};

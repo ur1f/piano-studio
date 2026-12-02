@@ -34,9 +34,11 @@ class Engine{
     this.bus=ctx.createGain();this.bus.gain.value=.55;
     this.pre=ctx.createGain();this.bus.connect(this.pre);this.pre.connect(dry);this.pre.connect(conv);conv.connect(wet);this.rack=null;this.tone=opt.tone||{bright:1,rel:1,hard:1};const sym=ctx.createConvolver();sym.buffer=resonanceIR(ctx);this.symG=ctx.createGain();this.symG.gain.value=0;const symHp=ctx.createBiquadFilter();symHp.type='highpass';symHp.frequency.value=180;this.pre.connect(symHp);symHp.connect(sym);sym.connect(this.symG);this.symG.connect(this.comp);
     const body=ctx.createBiquadFilter();body.type='lowshelf';body.frequency.value=140;body.gain.value=.8;const air=ctx.createBiquadFilter();air.type='highshelf';air.frequency.value=7500;air.gain.value=.6;const mud=ctx.createBiquadFilter();mud.type='peaking';mud.frequency.value=420;mud.Q.value=.9;mud.gain.value=-.8;
-    dry.connect(body);body.connect(mud);mud.connect(air);air.connect(this.comp);wet.connect(this.comp);this.comp.connect(this.out);this.out.connect(ctx.destination);
+    dry.connect(body);body.connect(mud);mud.connect(air);air.connect(this.comp);wet.connect(this.comp);const sp=ctx.createChannelSplitter(2),mg=ctx.createChannelMerger(2);this.stx=[0,1,2,3].map(()=>ctx.createGain());this.comp.connect(sp);sp.connect(this.stx[0],0);sp.connect(this.stx[1],1);sp.connect(this.stx[2],0);sp.connect(this.stx[3],1);this.stx[0].connect(mg,0,0);this.stx[1].connect(mg,0,0);this.stx[2].connect(mg,0,1);this.stx[3].connect(mg,0,1);mg.connect(this.out);this.setStereo();this.out.connect(ctx.destination);
     if(ctx.createMediaStreamDestination){try{this.stream=ctx.createMediaStreamDestination();this.out.connect(this.stream)}catch(e){}}
   }
+  /* stereo image: width 0 = mono, 1 = as recorded, 1.5 = wider; flip = hear it from the audience instead of the bench */
+  setStereo(){const T=this.tone||{},w=Math.max(0,Math.min(1.6,T.width??1)),a=(1+w)/2,b=(1-w)/2,f=!!T.flip;const g=this.stx;if(!g)return;g[0].gain.value=f?b:a;g[1].gain.value=f?a:b;g[2].gain.value=f?a:b;g[3].gain.value=f?b:a}
   async setRack(chain){const r=await buildRack(this.ctx,chain||[]);try{this.bus.disconnect()}catch(e){}if(this.rack)this.rack.dispose();this.bus.connect(r.input);r.output.connect(this.pre);this.rack=r;return r}
   now(){return this.ctx.currentTime}
   voice(m,vel,t){const c=this.ctx,f=440*2**((m-69)/12),v=Math.max(.05,vel);let inst=this.inst;if(inst==='grand'&&!GRAND.ready&&!SG.any)inst='piano';
@@ -50,18 +52,18 @@ class Engine{
     const sgs=(inst==='grand'||inst==='felt')?SG.get(m,inst==='felt'?Math.min(.34,v*.45):Math.pow(v,(this.tone&&this.tone.hard)||1)):null;
     if((inst==='grand'||inst==='felt')&&(sgs||GRAND.ready)){let best;if(sgs)best=sgs;else{best=GRAND.list[0];for(const s of GRAND.list)if(Math.abs(s.m-m)<Math.abs(best.m-m))best=s}const rate=2**((m-best.m)/12),felt=inst==='felt',real=!!sgs;
       const src=c.createBufferSource();src.buffer=best.b;src.playbackRate.value=rate;const TN=this.tone;
-      const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=felt?.5:.25;
+      const pure=real&&!felt&&TN.bright>=.99;const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=felt?.5:.25;
       const open=felt?Math.min(5200,(700+Math.pow(v,1.2)*2600)*TN.bright):real?Math.min(20000,15000*TN.bright):Math.min(19000,(900+Math.pow(v,1.5)*16000)*TN.bright),settle=felt?Math.max(420,open*.5):real?open*.8:Math.max(1400,open*.42);
-      lp.frequency.setValueAtTime(open,t);lp.frequency.setTargetAtTime(settle,t+.05,felt?.5:1.1);
+      if(!pure){lp.frequency.setValueAtTime(open,t);lp.frequency.setTargetAtTime(settle,t+.05,felt?.5:1.1)}
       const pan=c.createStereoPanner?c.createStereoPanner():null;
       const env=c.createGain(),rel=c.createGain();const g0=real?(felt?(.5+1.6*Math.pow(v,1.3*TN.hard))*2.4:Math.min(2.2,(best.g||1))*2.6):felt?.06+.8*Math.pow(v,1.9*TN.hard):.08+1.05*Math.pow(v,1.7*TN.hard);
       env.gain.setValueAtTime(felt?0:g0,t);if(felt)env.gain.linearRampToValueAtTime(g0,t+.012);
-      src.connect(lp);lp.connect(env);env.connect(rel);if(pan){const pa=real?.2:.55;pan.pan.value=Math.max(-pa,Math.min(pa,(m-64)/58*pa));rel.connect(pan);pan.connect(this.bus)}else rel.connect(this.bus);
+      if(pure)src.connect(env);else{src.connect(lp);lp.connect(env)}env.connect(rel);if(pan){const pa=real?(HQ.ready?0:.15):.55;pan.pan.value=Math.max(-pa,Math.min(pa,(m-64)/58*pa));rel.connect(pan);pan.connect(this.bus)}else rel.connect(this.bus);
       if(felt&&v>.15){const nb=GRAND.noise||(GRAND.noise=(()=>{const L=Math.floor(c.sampleRate*.06),b=c.createBuffer(1,L,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,4);return b})());
         const ns=c.createBufferSource();ns.buffer=nb;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=Math.min(4000,f*2.5);nf.Q.value=1.2;const ng=c.createGain();ng.gain.value=.05*v;ns.connect(nf);nf.connect(ng);ng.connect(this.bus);ns.start(t)}
       const end=t+best.b.duration/rate,relT=(m<48?.55:m<60?.38:m<84?.24:.12)*TN.rel*(felt?1.4:1);src.start(t);src.stop(end);
       const relN=real&&!felt?SG.rel(m):null,eng=this;
-      return {m,t,end,release:(tt)=>{tt=Math.max(tt,t+.01);if(relN){try{const rs=c.createBufferSource();rs.buffer=relN;const rg=c.createGain();rg.gain.value=.05*(.2+.8*v)*TN.bright;rs.connect(rg);rg.connect(eng.bus);rs.start(tt)}catch(e){}}if(tt>=end)return;rel.gain.setValueAtTime(1,tt);rel.gain.setTargetAtTime(.25,tt,relT/6);rel.gain.setTargetAtTime(0,tt+relT/3,relT/3);try{src.stop(tt+relT*3)}catch(e){}}}}
+      const vel127=Math.round(v*127);return {m,t,end,release:(tt,soft)=>{tt=Math.max(tt,t+.01);if(real&&!felt&&!soft&&tt<end&&(TN.res??1)>0){const hb=SG.harm(m,vel127);if(hb){try{const L=vel127>=45,held=tt-t,hs=c.createBufferSource();hs.buffer=hb.b;hs.playbackRate.value=2**((m-hb.m)/12);const hg=c.createGain();hg.gain.value=2.6*(TN.res??1)*(L?.63:1)*(.06+.94*Math.pow(vel127/127,2))*Math.pow(10,-(L?7.5:7)*Math.min(held,8)/20);hs.connect(hg);hg.connect(eng.bus);hs.start(tt)}catch(e){}}}if(relN){try{const rs=c.createBufferSource();rs.buffer=relN;const rg=c.createGain();rg.gain.value=.05*(.2+.8*v)*TN.bright;rs.connect(rg);rg.connect(eng.bus);rs.start(tt)}catch(e){}}if(tt>=end)return;rel.gain.setValueAtTime(1,tt);rel.gain.setTargetAtTime(.25,tt,relT/6);rel.gain.setTargetAtTime(0,tt+relT/3,relT/3);try{src.stop(tt+relT*3)}catch(e){}}}}
     if(inst==='felt')inst='piano';
     const env=c.createGain(),rel=c.createGain();env.connect(rel);rel.connect(this.bus);env.gain.value=0;const oscs=[];let relT=.12,end;
     const add=(type,mult,amp,det=0,dest=env)=>{const o=c.createOscillator();o.type=type;o.frequency.value=f*mult;o.detune.value=det;const g=c.createGain();g.gain.value=amp;o.connect(g);g.connect(dest);oscs.push(o);return {o,g}};
@@ -80,15 +82,16 @@ class Engine{
     }else{const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900+1400*v;lp.connect(env);add('sawtooth',1,.18,-8,lp);add('sawtooth',1,.18,8,lp);add('sine',.5,.25,0,lp);end=t+600;env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.3*v+.06,t+.45);relT=.6}
     oscs.forEach(o=>{o.start(t);o.stop(end+.05)});
     return {m,t,end,release:(tt)=>{tt=Math.max(tt,t+.01);if(tt>=end)return;rel.gain.setValueAtTime(1,tt);rel.gain.setTargetAtTime(0,tt,relT/3);oscs.forEach(o=>{try{o.stop(tt+relT*2.5)}catch(e){}})}}}
-  noteOn(m,vel=.8,t){t=t??this.now();const old=this.voices.get(m);if(old){old.forEach(v=>v.release(t));}
-    let n=0;this.voices.forEach(a=>n+=a.length);if(n>72){const k=this.voices.keys().next().value;this.voices.get(k).forEach(v=>v.release(t));this.voices.delete(k)}
+  noteOn(m,vel=.8,t){t=t??this.now();const old=this.voices.get(m);if(old){old.forEach(v=>v.release(t,true));}
+    if(EXT.live(this)){EXT.send([0x90,m,Math.max(1,Math.min(127,Math.round(vel*127)))],this,t);this.voices.set(m,[{m,t,release:tt=>EXT.send([0x80,m,0],this,tt)}]);return}
+    let n=0;this.voices.forEach(a=>n+=a.length);if(n>140){const k=this.voices.keys().next().value;this.voices.get(k).forEach(v=>v.release(t));this.voices.delete(k)}
     this.voices.set(m,[this.voice(m,vel,t)]);this.pend.delete(m)}
-  noteOff(m,t){t=t??this.now();if(this.sus){this.pend.add(m);return}const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}}
-  pedal(on,t){t=t??this.now();if(on!==this.sus&&(this.inst==='grand'||this.inst==='felt')){const pb=SG.pedalBuf(on);if(pb){try{const ps=this.ctx.createBufferSource();ps.buffer=pb;const pg=this.ctx.createGain();pg.gain.value=.09;ps.connect(pg);pg.connect(this.bus);ps.start(t)}catch(e){}}}this.sus=on;try{this.symG.gain.setTargetAtTime(on&&(this.inst==='grand'||this.inst==='felt'||this.inst==='piano')?.07:0,t,on?.08:.25)}catch(e){}if(!on){this.pend.forEach(m=>{const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}});this.pend.clear()}}
-  allOff(){const t=this.now();this.voices.forEach(a=>a.forEach(v=>v.release(t)));this.voices.clear();this.pend.clear();this.sus=false}
+  noteOff(m,t){t=t??this.now();if(EXT.live(this)){const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}return}if(this.sus){this.pend.add(m);return}const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}}
+  pedal(on,t){t=t??this.now();if(EXT.live(this)){EXT.send([0xb0,64,on?127:0],this,t);this.sus=on;return}if(on!==this.sus&&(this.inst==='grand'||this.inst==='felt')){const pb=SG.pedalBuf(on);if(pb){try{const ps=this.ctx.createBufferSource();ps.buffer=pb;const pg=this.ctx.createGain();pg.gain.value=.09;ps.connect(pg);pg.connect(this.bus);ps.start(t)}catch(e){}}}this.sus=on;try{this.symG.gain.setTargetAtTime(on&&(this.inst==='grand'||this.inst==='felt'||this.inst==='piano')?.07:0,t,on?.08:.25)}catch(e){}if(!on){this.pend.forEach(m=>{const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}});this.pend.clear()}}
+  allOff(){const t=this.now();if(EXT.live(this))EXT.panic();this.voices.forEach(a=>a.forEach(v=>v.release(t)));this.voices.clear();this.pend.clear();this.sus=false}
 }
 let AC=null,ENG=null;
-const settingsSound=Object.assign({inst:'grand',vol:.8,rev:.2,on:true,tone:{bright:1,rel:1,hard:1},rack:[]},store.get('sound',{}));
+const settingsSound=Object.assign({inst:'grand',vol:.8,rev:.2,on:true,tone:{bright:1,rel:1,hard:1,width:1,flip:false,res:1},rack:[],mem:2},store.get('sound',{}));
 function loadScript(name){return new Promise((res,rej)=>{const inl=document.querySelector(`script[data-lib="${name}"]`);const s=document.createElement('script');
   if(inl){s.textContent=inl.textContent;document.head.appendChild(s);res();return}s.src=name;s.onload=()=>res();s.onerror=()=>rej(new Error('ما قدرنا نحمل '+name));document.head.appendChild(s)})}
 const GRAND={ready:false,list:[],p:null,load(){if(this.p)return this.p;return this.p=(async()=>{if(!window.PIANO_SAMPLES)await loadScript('piano.js');
@@ -96,27 +99,58 @@ const GRAND={ready:false,list:[],p:null,load(){if(this.p)return this.p;return th
   const arr=await Promise.all(Object.entries(PIANO_SAMPLES).map(async([k,b64])=>{const mm=k.match(/^([A-Z]s?)(\d)$/);const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
     const b=await dc.decodeAudioData(u.buffer);return {m:(+mm[2]+1)*12+PC[mm[1]],b}}));this.list=arr.sort((a,b)=>a.m-b.m);this.ready=true;document.dispatchEvent(new Event('grand'))})().catch(e=>{console.warn(e);this.p=null})}};
 setTimeout(()=>GRAND.load(),1200);
-/* Salamander Grand, all 16 velocity layers (CC-BY 3.0, Alexander Holm), mono Opus, decoded on demand with a memory cap */
+/* Studio pack: the original Salamander Grand FLAC files (48 kHz, 24-bit, true stereo, full length, CC-BY 3.0 Alexander Holm), downloaded once and kept on this device */
+const HQ={COMMIT:'3382bf9496bba2486f5ab0de55a264d1dfc38404',SIZE:748397030,db:null,ready:false,busy:false,got:0,total:0,bytes:0,err:'',listeners:[],
+  url(k){return 'https://raw.githubusercontent.com/sfzinstruments/SalamanderGrandPiano/'+this.COMMIT+'/Samples/'+encodeURIComponent(k.replace(/s(\d)/,'#$1'))+'.flac'},
+  keys(){const R=SG.REG.map(x=>x[0]),k=[];for(let v=1;v<=16;v++)R.forEach(r=>k.push(r+'v'+v));for(let i=1;i<=88;i++)k.push('rel'+i);k.push('pedalD1','pedalD2','pedalU1','pedalU2');R.slice(0,23).forEach(r=>k.push('harmL'+r,'harmS'+r));return k},
+  open(){return this.db||(this.db=new Promise((res,rej)=>{const q=indexedDB.open('pianoHQ',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))},
+  async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('f',mode),s=t.objectStore('f');let out;const r=fn(s);if(r)r.onsuccess=()=>out=r.result;t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error)})},
+  get(k){return this.tx('readonly',s=>s.get(k))},
+  put(k,v){return this.tx('readwrite',s=>s.put(v,k))},
+  async have(){try{return new Set(await this.tx('readonly',s=>s.getAllKeys()))}catch(e){return new Set()}},
+  emit(){this.listeners.forEach(f=>{try{f()}catch(e){}})},
+  async check(){if(!window.indexedDB)return false;const h=await this.have(),all=this.keys();this.total=all.length;this.got=all.filter(k=>h.has(k)).length;this.ready=this.got===this.total;this.emit();return this.ready},
+  async download(){if(this.busy)return;this.busy=true;this.err='';this.bytes=0;this.emit();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+      const h=await this.have(),todo=this.keys().filter(k=>!h.has(k));let i=0,fails=0;
+      const worker=async()=>{while(i<todo.length&&this.busy){const k=todo[i++];let ok=false;for(let a=0;a<4&&!ok;a++){try{const r=await fetch(this.url(k),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const ab=await r.arrayBuffer();await this.put(k,ab);this.bytes+=ab.byteLength;this.got++;ok=true;this.emit()}catch(e){if(e&&e.name==='QuotaExceededError'){this.err='مساحة الجهاز ما تكفي، فضّي ‎1 جيجا تقريباً وكمّل';this.busy=false;break}this.err=String(e&&e.message||e);await new Promise(r=>setTimeout(r,800*(a+1)))}}if(!ok)fails++}};
+      await Promise.all([...Array(6)].map(worker));await this.check();if(this.ready){this.err='';SG.reset()}else if(fails)this.err='ما اكتمل التحميل ('+fails+' ملف). اضغط كمّل.'}
+    catch(e){this.err=String(e&&e.message||e)}finally{this.busy=false;this.emit()}},
+  stop(){this.busy=false},
+  async remove(){this.busy=false;try{const db=await this.open();db.close()}catch(e){}this.db=null;await new Promise(r=>{const q=indexedDB.deleteDatabase('pianoHQ');q.onsuccess=q.onerror=q.onblocked=()=>r()});this.ready=false;this.got=0;SG.reset();this.emit()}};
+/* Salamander Grand, all 16 velocity layers: lossless studio pack when present, otherwise the built-in stereo Opus packs; decoded on demand inside a memory budget */
 const SG={REG:[['A0',21],['C1',24],['Ds1',27],['Fs1',30],['A1',33],['C2',36],['Ds2',39],['Fs2',42],['A2',45],['C3',48],['Ds3',51],['Fs3',54],['A3',57],['C4',60],['Ds4',63],['Fs4',66],['A4',69],['C5',72],['Ds5',75],['Fs5',78],['A5',81],['C6',84],['Ds6',87],['Fs6',90],['A6',93],['C7',96],['Ds7',99],['Fs7',102],['A7',105],['C8',108]],
-  HV:[26,34,36,43,46,50,56,64,72,80,88,96,104,112,120,127],buf:new Map(),xbuf:new Map(),pend:new Set(),lay:{},ORDER:[8,11,5,13,7,10,3,15,9,6,12,4,14,2,16,1],any:false,started:false,max:260,
-  dc:null,ctx(){return this.dc||(this.dc=new OfflineAudioContext(2,1,44100))},
+  HV:[26,34,36,43,46,50,56,64,72,80,88,96,104,112,120,127],buf:new Map(),xbuf:new Map(),pend:new Set(),lay:{},ORDER:[8,11,5,13,7,10,3,15,9,6,12,4,14,2,16,1],any:false,started:false,bytes:0,gen:0,
+  budget(){return (settingsSound.mem||2)*1073741824},
+  dc:null,ctx(){return this.dc||(this.dc=new OfflineAudioContext(2,1,48000))},
   b2a(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer},
   async layer(v){if(this.lay[v])return this.lay[v];return this.lay[v]=loadScript('sgv'+String(v).padStart(2,'0')+'.js').then(()=>window.SGP['v'+v]).catch(e=>{this.lay[v]=null;throw e})},
-  async dec(r,v){const k=r+'v'+v;if(this.buf.has(k)||this.pend.has(k))return;const L=window.SGP&&window.SGP['v'+v];if(!L||!L[r])return;this.pend.add(k);
-    try{const b=await this.ctx().decodeAudioData(this.b2a(L[r]));this.buf.set(k,b);this.any=true;if(this.buf.size>this.max){const first=this.buf.keys().next().value;this.buf.delete(first)}}catch(e){}finally{this.pend.delete(k)}},
+  sz(b){return b.length*b.numberOfChannels*4},
+  keep(k,b){this.buf.set(k,b);this.bytes+=this.sz(b);this.any=true;while(this.bytes>this.budget()&&this.buf.size>1){const f=this.buf.keys().next().value;this.bytes-=this.sz(this.buf.get(f));this.buf.delete(f)}},
+  async raw(k){if(HQ.ready){const ab=await HQ.get(k);return ab||null}if(/v\d+$/.test(k)){const v=+k.split('v').pop(),r=k.replace(/v\d+$/,''),L=window.SGP&&window.SGP['v'+v];return L&&L[r]?this.b2a(L[r]):null}return window.SGP&&SGP.x&&SGP.x[k]?this.b2a(SGP.x[k]):null},
+  async dec(r,v){const k=r+'v'+v;if(this.buf.has(k)||this.pend.has(k))return;const g=this.gen;if(!HQ.ready&&!(window.SGP&&window.SGP['v'+v]&&window.SGP['v'+v][r]))return;this.pend.add(k);
+    try{const ab=await this.raw(k);if(!ab||g!==this.gen)return;const b=await this.ctx().decodeAudioData(ab);if(g===this.gen)this.keep(k,b)}catch(e){}finally{this.pend.delete(k)}},
   reg(m){let i=0,best=0;for(;i<this.REG.length;i++)if(Math.abs(this.REG[i][1]-m)<Math.abs(this.REG[best][1]-m))best=i;return this.REG[best]},
   lv(r,L){const R=window.SGP&&SGP.x&&SGP.x._rms;return R?R[r+'v'+L]||.1:[.033,.053,.067,.082,.096,.103,.116,.124,.133,.162,.189,.206,.218,.26,.26,.26][L-1]},
   target(r,vel){/* loudness the player asked for: interpolate between the centres of neighbouring layers */const lo=[1,27,35,37,44,47,51,57,65,73,81,89,97,105,113,121];let i=this.HV.findIndex(h=>vel<=h);const c=k=>(lo[k]+this.HV[k])/2;
     if(vel<=c(i)&&i>0){const t=(vel-c(i-1))/(c(i)-c(i-1));return this.lv(r,i)*(1-t)+this.lv(r,i+1)*t}if(i<15){const t=(vel-c(i))/(c(i+1)-c(i));return this.lv(r,i+1)*(1-t)+this.lv(r,i+2)*t}return this.lv(r,16)*(.9+.1*(vel-c(15))/6)},
+  want(m,v){const [r]=this.reg(m),vel=Math.max(1,Math.min(127,Math.round(v*127)));return [r,this.HV.findIndex(h=>vel<=h)+1]},
   get(m,v){if(!this.started)this.start();const [r,kc]=this.reg(m),vel=Math.max(1,Math.min(127,Math.round(v*127)));let L=this.HV.findIndex(h=>vel<=h)+1;const want=this.target(r,vel);
     const hit=this.buf.get(r+'v'+L);if(hit){this.buf.delete(r+'v'+L);this.buf.set(r+'v'+L,hit);return {m:kc,b:hit,g:want/this.lv(r,L)}}
-    if(this.lay[L]&&window.SGP&&window.SGP['v'+L])this.dec(r,L);else this.layer(L).then(()=>this.dec(r,L)).catch(()=>{});
+    if(HQ.ready||(this.lay[L]&&window.SGP&&window.SGP['v'+L]))this.dec(r,L);else this.layer(L).then(()=>this.dec(r,L)).catch(()=>{});
     for(let d=1;d<16;d++)for(const x of [L-d,L+d]){if(x<1||x>16)continue;const b=this.buf.get(r+'v'+x);if(b)return {m:kc,b,g:want/this.lv(r,x)}}return null},
-  rel(m){const k='rel'+(m-20);if(this.xbuf.has(k))return this.xbuf.get(k);this.decX(k);return null},
-  pedalBuf(on){const k=on?'pedalD1':'pedalU1';if(this.xbuf.has(k))return this.xbuf.get(k);this.decX(k);return null},
-  async decX(k){if(this.pend.has(k)||!window.SGP||!SGP.x||!SGP.x[k])return;this.pend.add(k);try{this.xbuf.set(k,await this.ctx().decodeAudioData(this.b2a(SGP.x[k])))}catch(e){}finally{this.pend.delete(k)}},
-  async start(){if(this.started)return;this.started=true;try{loadScript('sgx.js').then(()=>{for(let i=1;i<=88;i+=1)this.decX('rel'+i);['pedalD1','pedalU1'].forEach(k=>this.decX(k))}).catch(()=>{});
-      for(const v of this.ORDER){await this.layer(v);if(this.buf.size<this.max-30){for(const [r] of this.REG){await this.dec(r,v)}document.dispatchEvent(new Event('grand'))}await new Promise(r=>setTimeout(r,60))}}catch(e){console.warn('SG',e)}}};
+  /* everything a recording needs, decoded before an offline render so exports always use the exact layers */
+  async ensure(list){const need=new Set();list.forEach(([m,v])=>{const [r,L]=this.want(m,v);need.add(r+'|'+L)});for(const x of need){const [r,L]=x.split('|');if(!HQ.ready){try{await this.layer(+L)}catch(e){continue}}await this.dec(r,+L)}},
+  xget(k){if(this.xbuf.has(k))return this.xbuf.get(k);this.decX(k);return null},
+  rel(m){return this.xget('rel'+(m-20))},
+  pedalBuf(on){return this.xget((on?'pedalD':'pedalU')+(HQ.ready&&Math.random()<.5?2:1))},
+  /* string resonance heard when a damper falls (Salamander release resonances, ≥45 velocity uses the long set) */
+  harm(m,vel){if(!HQ.ready||m>88)return null;const [r,kc]=this.reg(Math.min(m,87));const b=this.xget('harm'+(vel>=45?'L':'S')+r);return b?{b,m:kc}:null},
+  async decX(k){if(this.pend.has(k))return;const g=this.gen;this.pend.add(k);try{const ab=await this.raw(k);if(ab&&g===this.gen){const b=await this.ctx().decodeAudioData(ab);if(g===this.gen)this.xbuf.set(k,b)}}catch(e){}finally{this.pend.delete(k)}},
+  reset(){this.gen++;this.buf.clear();this.xbuf.clear();this.pend.clear();this.bytes=0;this.any=false;this.started=false;this.start()},
+  async start(){if(this.started)return;this.started=true;const g=this.gen;try{await HQ.check()}catch(e){}
+    const xs=()=>{for(let i=1;i<=88;i+=1)this.decX('rel'+i);['pedalD1','pedalU1','pedalD2','pedalU2'].forEach(k=>this.decX(k));if(HQ.ready)this.REG.slice(0,23).forEach(([r])=>{this.decX('harmL'+r);this.decX('harmS'+r)})};
+    try{loadScript('sgx.js').then(xs).catch(()=>{if(HQ.ready)xs()});
+      for(const v of this.ORDER){if(g!==this.gen)return;if(!HQ.ready)await this.layer(v);if(this.bytes<this.budget()*.8){for(const [r] of this.REG){if(g!==this.gen)return;await this.dec(r,v)}document.dispatchEvent(new Event('grand'))}await new Promise(r=>setTimeout(r,40))}}catch(e){console.warn('SG',e)}}};
 setTimeout(()=>SG.start(),1500);
 /* more real instruments from free sample libraries (Rhodes: jlearman CC BY-NC, the rest VCSL CC0) */
 const SMP={KIND:{upright:{g:2.3,vt:.45,rel:.32,lp:16000},rhodes:{g:.55,vt:.7,rel:.35,lp:12000},harpsi:{g:5.5,vt:.15,rel:.22,lp:18000},porgan:{g:1.45,vt:.1,rel:.25,atk:.03,lp:12000},harp:{g:9,vt:.5,rel:1.6,lp:16000},vibes:{g:3.6,vt:.5,rel:1.4,lp:14000}},
@@ -126,8 +160,8 @@ const SMP={KIND:{upright:{g:2.3,vt:.45,rel:.32,lp:16000},rhodes:{g:.55,vt:.7,rel
   get(k,m,v){const I=this.I[k];if(!I){this.load(k);return null}const vel=Math.max(1,Math.min(127,Math.round(v*127)));let best=null,bs=1e9;
     for(const r of I.r){if(!r.buf)continue;const sc=(m>=r.lo&&m<=r.hi?0:Math.min(Math.abs(m-r.lo),Math.abs(m-r.hi))*10)+(vel>=r.lv&&vel<=r.hv?0:Math.min(Math.abs(vel-r.lv),Math.abs(vel-r.hv))*.2);if(sc<bs){bs=sc;best=r}}
     return best?{b:best.buf,kc:best.kc}:null}};
-window.__dbg={SG,get Engine(){return Engine},get SMP(){return SMP}};
-function eng(){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});ENG=new Engine(AC,settingsSound);if(settingsSound.rack.length)ENG.setRack(settingsSound.rack)}if(AC.state==='suspended')AC.resume();return ENG}
+window.__dbg={SG,HQ,get Engine(){return Engine},get SMP(){return SMP},get EXT(){return EXT},get ENG(){return ENG},get MIDI(){return MIDI}};
+function eng(){if(!AC){const AX=window.AudioContext||window.webkitAudioContext;try{AC=new AX({latencyHint:'interactive',sampleRate:48000})}catch(e){AC=new AX({latencyHint:'interactive'})}ENG=new Engine(AC,settingsSound);if(settingsSound.rack.length)ENG.setRack(settingsSound.rack)}if(AC.state==='suspended')AC.resume();return ENG}
 const tone=(m,when=0,dur=1.4,vel=.75)=>{const e=eng(),t=e.now()+when;e.noteOn(m,vel,t);setTimeout(()=>{const a=e.voices.get(m);if(a&&a[0].t===t)e.noteOff(m)},(when+dur)*1000)};
 const chordPlay=(ns,arp,gap=.3)=>ns.forEach((m,i)=>tone(m,arp?i*gap:i*.012,arp?1.3:2.2));
 /* click for metronome */
@@ -151,8 +185,18 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
     if(cmd===0x90&&d2>0)BUS.emit('on',d1,d2/127,'midi');else if(cmd===0x80||(cmd===0x90&&d2===0))BUS.emit('off',d1,0,'midi');
     else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,0,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
   upd(){const d=$('#midiDot');if(d){const n=this.inputs.length,busy=this.busy&&this.inputs.length&&this.inputs.every(i=>this.busy.has(i.id));d.classList.toggle('on',n>0&&!busy);d.classList.toggle('busy',!!busy);$('span',d).textContent=busy?'الميدي مستخدم في برنامج ثاني':n?(n===1?this.inputs[0].name:n+' أجهزة ميدي'):'وصّل الميدي';d.title=busy?'سكّر البرنامج الثاني اللي ماسك البيانو (مثل النسخة القديمة أو برنامج الصوت)، وبعدين اضغط هنا':'توصيل الميدي'}this.listeners.forEach(f=>f())}};
-BUS.on((type,a,b,src)=>{if(src==='silent'||!MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
+BUS.on((type,a,b,src)=>{if(src==='silent'||!MIDI.outSel)return;if(EXT.on&&EXT.port===MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
   if(type==='on')MIDI.send([0x90,a,Math.max(1,Math.round(b*127))]);else if(type==='off')MIDI.send([0x80,a,0]);else if(type==='pedal')MIDI.send([0xb0,64,a?127:0])});
+/* external sound: Noire (or any Kontakt / VST library) through a virtual MIDI cable; every note the app makes goes there with sample-accurate timestamps */
+const EXT={on:store.get('extOn',false),port:store.get('extPort',''),
+  out(){return this.port&&MIDI.access?MIDI.access.outputs.get(this.port)||null:null},
+  live(e){return this.on&&!!ENG&&e===ENG&&!!this.out()},
+  send(b,e,t){const o=this.out();if(!o)return;try{const ts=e&&t!=null?performance.now()+Math.max(0,t-e.ctx.currentTime)*1000:undefined;o.send(b,ts)}catch(x){}},
+  panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);o.send([0xb0,120,0])}catch(e){}},
+  pick(){const ins=new Set(MIDI.inputs.map(i=>i.name)),outs=MIDI.outputs.filter(o=>!/wavetable|microsoft gs/i.test(o.name));
+    return outs.find(o=>/loopmidi|loopbe|virtual|kontakt|noire|ext/i.test(o.name))||outs.find(o=>!ins.has(o.name))||null},
+  set(on,port){if(this.on&&!on)this.panic();this.on=on;if(port!==undefined)this.port=port;store.set('extOn',this.on);store.set('extPort',this.port);if(this.on&&MIDI.outSel===this.port){}this.listeners.forEach(f=>f())},
+  listeners:[]};
 /* computer keyboard → notes (layout independent via e.code) */
 const KEYMAP={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14,KeyP:15,Semicolon:16,Quote:17};
 let kbOct=store.get('kbOct',4);
