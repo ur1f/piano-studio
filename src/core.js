@@ -145,3 +145,12 @@ function route(){const h=(location.hash||'#home').slice(1);let pg=PAGES.includes
   if(el&&!PAGES.includes(h))requestAnimationFrame(()=>el.scrollIntoView());else scrollTo(0,0);
   document.dispatchEvent(new CustomEvent('page',{detail:pg}))}
 addEventListener('hashchange',route);
+
+/* drawn transport icons: playback glyphs in buttons become SVG, including when scripts swap them later */
+{const G={'▶':'<path d="M7 5v14l12-7z" class="f"/>','⏸':'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" class="f"/>','■':'<rect x="6" y="6" width="12" height="12" rx="1.5" class="f"/>','●':'<circle cx="12" cy="12" r="6.5" class="f"/>','✕':'<path d="M6 6l12 12M18 6 6 18"/>','✓':'<path d="M5 12.5l4.5 4.5L19 7"/>'};
+ const RX=/^\s*([▶⏸■●✕✓])️?\s*/;
+ const fix=b=>{if(!b||b.tagName!=='BUTTON'||b.querySelector(':scope>svg.ic'))return;const t=b.textContent,m=t.match(RX);if(!m)return;const rest=t.slice(m[0].length);
+   b.innerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${G[m[1]].replace(/class="f"/g,'fill="currentColor" stroke="none"')}</svg>`+(rest?`<span>${rest.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span>`:'');
+   if(!rest&&(b.dataset.icl||!b.getAttribute('aria-label'))){b.dataset.icl=1;b.setAttribute('aria-label',{'▶':'تشغيل','⏸':'إيقاف مؤقت','■':'إيقاف','●':'تسجيل','✕':'إغلاق','✓':'تم'}[m[1]])}};
+ const scan=r=>{if(r.nodeType!==1)r=r.parentElement;if(!r)return;const b=r.closest('button');if(b)fix(b);r.querySelectorAll&&r.querySelectorAll('button').forEach(fix)};
+ scan(document.body);new MutationObserver(ms=>{for(const m of ms){scan(m.target)}}).observe(document.body,{subtree:true,childList:true,characterData:true});}

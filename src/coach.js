@@ -77,9 +77,9 @@ function sampleNotes(p){const cl=[];p.notes.forEach(n=>{const l=cl[cl.length-1];
 function coPrompt(){const M=CO.metrics,p=CO.perf;return `أنت مدرب بيانو محترف ولطيف. الطالب سعودي، مستواه متوسط (يعزف Experience لإيناودي و The Winner Takes It All). اكتب بالعربي باللهجة السعودية، مختصر وواضح.
 حلّل عزفه من البيانات تحت بس، ولا تخترع شي مو موجود فيها. إذا البيانات من الصوت مو من الميدي، قل إن القوة تقريبية.
 الشكل المطلوب (نص عادي، بدون جداول):
-✅ اللي سويته زين: نقطة أو نقطتين محددة بالأرقام.
-⚠️ أهم 3 ملاحظات بالترتيب حسب الأهمية. لكل وحدة: وش صار (برقم من البيانات) ← ليش غالبًا صار (السبب الجسدي أو الذهني المحتمل) ← وش المفروض تسوي ← تمرين قصير محدد (مع سرعة مترونوم إذا يناسب).
-🎯 هدف الجلسة الجاية: جملة وحدة قابلة للقياس.
+اللي سويته زين: نقطة أو نقطتين محددة بالأرقام.
+أهم 3 ملاحظات بالترتيب حسب الأهمية. لكل وحدة: وش صار (برقم من البيانات) ← ليش غالبًا صار (السبب الجسدي أو الذهني المحتمل) ← وش المفروض تسوي ← تمرين قصير محدد (مع سرعة مترونوم إذا يناسب).
+هدف الجلسة الجاية: جملة وحدة قابلة للقياس.
 لا تتجاوز 230 كلمة.
 معنى الأرقام: velocity من 127. unevenPct = عدم انتظام الإيقاع بين ضربات المفروض متساوية. spreadMs = كم تتفرق نوتات الكورد الواحد. rhLateMs موجب = اليمين متأخر عن اليسار. drift موجب = تسارع. choppyPct = فراغات بين النوتات. timingMs سالب = مبكر. missedByFinger = النوتات اللي فاتته حسب رقم الإصبع المقترح.
 اسم العزف: ${CO.name}
@@ -100,11 +100,11 @@ function ruleFeedback(){const M=CO.metrics,good=[],bad=[];const S_=M.scores;
   if(M.song&&M.song.timingMs&&Math.abs(M.song.timingMs.avg)>50)bad.push(`أنت ${M.song.timingMs.avg<0?'تسبق':'تتأخر عن'} النوتات بمتوسط ${Math.abs(M.song.timingMs.avg)}ms. ${M.song.timingMs.avg<0?'لا تستعجل، استنى النوتة توصل الخط.':'طالع قدّام وجهّز أصابعك قبل.'}`);
   const C=CO.cmp;if(C){if(C.acc>=90)good.push(`عزفت ${C.ref.name} بدقة ${C.acc}%.`);const slips=C.wrong.filter(w=>w.d!=null&&Math.abs(w.d)<=2);if(slips.length>=2)bad.unshift(`${slips.length} نوتات ضغطت اللي جنبها (مثلاً عند ${slips[0].t.toFixed(1)} ث ضغطت ${nn(slips[0].m)} بدل ${nn(slips[0].want)}). هذا غالبًا من انزلاق الإصبع أو تغيير وضعية اليد متأخر. الحل: شغّل اليدين في الاستوديو وتمرّن على هالمكان ببطء مع تكرار A–B.`);if(C.missing.length>=4)bad.unshift(`فاتتك ${C.missing.length} نوتة من الأصل، أولها عند ${C.missing[0].rt.toFixed(1)} ث (${nn(C.missing[0].m)}). غالبًا مقطع ما حفظته كامل. قسّمه وتمرّن عليه لحاله.`);if(C.tempo&&C.tempo>1.15)bad.push(`عزفك أبطأ من الأصل ${Math.round((C.tempo-1)*100)}%. طبيعي وأنت تتعلم. ارفع السرعة 5% كل ما صار نظيف.`)}
   if(!good.length)good.push('كمّلت العزف، وهذا أهم شي. نشتغل على التفاصيل.');if(!bad.length)bad.push('ما لقيت مشاكل واضحة. الخطوة الجاية: زد السرعة 5 BPM أو جرّب قطعة أصعب.');
-  return `✅ اللي سويته زين:\n${good.map(x=>'• '+x).join('\n')}\n\n⚠️ أهم الملاحظات:\n${bad.slice(0,3).map((x,i)=>`${i+1}. ${x}`).join('\n\n')}\n\n🎯 هدفك الجاي: ${M.song?`ارفع الدقة لـ ${Math.min(100,M.song.accuracy+5)}%`:`خلّ عدم انتظام الإيقاع تحت ${Math.max(6,M.timing.unevenPct-4)}%`}.`}
+  return `اللي سويته زين:\n${good.map(x=>'• '+x).join('\n')}\n\nأهم الملاحظات:\n${bad.slice(0,3).map((x,i)=>`${i+1}. ${x}`).join('\n\n')}\n\nهدفك الجاي: ${M.song?`ارفع الدقة لـ ${Math.min(100,M.song.accuracy+5)}%`:`خلّ عدم انتظام الإيقاع تحت ${Math.max(6,M.timing.unevenPct-4)}%`}.`}
 async function coFeedback(){const out=$('#coText');if(SAMPLE){$('#coAiNote').textContent='الملاحظات من Claude بناءً على أرقام عزفك.';$('#coAskRow').hidden=false;out.textContent='المدرب يكتب…';
     const msgs=[{role:'user',content:coPrompt()}];try{const r=await SAMPLE(msgs,{onText:({text})=>{out.textContent=text},modelTier:'default'});out.textContent=r.text;CO.chat=[...msgs,{role:'assistant',content:r.text}];return}
     catch(e){if(e&&e.code==='not_granted')SAMPLE=null;$('#coAiNote').textContent='ما قدرت أوصل للذكاء الاصطناعي الحين، هذي ملاحظات تلقائية من الأرقام.'}}
   else{$('#coAiNote').textContent='ملاحظات تلقائية من الأرقام. داخل Claude يكتبها لك الذكاء الاصطناعي وتقدر تسأله.';$('#coAskRow').hidden=true}out.textContent=ruleFeedback()}
-const coAsk=async()=>{const q=$('#coAsk').value.trim();if(!q||!SAMPLE||!CO.chat.length)return;$('#coAsk').value='';const out=$('#coText');const base=out.textContent+'\n\n🙋 '+q+'\n';out.textContent=base+'…';
+const coAsk=async()=>{const q=$('#coAsk').value.trim();if(!q||!SAMPLE||!CO.chat.length)return;$('#coAsk').value='';const out=$('#coText');const base=out.textContent+'\n\nسؤالك: '+q+'\n';out.textContent=base+'…';
   const msgs=[...CO.chat,{role:'user',content:q+'\n(جاوب باللهجة السعودية باختصار وبناءً على بيانات عزفه)'}];try{const r=await SAMPLE(msgs,{onText:({text})=>{out.textContent=base+text},cache:false});CO.chat=[...msgs,{role:'assistant',content:r.text}]}catch(e){out.textContent=base+'ما قدرت أجاوب الحين، جرّب بعد شوي.'}};
 $('#coAskB').onclick=coAsk;$('#coAsk').onkeydown=e=>{if(e.key==='Enter')coAsk()};

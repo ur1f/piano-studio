@@ -1,0 +1,623 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T18:04:25.572955+00:00",
+  "title": "Design System: بيانو (Piano Studio)",
+  "extensions": {
+    "colorMeta": {
+      "lacquer": {
+        "role": "neutral",
+        "displayName": "Black Lacquer",
+        "canonical": "#0d0c0b",
+        "cssVar": "--lac",
+        "tonalRamp": [
+          "#282624",
+          "#47433f",
+          "#67615a",
+          "#887e73",
+          "#a29b94",
+          "#bcb8b4",
+          "#d7d5d3",
+          "#f3f2f2"
+        ]
+      },
+      "lacquer-raised": {
+        "role": "neutral",
+        "displayName": "Raised Lacquer",
+        "canonical": "#161412",
+        "cssVar": "--lac2",
+        "tonalRamp": [
+          "#282624",
+          "#48433f",
+          "#696158",
+          "#8a7e71",
+          "#a49b92",
+          "#bdb8b3",
+          "#d8d5d3",
+          "#f3f2f2"
+        ]
+      },
+      "lacquer-control": {
+        "role": "neutral",
+        "displayName": "Lacquer Control",
+        "canonical": "#1e1b18",
+        "cssVar": "--lac3",
+        "tonalRamp": [
+          "#292624",
+          "#49433e",
+          "#6a6157",
+          "#8c7e70",
+          "#a59b91",
+          "#beb8b2",
+          "#d8d5d2",
+          "#f3f2f2"
+        ]
+      },
+      "lacquer-edge": {
+        "role": "neutral",
+        "displayName": "Lacquer Edge",
+        "canonical": "#2a2622",
+        "cssVar": "--lac4",
+        "tonalRamp": [
+          "#292624",
+          "#48433e",
+          "#696158",
+          "#8b7e71",
+          "#a49b92",
+          "#bdb8b2",
+          "#d8d5d2",
+          "#f3f2f2"
+        ]
+      },
+      "lacquer-line": {
+        "role": "neutral",
+        "displayName": "Lacquer Hairline",
+        "canonical": "#332e29",
+        "cssVar": "--lline",
+        "tonalRamp": [
+          "#292624",
+          "#49433e",
+          "#696158",
+          "#8b7e70",
+          "#a49b91",
+          "#beb8b2",
+          "#d8d5d2",
+          "#f3f2f2"
+        ]
+      },
+      "lacquer-ink": {
+        "role": "neutral",
+        "displayName": "Lacquer Ink",
+        "canonical": "#ece5d6",
+        "cssVar": "--link",
+        "tonalRamp": [
+          "#2e291e",
+          "#554a32",
+          "#7f6c42",
+          "#ab8e50",
+          "#bba67b",
+          "#cbbfa5",
+          "#ded8cc",
+          "#f4f3f0"
+        ]
+      },
+      "lacquer-mute": {
+        "role": "neutral",
+        "displayName": "Lacquer Mute",
+        "canonical": "#a89f92",
+        "cssVar": "--lmute",
+        "tonalRamp": [
+          "#292724",
+          "#49443e",
+          "#6a6257",
+          "#8c8070",
+          "#a59d91",
+          "#beb9b2",
+          "#d8d6d2",
+          "#f3f2f2"
+        ]
+      },
+      "gold-leaf": {
+        "role": "primary",
+        "displayName": "Gold Leaf",
+        "canonical": "#d4ad62",
+        "cssVar": "--gold",
+        "tonalRamp": [
+          "#332a1a",
+          "#5f4c28",
+          "#906f32",
+          "#c59437",
+          "#cdab69",
+          "#d6c19a",
+          "#e3dac7",
+          "#f6f3ef"
+        ]
+      },
+      "gold-deep": {
+        "role": "primary",
+        "displayName": "Gold Deep",
+        "canonical": "#8c6420",
+        "cssVar": "--goldd",
+        "tonalRamp": [
+          "#342a18",
+          "#624b25",
+          "#946e2d",
+          "#cc922f",
+          "#d2a964",
+          "#d9c097",
+          "#e5d9c5",
+          "#f6f3ef"
+        ]
+      },
+      "gold-wash": {
+        "role": "primary",
+        "displayName": "Gold Wash",
+        "canonical": "#f3e6c9",
+        "cssVar": "--goldbg",
+        "tonalRamp": [
+          "#342c18",
+          "#624f25",
+          "#95752c",
+          "#cd9c2e",
+          "#d2b063",
+          "#d9c597",
+          "#e5dbc5",
+          "#f6f4ef"
+        ]
+      },
+      "ivory-ground": {
+        "role": "neutral",
+        "displayName": "Ivory Ground",
+        "canonical": "#f5f0e5",
+        "cssVar": "--bg",
+        "tonalRamp": [
+          "#302a1c",
+          "#594b2e",
+          "#856e3c",
+          "#b59246",
+          "#c2a974",
+          "#cfc1a1",
+          "#e0d9ca",
+          "#f5f3f0"
+        ]
+      },
+      "ivory-soft": {
+        "role": "neutral",
+        "displayName": "Ivory Soft",
+        "canonical": "#ece5d6",
+        "cssVar": "--soft",
+        "tonalRamp": [
+          "#2e291e",
+          "#554a32",
+          "#7f6c42",
+          "#ab8e50",
+          "#bba67b",
+          "#cbbfa5",
+          "#ded8cc",
+          "#f4f3f0"
+        ]
+      },
+      "ivory-card": {
+        "role": "neutral",
+        "displayName": "Ivory Card",
+        "canonical": "#fbf8f1",
+        "cssVar": "--card",
+        "tonalRamp": [
+          "#332b1a",
+          "#5e4e29",
+          "#8e7333",
+          "#c39938",
+          "#cbae6a",
+          "#d5c49b",
+          "#e3dbc7",
+          "#f6f4ef"
+        ]
+      },
+      "key-ivory": {
+        "role": "neutral",
+        "displayName": "Key Ivory",
+        "canonical": "#fbf7ee",
+        "cssVar": "--ivory",
+        "tonalRamp": [
+          "#342c19",
+          "#614f25",
+          "#94742d",
+          "#cb9b31",
+          "#d1b065",
+          "#d8c498",
+          "#e5dbc6",
+          "#f6f4ef"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1c1814",
+        "cssVar": "--ink",
+        "tonalRamp": [
+          "#2a2623",
+          "#4b433b",
+          "#6e6153",
+          "#927e69",
+          "#a99b8c",
+          "#c1b8af",
+          "#d9d5d1",
+          "#f3f2f1"
+        ]
+      },
+      "ink-mute": {
+        "role": "neutral",
+        "displayName": "Ink Mute",
+        "canonical": "#665d52",
+        "cssVar": "--mute",
+        "tonalRamp": [
+          "#292624",
+          "#49443e",
+          "#696158",
+          "#8b7f70",
+          "#a49c91",
+          "#beb9b2",
+          "#d8d5d2",
+          "#f3f2f2"
+        ]
+      },
+      "ivory-line": {
+        "role": "neutral",
+        "displayName": "Ivory Hairline",
+        "canonical": "#ddd2bd",
+        "cssVar": "--line",
+        "tonalRamp": [
+          "#2d281f",
+          "#534834",
+          "#7b6946",
+          "#a68a56",
+          "#b7a47f",
+          "#c9bda7",
+          "#ddd8cd",
+          "#f4f3f0"
+        ]
+      },
+      "verdigris": {
+        "role": "secondary",
+        "displayName": "Verdigris (right hand, major)",
+        "canonical": "#1d7a66",
+        "cssVar": "--maj",
+        "tonalRamp": [
+          "#19342e",
+          "#266154",
+          "#2e937d",
+          "#31caa9",
+          "#65d1b9",
+          "#98d8ca",
+          "#c6e5de",
+          "#eff6f4"
+        ]
+      },
+      "verdigris-wash": {
+        "role": "secondary",
+        "displayName": "Verdigris Wash",
+        "canonical": "#d8ece4",
+        "cssVar": "--majbg",
+        "tonalRamp": [
+          "#1f2e28",
+          "#335447",
+          "#447d66",
+          "#53a986",
+          "#7db9a1",
+          "#a6cabc",
+          "#ccded7",
+          "#f0f4f3"
+        ]
+      },
+      "violet": {
+        "role": "secondary",
+        "displayName": "Violet (left hand, minor)",
+        "canonical": "#6146b8",
+        "cssVar": "--min",
+        "tonalRamp": [
+          "#211c30",
+          "#382e59",
+          "#4d3c86",
+          "#6046b6",
+          "#8674c2",
+          "#aca1cf",
+          "#cfcae0",
+          "#f1f0f5"
+        ]
+      },
+      "violet-wash": {
+        "role": "secondary",
+        "displayName": "Violet Wash",
+        "canonical": "#e6e0f6",
+        "cssVar": "--minbg",
+        "tonalRamp": [
+          "#211a32",
+          "#37295e",
+          "#4c338e",
+          "#5f39c2",
+          "#856bcb",
+          "#ab9bd5",
+          "#cfc7e3",
+          "#f1eff5"
+        ]
+      },
+      "record-red": {
+        "role": "secondary",
+        "displayName": "Record Red",
+        "canonical": "#cf3b2e",
+        "cssVar": "--recr",
+        "tonalRamp": [
+          "#341a18",
+          "#622a25",
+          "#95352c",
+          "#cd3b2e",
+          "#d26c63",
+          "#d99c97",
+          "#e5c8c5",
+          "#f6efef"
+        ]
+      },
+      "warn": {
+        "role": "secondary",
+        "displayName": "Amber Warning",
+        "canonical": "#9a5410",
+        "cssVar": "--warn",
+        "tonalRamp": [
+          "#382614",
+          "#6b431c",
+          "#a3601e",
+          "#e37c19",
+          "#e29a54",
+          "#e2b78e",
+          "#e9d5c1",
+          "#f7f2ed"
+        ]
+      },
+      "bad": {
+        "role": "secondary",
+        "displayName": "Error Red",
+        "canonical": "#b3362b",
+        "cssVar": "--bad",
+        "tonalRamp": [
+          "#341b19",
+          "#612b26",
+          "#93362e",
+          "#ca3e31",
+          "#d06e65",
+          "#d89d98",
+          "#e4c8c6",
+          "#f6efef"
+        ]
+      }
+    },
+    "darkTheme": {
+      "selector": ":root[data-theme=dark]",
+      "overrides": {
+        "--bg": "#12100e",
+        "--soft": "#1b1815",
+        "--card": "#1e1b18",
+        "--ink": "#ece5d6",
+        "--mute": "#aaa092",
+        "--line": "#332e29",
+        "--maj": "#5cc9ad",
+        "--majbg": "#12352d",
+        "--min": "#b4a4ff",
+        "--minbg": "#2a2350",
+        "--goldd": "#d4ad62",
+        "--goldbg": "#3a2e17",
+        "--warn": "#e3a25a",
+        "--bad": "#ff8a7c"
+      }
+    },
+    "stageScope": {
+      "selector": ".studio, #edit",
+      "remap": {
+        "--line": "var(--lline)",
+        "--mute": "var(--lmute)",
+        "--ink": "var(--link)",
+        "--soft": "var(--lac3)",
+        "--card": "var(--lac2)"
+      },
+      "purpose": "Studio and editors re-skin every ivory role onto lacquer."
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Fallboard Title",
+        "purpose": "Page titles on the fallboard header."
+      },
+      "headline": {
+        "displayName": "Section Title",
+        "purpose": "Reading-band headings and piece titles (23px)."
+      },
+      "title": {
+        "displayName": "Card Title",
+        "purpose": "Card and box headings."
+      },
+      "body": {
+        "displayName": "Method Book",
+        "purpose": "Lesson prose, 68ch measure."
+      },
+      "control": {
+        "displayName": "Panel Lettering",
+        "purpose": "Buttons, selects, fields."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Filter labels, notes, captions."
+      },
+      "numeral": {
+        "displayName": "Readout",
+        "purpose": "Chords, BPM, timers, stats; tabular, LTR."
+      }
+    },
+    "shadows": [
+      {
+        "name": "case-lift",
+        "value": "inset 0 1px 0 #ffffff0d, 0 18px 40px -18px #000",
+        "purpose": "Keyboard case under a fallboard title."
+      },
+      {
+        "name": "key-drop",
+        "value": "drop-shadow(0 6px 8px #0008)",
+        "purpose": "Keyboard SVG inside the case."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "All state transitions (.18 to .2s)."
+      },
+      {
+        "name": "page-in",
+        "value": "opacity .001→1, translateY(6px)→0, .45s",
+        "purpose": "Page switch."
+      },
+      {
+        "name": "key-in",
+        "value": "translateY(-3px)→0, .7s",
+        "purpose": "Fallboard keyboard case entrance."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animations and transitions off",
+        "purpose": "prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "600px"
+      },
+      {
+        "name": "montage-stack",
+        "value": "900px"
+      },
+      {
+        "name": "rail",
+        "value": "1100px"
+      }
+    ],
+    "focus": {
+      "value": "outline: 2px solid #d4ad62; outline-offset: 2px",
+      "purpose": "All focusable elements."
+    }
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default control on ivory pages.",
+      "html": "<button class=\"ds-btn\">اختر معزوفة</button>",
+      "css": ".ds-btn{font:500 15.5px/1.4 var(--ui,'IBM Plex Sans Arabic',system-ui,sans-serif);min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line,#ddd2bd);background:var(--card,#fbf8f1);color:var(--ink,#1c1814);cursor:pointer;transition:border-color .18s cubic-bezier(.16,1,.3,1)}.ds-btn:hover{border-color:var(--goldd,#8c6420)}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:2px solid var(--gold,#d4ad62);outline-offset:2px}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action on ivory: ink fill.",
+      "html": "<button class=\"ds-btn-pri\">نزّل نسخة الكمبيوتر</button>",
+      "css": ".ds-btn-pri{font:500 15.5px/1.4 var(--ui,'IBM Plex Sans Arabic',system-ui,sans-serif);min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--ink,#1c1814);background:var(--ink,#1c1814);color:var(--bg,#f5f0e5);cursor:pointer;transition:border-color .18s,background .18s}.ds-btn-pri:hover{background:#000;border-color:var(--gold,#d4ad62)}.ds-btn-pri:focus-visible{outline:2px solid var(--gold,#d4ad62);outline-offset:2px}"
+    },
+    {
+      "name": "Stage Primary and Record",
+      "kind": "button",
+      "refersTo": "button-primary-stage",
+      "description": "Gold primary and red record on the lacquer stage.",
+      "html": "<div class=\"ds-stage\"><button class=\"ds-sb ds-sb-pri\">وصّل الميدي</button><button class=\"ds-sb ds-sb-rec\">● سجّل</button><button class=\"ds-sb\">تكبير</button></div>",
+      "css": ".ds-stage{background:#0d0c0b;padding:12px;display:flex;gap:8px}.ds-sb{font:500 15.5px/1.4 var(--ui,'IBM Plex Sans Arabic',system-ui,sans-serif);min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #2a2622;background:#1e1b18;color:#ece5d6;cursor:pointer}.ds-sb:hover{border-color:#6b5a3b}.ds-sb-pri{background:#d4ad62;border-color:#d4ad62;color:#16120b}.ds-sb-pri:hover{background:#e2c07c}.ds-sb-rec{background:#cf3b2e;border-color:#cf3b2e;color:#fff}.ds-sb-rec:hover{background:#b52f23}.ds-sb:focus-visible{outline:2px solid #d4ad62;outline-offset:2px}"
+    },
+    {
+      "name": "Filter Chips",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "Repertoire filters; selected is ink with gold text.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-sel\">الكل</button><button class=\"ds-chip\">مبتدئ</button><button class=\"ds-chip\">متوسط</button></div>",
+      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{font:400 15px 'IBM Plex Sans Arabic',sans-serif;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid #ddd2bd;background:#fbf8f1;color:#1c1814;cursor:pointer}.ds-chip:hover{border-color:#8c6420}.ds-sel{background:#1c1814;color:#d4ad62;border-color:#1c1814}.ds-chip:focus-visible{outline:2px solid #d4ad62;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Search and text input, same skin as buttons.",
+      "html": "<input class=\"ds-input\" type=\"search\" placeholder=\"ابحث عن معزوفة\">",
+      "css": ".ds-input{font:400 15.5px 'IBM Plex Sans Arabic',sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #ddd2bd;background:#fbf8f1;color:#1c1814}.ds-input::placeholder{color:#665d52}.ds-input:hover{border-color:#8c6420}.ds-input:focus-visible{outline:2px solid #d4ad62;outline-offset:2px}"
+    },
+    {
+      "name": "Lacquer Rail",
+      "kind": "nav",
+      "refersTo": "rail-item-current",
+      "description": "Desktop side rail; current page in gold.",
+      "html": "<nav class=\"ds-rail\" dir=\"rtl\"><b class=\"ds-brand\">بيانو</b><a class=\"ds-ri ds-cur\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\"><path d=\"M3 11l9-7 9 7v9H3z\"/></svg>الرئيسية</a><a class=\"ds-ri\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\"><path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/></svg>المعزوفات</a></nav>",
+      "css": ".ds-rail{background:#0d0c0b;width:236px;padding:22px 14px;display:flex;flex-direction:column;gap:2px}.ds-brand{font:700 30px/1 Amiri,serif;color:#d4ad62;padding:2px 8px 22px;border-bottom:1px solid #332e29;margin-bottom:10px}.ds-ri{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;color:#a89f92;text-decoration:none;font:400 15.5px 'IBM Plex Sans Arabic',sans-serif;transition:background .2s,color .2s}.ds-ri svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ds-ri:hover{background:#1e1b18;color:#ece5d6}.ds-cur{background:#1e1b18;color:#d4ad62}.ds-ri:focus-visible{outline:2px solid #d4ad62;outline-offset:2px}"
+    },
+    {
+      "name": "Stage Tabs",
+      "kind": "nav",
+      "refersTo": "button-stage",
+      "description": "Studio setting tabs; selected gets gold text and underline.",
+      "html": "<div class=\"ds-tabs\" dir=\"rtl\"><button class=\"ds-tab ds-on\">البيانو</button><button class=\"ds-tab\">الشكل</button><button class=\"ds-tab\">الخلفية</button></div>",
+      "css": ".ds-tabs{display:flex;gap:2px;background:#0d0c0b;border-block:1px solid #332e29;padding:0 12px}.ds-tab{position:relative;background:transparent;border:0;color:#a89f92;padding:14px 16px 12px;min-height:50px;font:500 15.5px 'IBM Plex Sans Arabic',sans-serif;cursor:pointer}.ds-tab::after{content:'';position:absolute;inset-inline:12px;bottom:-1px;height:2px;background:transparent}.ds-tab:hover{color:#ece5d6}.ds-on{color:#d4ad62}.ds-on::after{background:#d4ad62}.ds-tab:focus-visible{outline:2px solid #d4ad62;outline-offset:2px}"
+    },
+    {
+      "name": "Fallboard Header",
+      "kind": "custom",
+      "description": "Signature page header: lacquer, ivory Amiri title, keyboard case, gold double inlay.",
+      "html": "<header class=\"ds-fb\" dir=\"rtl\"><h1>تعلّم البيانو واعزف وسجّل</h1><p>دروس، معزوفات، واستوديو يتوصل بالبيانو.</p><div class=\"ds-case\"><div class=\"ds-keys\"></div></div></header>",
+      "css": ".ds-fb{position:relative;background:linear-gradient(180deg,#1a1714,#0d0c0b 55%);color:#ece5d6;padding:36px 28px 40px}.ds-fb h1{font:700 44px/1.2 Amiri,serif;color:#f6efdf;margin:0 0 .4em}.ds-fb p{color:#c7bead;font:400 18px/1.8 'IBM Plex Sans Arabic',sans-serif;margin:0}.ds-fb::after{content:'';position:absolute;inset-inline:0;bottom:0;height:9px;border-top:1.5px solid #d4ad62;border-bottom:1.5px solid #8c6420;background:#0d0c0b}.ds-case{margin-top:24px;border-radius:14px;padding:16px 14px 12px;background:linear-gradient(#1a1715,#0f0e0d);box-shadow:inset 0 1px 0 #ffffff0d,0 18px 40px -18px #000}.ds-keys{height:80px;border-radius:4px;background:repeating-linear-gradient(90deg,#fbf7ee 0 30px,#2b2621 30px 31px)}"
+    },
+    {
+      "name": "Stage Box",
+      "kind": "card",
+      "refersTo": "stage-box",
+      "description": "Settings group on the lacquer stage with a labelled gold-readout slider.",
+      "html": "<div class=\"ds-box\" dir=\"rtl\"><h3>حجم البيانو</h3><label class=\"ds-fld\"><span>الحجم</span><output>100%</output><input type=\"range\" value=\"60\"></label></div>",
+      "css": ".ds-box{background:#161412;border:1px solid #332e29;border-radius:12px;padding:16px 18px;color:#ece5d6;font-family:'IBM Plex Sans Arabic',sans-serif}.ds-box h3{font:600 16.5px/1.3 inherit;color:#f6efdf;margin:0 0 10px}.ds-fld{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14.5px;color:#d6cebf}.ds-fld output{color:#d4ad62;font-size:13.5px;direction:ltr}.ds-fld input{grid-column:1/-1;accent-color:#d4ad62}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Black Lacquer and Ivory",
+    "overview": "**Creative North Star: \"Black Lacquer and Ivory\"**\n\nThe app is the instrument itself. The shell, page headers, studio and editors are the piano's black lacquer case; learning pages are the ivory of a method book read on the music desk. Gold leaf, the maker's inlay, is the only ornament, and it marks where you are and what is selected. Everything else that carries colour carries meaning: hands, harmony, recording.\n\nTwo densities live side by side. Reading pages are generous (17px body at 1.8, 68ch measure, wide bands). The stage is a dense console (14 to 15.5px controls, 8px rhythm, compact boxes). The layout is Arabic right-to-left; keyboards, note names, timelines and numerals are always left-to-right.",
+    "keyCharacteristics": [
+      "Lacquer shell, ivory reading ground, gold as the single accent.",
+      "Every learning page opens on the fallboard header with the live keyboard set below the title.",
+      "Amiri for titles and the brand mark; IBM Plex Sans Arabic for everything operated, with tabular numerals.",
+      "Standard web controls, drawn line icons, no decoration that is not part of a piano."
+    ],
+    "rules": [
+      {
+        "name": "The Single Leaf Rule",
+        "body": "Gold is the only accent. It means \"here\" or \"chosen\", never decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning Rule",
+        "body": "Verdigris, violet and red always mean right hand/major, left hand/minor and recording. Never use them for emphasis or variety.",
+        "section": "colors"
+      },
+      {
+        "name": "The Programme and Panel Rule",
+        "body": "Amiri only for titles and the brand mark; anything a player operates or reads as a number is Plex.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Lacquer Rule",
+        "body": "Panels, cards, boxes and buttons carry no shadow. If something needs to rise, it steps up the lacquer ramp.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do open reading pages with the fallboard and its gold double inlay.",
+      "Do keep gold for location, selection, focus and progress only.",
+      "Do keep notation, keyboards, timelines and numerals LTR inside the RTL page.",
+      "Do draw icons as inline SVG line icons (1.7px stroke, 20px).",
+      "Do use the lacquer ground for studio and editors, ivory for learning pages."
+    ],
+    "donts": [
+      "Don't use verdigris, violet or red for anything but hands/harmony and recording.",
+      "Don't put Amiri on controls, labels or numbers.",
+      "Don't add shadows to panels, cards or buttons.",
+      "Don't use gradient text, kickers above headings, side-stripe boxes, emoji as icons, or glass effects."
+    ]
+  }
+}

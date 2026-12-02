@@ -35,7 +35,7 @@ function rlDraw(){const c=rlC,W=rlCv.width,H=rlCv.height,kw=KW(),ru=RUL(),vh=VEL
   for(const n of RL.notes){const x=tx(n.t);if(x<kw||x>W)continue;const h=n.v*(vh-10*RD);c.fillStyle=n.s?'#fff':velCol(n.v);c.fillRect(x,H-h-2*RD,Math.max(2*RD,Math.min(6*RD,n.d*RL.pps*RD)),h);c.beginPath();c.arc(x+1*RD,H-h-2*RD,3*RD,0,6.283);c.fill()}
   /* keys */
   for(let m=mTop;m>=Math.max(0,mBot);m--){const y=my(m);c.fillStyle=isBlack(m)?'#1b1b20':'#ecebe4';c.fillRect(0,y,isBlack(m)?kw*.62:kw,rh-.5);if(!isBlack(m)){c.fillStyle='#c9c6bb';c.fillRect(0,y+rh-1,kw,1)}
-    if(BUS.held.has(m)){c.fillStyle='#3fcf9f';c.fillRect(0,y,kw,rh-.5)}if(m%12===0){c.fillStyle='#555';c.font=`600 ${Math.min(10*RD,rh*.8)}px sans-serif`;c.textAlign='right';c.fillText(nn(m),kw-4*RD,y+rh/2);c.textAlign='left'}}
+    if(BUS.held.has(m)){c.fillStyle='#d4ad62';c.fillRect(0,y,kw,rh-.5)}if(m%12===0){c.fillStyle='#555';c.font=`600 ${Math.min(10*RD,rh*.8)}px sans-serif`;c.textAlign='right';c.fillText(nn(m),kw-4*RD,y+rh/2);c.textAlign='left'}}
   c.fillStyle='#8a8990';c.font=`${10*RD}px sans-serif`;c.fillText('Vel',6*RD,gh+14*RD);
   /* ruler */
   c.fillStyle='#15151b';c.fillRect(kw,0,W-kw,ru);c.fillStyle='#8a8990';c.font=`${11*RD}px sans-serif`;for(let t=Math.floor(t0/bar)*bar;t<t1;t+=bar){const x=tx(t);c.fillText(String(Math.round(t/bar)+1),x+3*RD,ru/2)}

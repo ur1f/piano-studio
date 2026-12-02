@@ -53,9 +53,9 @@ async function analyzeFile(f,name,saved){try{msStep('أفك ملف الصوت…
   catch(err){console.error(err);msStep('ما قدرنا نقرا الملف. جرّب MP3 أو WAV.',0)}}
 function chordNotes2(c){if(!c||c.name==='N')return [];return c.iv.map(i=>60+((c.r+i)%12)).sort((a,b)=>a-b)}
 function showSong(){$('#msOut').hidden=false;$('#msTitle').textContent=MS.name;$('#msMeta').textContent=`المقام: ${MS.key} · السرعة تقريبًا ${MS.bpm} BPM · المدة ${fmtS(MS.dur)} · ${MS.chords.filter(c=>c.name!=='N').length} تغيير كورد${MS.notes?` · ${MS.notes.length} نوتة`:''}`;
-  $('#msSheet').innerHTML=MS.chords.map((c,i)=>`<button data-ci="${i}" style="min-width:${Math.max(56,Math.min(160,c.d*22))}px;padding:6px 8px;font:700 17px 'Readex Pro';display:flex;flex-direction:column;align-items:center;line-height:1.2"><span>${c.name==='N'?'—':esc(c.name)}</span><small style="font:400 11px 'IBM Plex Sans Arabic';color:var(--mute)">${fmtS(c.t)}</small></button>`).join('');
+  $('#msSheet').innerHTML=MS.chords.map((c,i)=>`<button data-ci="${i}" style="min-width:${Math.max(56,Math.min(160,c.d*22))}px;padding:6px 8px;font:700 17px 'IBM Plex Sans Arabic';display:flex;flex-direction:column;align-items:center;line-height:1.2"><span>${c.name==='N'?'—':esc(c.name)}</span><small style="font:400 11px 'IBM Plex Sans Arabic';color:var(--mute)">${fmtS(c.t)}</small></button>`).join('');
   const uniq=[...new Set(MS.chords.filter(c=>c.name!=='N').map(c=>c.name))];const cnt=n=>MS.chords.filter(c=>c.name===n).reduce((s,c)=>s+c.d,0);uniq.sort((a,b)=>cnt(b)-cnt(a));
-  $('#msUniq').innerHTML=uniq.slice(0,16).map(n=>`<button data-un="${esc(n)}" style="font:700 17px 'Readex Pro'">${esc(n)}</button>`).join('');
+  $('#msUniq').innerHTML=uniq.slice(0,16).map(n=>`<button data-un="${esc(n)}" style="font:700 17px 'IBM Plex Sans Arabic'">${esc(n)}</button>`).join('');
   $$('[data-arr]').forEach(b=>{b.classList.toggle('sel',b.dataset.arr===MS.arr);if(b.dataset.arr!=='chords')b.disabled=!MS.notes});
   $('#msWarn').textContent=MS.notes?'':'التوزيع السهل وكل النوتات يحتاجون استخراج النوتات بالذكاء الاصطناعي.';msTick()}
 const chordAt=t=>{for(let i=MS.chords.length-1;i>=0;i--)if(MS.chords[i].t<=t+.02)return i;return -1};

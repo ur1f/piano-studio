@@ -16,7 +16,7 @@ function staffSVG(clef,notes,o={}){const W=o.w||520,bot=120,sp=6,c=CLEF[clef],y=
   return `<svg viewBox="0 0 ${W} 170" style="width:100%;height:auto;display:block;direction:ltr" role="img" aria-label="مدرج موسيقي">${s}</svg>`}
 
 /* ---------- home + basics ---------- */
-makeKb('kbHero',48,22);makeKb('kbBasicsHero',48,15);makeKb('kbSteps',60,8);makeKb('kbBuild',48,22);makeKb('kbCmp',60,8);makeKb('kbProg',55,14);
+makeKb('kbHero',innerWidth<600?60:48,innerWidth<600?8:22);makeKb('kbBasicsHero',48,15);makeKb('kbSteps',60,8);makeKb('kbBuild',48,22);makeKb('kbCmp',60,8);makeKb('kbProg',55,14);
 const step=n=>{mark('kbSteps',[60,60+n]);tone(60,0,1.1);tone(60+n,.6,1.3)};
 $('#halfB').onclick=()=>step(1);$('#wholeB').onclick=()=>step(2);mark('kbSteps',[60,61]);
 
@@ -59,7 +59,7 @@ let ptim=[];$('#progAll').onclick=()=>{ptim.forEach(clearTimeout);ptim=[0,1,2,3]
   $('#handL').innerHTML=hand(140,true)+`<text x="140" y="198" text-anchor="middle" font-size="14" fill="currentColor"></text>`;
   $('#handR').innerHTML=hand(380,false);
   const t=document.createElementNS('http://www.w3.org/2000/svg','text');})();
-document.querySelector('svg.ill[aria-label^="اليدين"]').insertAdjacentHTML('beforeend','<text x="140" y="16" text-anchor="middle" font-size="15" fill="currentColor">اليد اليسار</text><text x="380" y="16" text-anchor="middle" font-size="15" fill="currentColor">اليد اليمين</text>');
+document.querySelector('svg.ill[aria-label^="اليدين"]').insertAdjacentHTML('beforeend','<text x="140" y="214" text-anchor="middle" font-size="15" fill="currentColor">اليد اليسار</text><text x="380" y="214" text-anchor="middle" font-size="15" fill="currentColor">اليد اليمين</text>');
 
 makeKb('kbFingers',48,15);
 const fiveMap={48:5,50:4,52:3,53:2,55:1,60:1,62:2,64:3,65:4,67:5};fingers('kbFingers',fiveMap);mark('kbFingers',[48,50,52,53,55],'mi');

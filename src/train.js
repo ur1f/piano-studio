@@ -57,7 +57,7 @@ setInterval(()=>{if(Date.now()-lastPlay<15000&&!RT.on)addMin(.25)},15000);
 const ROUT=[['إحماء: تمرين الخمس أصابع',2],['السلالم (مقام اليوم)',4],['الأربيجيو',3],['الكوردات والتنقل بينها',3],['المعزوفة اللي تتعلمها',6],['عزف حر أو قراءة نوتة',2]];
 const RT={on:false,i:0,left:ROUT[0][1]*60,tim:null};
 const drawRT=()=>{$('#rtList').innerHTML=ROUT.map(([n,m],i)=>`<div class="${i<RT.i?'done':i===RT.i?'now':''}"><span>${n}</span><span class="ltr">${m} د</span></div>`).join('');$('#rtTime').textContent=String(Math.floor(RT.left/60)).padStart(2,'0')+':'+String(RT.left%60).padStart(2,'0')};drawRT();
-const rtNext=()=>{RT.i++;if(RT.i>=ROUT.length){clearInterval(RT.tim);RT.on=false;$('#rtGo').textContent='ابدأ';toast('خلّصت تمرين اليوم! 👏');RT.i=ROUT.length;RT.left=0}else{RT.left=ROUT[RT.i][1]*60;tone(84,0,.4)}drawRT()};
+const rtNext=()=>{RT.i++;if(RT.i>=ROUT.length){clearInterval(RT.tim);RT.on=false;$('#rtGo').textContent='ابدأ';toast('خلّصت تمرين اليوم!');RT.i=ROUT.length;RT.left=0}else{RT.left=ROUT[RT.i][1]*60;tone(84,0,.4)}drawRT()};
 $('#rtGo').onclick=()=>{eng();if(RT.i>=ROUT.length){RT.i=0;RT.left=ROUT[0][1]*60}RT.on=!RT.on;$('#rtGo').textContent=RT.on?'وقّف مؤقت':'كمّل';clearInterval(RT.tim);if(RT.on)RT.tim=setInterval(()=>{RT.left--;if(RT.left%60===0)addMin(1);if(RT.left<=0)rtNext();else drawRT()},1000)};
 $('#rtSkip').onclick=rtNext;$('#rtReset').onclick=()=>{clearInterval(RT.tim);RT.on=false;RT.i=0;RT.left=ROUT[0][1]*60;$('#rtGo').textContent='ابدأ';drawRT()};
 

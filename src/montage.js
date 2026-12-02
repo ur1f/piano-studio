@@ -45,7 +45,7 @@ function mtSync(play){const t=MT.t,act=new Set(activeAt(t).map(c=>c.id));
     if(play){if(r.el.paused){r.el.currentTime=st;r.el.play().catch(()=>{})}else if(Math.abs(r.el.currentTime-st)>.25)r.el.currentTime=st}else{if(!r.el.paused)r.el.pause();if(Math.abs(r.el.currentTime-st)>.04)r.el.currentTime=st}})}
 /* drawing */
 function drawFit(x,src,sw,sh,W,H,fit,alpha){if(!sw||!sh)return;const s=fit==='cover'?Math.max(W/sw,H/sh):Math.min(W/sw,H/sh),dw=sw*s,dh=sh*s;x.globalAlpha=alpha;x.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);x.globalAlpha=1}
-function drawText(x,c,t,W,H){const tx2=c.text||{};const a=fadeAt(c,t);if(a<=0)return;const size=(tx2.size||7)/100*H,lines=String(tx2.s||'').split('\n');x.save();x.globalAlpha=a;x.font=`700 ${size}px "Readex Pro","IBM Plex Sans Arabic",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.direction='rtl';
+function drawText(x,c,t,W,H){const tx2=c.text||{};const a=fadeAt(c,t);if(a<=0)return;const size=(tx2.size||7)/100*H,lines=String(tx2.s||'').split('\n');x.save();x.globalAlpha=a;x.font=`700 ${size}px "IBM Plex Sans Arabic","IBM Plex Sans Arabic",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.direction='rtl';
   const lh=size*1.25,total=lh*lines.length,cy=tx2.pos==='top'?H*.12+total/2:tx2.pos==='center'?H/2:H*.86-total/2;
   lines.forEach((ln,i)=>{const y=cy-total/2+lh*(i+.5);const w=x.measureText(ln).width;if(tx2.style==='box'){x.fillStyle='rgba(0,0,0,.6)';x.fillRect(W/2-w/2-size*.4,y-lh/2,w+size*.8,lh)}
     if(tx2.style==='outline'){x.lineWidth=size*.12;x.strokeStyle='#000';x.strokeText(ln,W/2,y)}if(tx2.style==='shadow'||!tx2.style){x.shadowColor='rgba(0,0,0,.75)';x.shadowBlur=size*.25}x.fillStyle=tx2.color||'#fff';x.fillText(ln,W/2,y);x.shadowBlur=0});x.restore()}

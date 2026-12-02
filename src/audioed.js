@@ -24,11 +24,11 @@ function aeDraw(){const c=aeCtx,W=aeCv.width,H=aeCv.height,d=devicePixelRatio||1
   c.fillStyle='#8a8990';c.font=`${11*d}px sans-serif`;c.textAlign='left';c.strokeStyle='rgba(255,255,255,.06)';for(let t=Math.ceil(AE.vs/step)*step;t<AE.ve;t+=step){const x=aeX(t);c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke();c.fillText(fmtMs(t).replace(/\.00$/,''),x+3*d,14*d)}
   if(AE.sel){const x1=aeX(AE.sel.a),x2=aeX(AE.sel.b);c.fillStyle='rgba(143,125,255,.22)';c.fillRect(x1,top,x2-x1,h);c.fillStyle='#8f7dff';c.fillRect(x1,top,1.5*d,h);c.fillRect(x2,top,1.5*d,h)}
   const sr=b.sampleRate,spp=span*sr/W,mid=top+h/2,amp=h/2*.95;c.strokeStyle='rgba(255,255,255,.12)';c.beginPath();c.moveTo(0,mid);c.lineTo(W,mid);c.stroke();
-  c.fillStyle='#3fcf9f';const chs=[...Array(b.numberOfChannels)].map((_,i)=>b.getChannelData(i));
+  c.fillStyle='#d4ad62';const chs=[...Array(b.numberOfChannels)].map((_,i)=>b.getChannelData(i));
   for(let x=0;x<W;x++){const s0=Math.floor((AE.vs*sr)+x*spp),s1=Math.max(s0+1,Math.floor(AE.vs*sr+(x+1)*spp));if(s0>=b.length)break;let lo=1,hi=-1;
     if(spp>=AE.peaks.B*2){const k0=Math.floor(s0/AE.peaks.B),k1=Math.min(AE.peaks.mn.length,Math.ceil(s1/AE.peaks.B));for(let k=k0;k<k1;k++){if(AE.peaks.mn[k]<lo)lo=AE.peaks.mn[k];if(AE.peaks.mx[k]>hi)hi=AE.peaks.mx[k]}}
     else for(const dd of chs)for(let i=s0;i<Math.min(s1,b.length);i++){const v=dd[i];if(v<lo)lo=v;if(v>hi)hi=v}
-    if(hi<lo)continue;const inSel=AE.sel&&aeT(x)>=AE.sel.a&&aeT(x)<=AE.sel.b;c.fillStyle=inSel?'#b8acff':(Math.max(-lo,hi)>=.999?'#ff8a80':'#3fcf9f');c.fillRect(x,mid-hi*amp,1,Math.max(1,(hi-lo)*amp))}
+    if(hi<lo)continue;const inSel=AE.sel&&aeT(x)>=AE.sel.a&&aeT(x)<=AE.sel.b;c.fillStyle=inSel?'#f3e6c9':(Math.max(-lo,hi)>=.999?'#ff8a80':'#3fcf9f');c.fillRect(x,mid-hi*amp,1,Math.max(1,(hi-lo)*amp))}
   const pt=AE.play?aePlayPos():AE.cur;const px=aeX(pt);c.fillStyle='#fff';c.fillRect(px,top,1.5*d,h);c.beginPath();c.moveTo(px-5*d,top);c.lineTo(px+6*d,top);c.lineTo(px+.75*d,top+7*d);c.fill();
   $('#aeTime').textContent=fmtMs(pt)+(AE.sel?`  [${fmtMs(AE.sel.b-AE.sel.a)}]`:'');$('#aeScroll').value=Math.round(AE.vs/Math.max(.001,b.duration-span)*1000)||0}
 let aeDrag=null;

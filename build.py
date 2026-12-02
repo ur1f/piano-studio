@@ -1,6 +1,10 @@
 import re
 src='src/'
-css=open(src+'site.css').read()
+import base64
+def _font(m):
+    return 'url(data:font/woff2;base64,'+base64.b64encode(open(m.group(1),'rb').read()).decode()+')'
+fontcss=re.sub(r'url\((fonts/[^)]+)\)',_font,open('fonts/fonts.css').read())
+css=fontcss+'\n'+open(src+'site.css').read()
 body=open(src+'body.html').read()
 js='\n'.join(open(src+f).read() for f in ['core.js','learn.js','pieces.js','fx.js','studio.js','mysong.js','coach.js','coach2.js','jam.js','audioed.js','roll.js','montage.js','train.js'])
 head='''<!DOCTYPE html>
@@ -9,9 +13,7 @@ head='''<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>بيانو: تعلّم واعزف</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;700&family=Noto+Music&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0d0c0b">
 <style>
 '''
 out=head+css+'\n</style>\n</head>\n<body>\n'+body+'\n<script>\n{\n'+js+'\n}\n</script>\n</body>\n</html>\n'
