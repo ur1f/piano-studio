@@ -249,3 +249,8 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:15px}
 #recHud span{color:#fff;font:600 15px "IBM Plex Sans Arabic";min-width:52px;text-align:center}
 #recHud button{min-height:40px;background:#1b1b21;color:#fff;border-color:#2e2e36}
 #recHud button.rec{background:#d93a30;border-color:#d93a30}
+
+.cmproll{position:relative;height:320px;border-radius:12px;overflow:hidden;background:#101014;direction:ltr;touch-action:pan-y;cursor:grab}
+.cmproll canvas{position:absolute;inset:0;width:100%;height:100%}
+.lg{display:inline-block;width:14px;height:10px;border-radius:3px;vertical-align:middle;margin-inline-end:4px}
+.ask{border:1px solid var(--line);border-inline-start:4px solid var(--maj);border-radius:12px;padding:14px;background:var(--card)}

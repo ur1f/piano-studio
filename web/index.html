@@ -260,6 +260,11 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:15px}
 #recHud button{min-height:40px;background:#1b1b21;color:#fff;border-color:#2e2e36}
 #recHud button.rec{background:#d93a30;border-color:#d93a30}
 
+.cmproll{position:relative;height:320px;border-radius:12px;overflow:hidden;background:#101014;direction:ltr;touch-action:pan-y;cursor:grab}
+.cmproll canvas{position:absolute;inset:0;width:100%;height:100%}
+.lg{display:inline-block;width:14px;height:10px;border-radius:3px;vertical-align:middle;margin-inline-end:4px}
+.ask{border:1px solid var(--line);border-inline-start:4px solid var(--maj);border-radius:12px;padding:14px;background:var(--card)}
+
 </style>
 </head>
 <body>
@@ -2189,23 +2194,31 @@ async function coachRefs(excludeId){const refs=[];const add=(id,name,notes,kind)
   RECS.forEach(r=>{if(r.id!==excludeId)add('rec:'+r.id,r.name,perfFromEv(r.ev).notes,'تسجيل')});return refs}
 async function identify(perfNotes,excludeId){const P=groupsOf(perfNotes).slice(0,400),refs=await coachRefs(excludeId);const res=[];
   for(const r of refs){const R=groupsOf(r.notes).slice(0,1500);const a=alignSeq(P,R,true);res.push({r,score:Math.max(0,1-a.norm)})}res.sort((a,b)=>b.score-a.score);return res}
-function compare(perfNotes,refNotes,bpm){const P=groupsOf(perfNotes),R=groupsOf(refNotes);const al=alignSeq(P,R,true);const out={ok:0,wrong:[],missing:[],extra:[],pairs:[],segs:[]};
+function compare(perfNotes,refNotes,bpm){const P=groupsOf(perfNotes),R=groupsOf(refNotes);const al=alignSeq(P,R,true);const out={ok:0,wrong:[],missing:[],extra:[],pairs:[],segs:[],P,R,path:al.path};
   al.path.forEach(([i,j])=>{if(i>=0&&j>=0){const p=P[i],r=R[j];const good=p.ps.filter(m=>r.ps.includes(m)),bad=p.ps.filter(m=>!r.ps.includes(m)),miss=r.ps.filter(m=>!p.ps.includes(m));out.ok+=good.length;out.pairs.push([p.t,r.t]);
       bad.forEach(m=>{const near=miss.length?miss.map(x=>x).sort((a,b)=>Math.abs(a-m)-Math.abs(b-m))[0]:null;out.wrong.push({t:p.t,rt:r.t,m,want:near,d:near!=null?m-near:null})});miss.filter(x=>!out.wrong.some(w=>w.rt===r.t&&w.want===x)).forEach(m=>out.missing.push({rt:r.t,m}));
       out.segs.push({rt:r.t,st:bad.length||miss.length?(good.length?'part':'bad'):'ok'})}
     else if(j>=0){R[j].ps.forEach(m=>out.missing.push({rt:R[j].t,m}));out.segs.push({rt:R[j].t,st:'miss'})}else if(i>=0){P[i].ps.forEach(m=>out.extra.push({t:P[i].t,m}))}});
   const pr=out.pairs;if(pr.length>=4){const n=pr.length,mx=pr.reduce((s,p)=>s+p[1],0)/n,my=pr.reduce((s,p)=>s+p[0],0)/n;let sxy=0,sxx=0;pr.forEach(([y,x])=>{sxy+=(x-mx)*(y-my);sxx+=(x-mx)**2});const a=sxx?sxy/sxx:1,b=my-a*mx;
     out.tempo=a;const res=pr.map(([y,x])=>(y-(a*x+b))*1000);out.timingSd=Math.round(sd(res));out.drag=[];for(let k=0;k<pr.length;k++){if(Math.abs(res[k])>180)out.drag.push({t:pr[k][0],ms:Math.round(res[k])})}}
+  const prs=out.pairs.slice().sort((x,y)=>x[0]-y[0]);out.warp=t=>{if(!prs.length)return t;if(t<=prs[0][0])return prs[0][1]+(t-prs[0][0])*(out.tempo?1/out.tempo:1);for(let k=1;k<prs.length;k++)if(t<=prs[k][0]){const [a0,b0]=prs[k-1],[a1,b1]=prs[k];return b0+(t-a0)/((a1-a0)||1e-6)*(b1-b0)}const l=prs[prs.length-1];return l[1]+(t-l[0])*(out.tempo?1/out.tempo:1)};
+  out.pnotes=[];out.rnotes=refNotes.map(n=>({...n,st:'miss'}));const rIdx=new Map();R.forEach((g,j)=>g.n.forEach(n=>rIdx.set(n,j)));const refByG=R.map(g=>g.n.map(n=>out.rnotes[refNotes.indexOf(n)]));
+  al.path.forEach(([i,j])=>{if(i<0)return;const g=P[i];g.n.forEach(n=>{let st='extra';if(j>=0){const rg=refByG[j],hit=rg.find(r=>r.m===n.m);if(hit){st='ok';hit.st='ok'}else st='wrong'}const wt=out.warp(n.t);out.pnotes.push({...n,wt,wd:out.warp(n.t+n.d)-wt,st})})});
+  if(out.tempo){const fit=pr.length>=4;out.pnotes.forEach(n=>{if(n.st!=='ok'||!fit)return;const exp=n.wt;const near=out.rnotes.filter(r=>r.m===n.m).sort((a,b)=>Math.abs(a.t-exp)-Math.abs(b.t-exp))[0];if(near){n.dt=(n.wt-near.t);if(Math.abs(n.dt)>.12)n.st='late'}})}
   const totalRef=out.ok+out.missing.length+out.wrong.filter(w=>w.want!=null).length;out.acc=Math.round(100*out.ok/Math.max(1,totalRef+out.extra.length*.5));out.refSpan=[R[0]?.t||0,R[R.length-1]?.t||0];out.bpm=bpm;return out}
 const DESC=d=>d==null?'':Math.abs(d)===12?'(نفس النوتة بس أوكتاف ثاني)':Math.abs(d)<=2?`(${Math.abs(d)===1?'نص تون':'تون'} ${d>0?'فوق':'تحت'}، غالبًا إصبعك انزلق على المفتاح اللي جنبه)`:`(${Math.abs(d)} أنصاف ${d>0?'فوق':'تحت'})`;
 async function runCompare(){const p=CO.perf;if(!p||p.notes.length<6)return;$('#cmpBox').hidden=false;$('#cmpRes').textContent='أدوّر على الأغنية في مكتبتك…';
   let ref=null,score=0;const pick=$('#cmpRef').value;const refs=await coachRefs(CO.recId);fillCmpRefs(refs);
-  if(pick&&pick!=='auto'){ref=refs.find(r=>r.id===pick);if(ref)score=1-alignSeq(groupsOf(p.notes).slice(0,400),groupsOf(ref.notes).slice(0,1500),true).norm}
-  else{const ids=await identify(p.notes,CO.recId);if(ids.length){ref=ids[0].r;score=ids[0].score}}
-  if(!ref||score<.35){$('#cmpRes').innerHTML='ما عرفت الأغنية من مكتبتك. ارفع الأصلية كملف MIDI تحت، أو حللها في صفحة "حلّل أغنية" وارجع.';CO.cmp=null;return}
+  if(pick&&pick!=='auto'){ref=refs.find(r=>r.id===pick);if(ref)score=1-alignSeq(groupsOf(p.notes).slice(0,400),groupsOf(ref.notes).slice(0,1500),true).norm;if(ref)return doCompare(ref,score)}
+  const ids=(await identify(p.notes,CO.recId)).filter(x=>x.score>=.3).slice(0,4);CO.cands=ids;
+  if(!ids.length){$('#cmpRes').innerHTML='ما عرفت الأغنية من مكتبتك. وش اسمها؟ ارفع الأصلية كملف MIDI (زر "الأصلية من ملف MIDI")، أو حللها في صفحة "حلّل أغنية" وارجع، أو اخترها من القائمة فوق.';CO.cmp=null;return}
+  const top=ids[0];$('#cmpRes').innerHTML=`<div class="ask"><p style="margin:0 0 8px;font-size:18px">شكلك عزفت: <b>${esc(top.r.name)}</b> <span class="note">(${top.r.kind} · تشابه ${Math.round(top.score*100)}%)</span></p><p class="note" style="margin:0 0 10px">صح؟ أقارن عزفك فيها؟</p>
+    <div class="row"><button class="pri" data-cand="0">إيه، هي</button>${ids.slice(1).map((c,k)=>`<button data-cand="${k+1}">لا، هي ${esc(c.r.name)}</button>`).join('')}<button data-cand="none">لا، ولا وحدة منها</button></div></div>`;
+  $('#cmpRes').onclick=e=>{const b=e.target.closest('[data-cand]');if(!b)return;if(b.dataset.cand==='none'){$('#cmpRes').innerHTML='وش اسم الأغنية؟ اخترها من القائمة فوق، أو ارفع الأصلية كملف MIDI، أو حللها في "حلّل أغنية" وارجع.';return}const c=CO.cands[+b.dataset.cand];$('#cmpRef').value=c.r.id;doCompare(c.r,c.score)};CO.cmp=null}
+async function doCompare(ref,score){const p=CO.perf;$('#cmpRes').onclick=null;
   const bpm=ref.id.startsWith('demo:')?DEMOS[ref.id.slice(5)].bpm:null;let rn=ref.notes,handNote='';const lo=Math.min(...p.notes.map(n=>n.m)),hi=Math.max(...p.notes.map(n=>n.m));
   const below=rn.filter(n=>n.m<lo-4).length/rn.length,above=rn.filter(n=>n.m>hi+4).length/rn.length;if(lo>=S.split-2&&below>.12){rn=rn.filter(n=>n.m>=lo-4);handNote='قارنت باليد اليمين بس، لأنك عزفتها لحالها.'}else if(hi<S.split+2&&above>.12){rn=rn.filter(n=>n.m<=hi+4);handNote='قارنت باليد اليسار بس، لأنك عزفتها لحالها.'}
-  const c=compare(p.notes,rn,bpm);c.ref=ref;c.score=score;c.handNote=handNote;CO.cmp=c;renderCompare()}
+  const c=compare(p.notes,rn,bpm);c.ref=ref;c.score=score;c.handNote=handNote;CO.cmp=c;renderCompare();coFeedback()}
 function fillCmpRefs(refs){const sel=$('#cmpRef'),cur=sel.value;sel.innerHTML='<option value="auto">تعرّف تلقائي</option>'+refs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)} · ${r.kind}</option>`).join('');if([...sel.options].some(o=>o.value===cur))sel.value=cur}
 function renderCompare(){const c=CO.cmp;if(!c)return;const tm=t=>fmtMs(t).replace(/\.\d+$/,'');const bar=t=>c.bpm?` (مازورة ${Math.floor(t/(60/c.bpm)/4)+1})`:'';
   const tempoTxt=c.tempo?(c.tempo>1.08?`أبطأ من الأصل بـ ${Math.round((c.tempo-1)*100)}%`:c.tempo<.92?`أسرع من الأصل بـ ${Math.round((1-c.tempo)*100)}%`:'نفس سرعة الأصل تقريبًا'):'';
@@ -2213,10 +2226,41 @@ function renderCompare(){const c=CO.cmp;if(!c)return;const tm=t=>fmtMs(t).replac
   $('#cmpRes').innerHTML=`<b>${esc(c.ref.name)}</b> <span class="note">· ${c.ref.kind} · تطابق ${Math.round(c.score*100)}%</span><div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div><b>${c.acc}%</b><span>الدقة</span></div><div><b>${c.wrong.length}</b><span>نوتات غلط</span></div><div><b>${c.missing.length}</b><span>فاتتك</span></div><div><b>${c.extra.length}</b><span>زيادة</span></div>${c.timingSd!=null?`<div><b>${c.timingSd}ms</b><span>تذبذب الإيقاع</span></div>`:''}</div>
     <p class="note" style="margin-top:10px">${c.handNote?c.handNote+' · ':''}${tempoTxt}${c.drag&&c.drag.length?` · تأخرت أو استعجلت بشكل واضح ${c.drag.length} مرات`:''}</p>
     <canvas id="cmpBar" style="width:100%;height:44px;display:block;border-radius:8px;margin:8px 0;cursor:pointer" aria-label="شريط المقارنة: أخضر صح، أصفر جزئي، أحمر غلط، رمادي فاتك"></canvas><p class="note">أخضر صح، أصفر نص صح، أحمر غلط، رمادي فاتك. اضغط على الشريط تسمع الأصل من هناك.</p>
+    <h4 style="margin:16px 0 6px">الأصلية وعزفك فوق بعض</h4>
+    <div class="row" style="margin:6px 0"><button data-cr="ref">▶ الأصلية</button><button data-cr="me">▶ عزفي</button><button data-cr="both">▶ الاثنين</button><button data-cr="stop">■</button><button data-cr="zin">تكبير +</button><button data-cr="zout">تصغير −</button><button data-cr="mid">نزّلها MIDI (مسارين)</button><button data-cr="edit">افتح عزفي في محرر الميدي</button></div>
+    <div class="cmproll"><canvas id="cmpRoll" aria-label="رول ميدي يقارن الأصلية بعزفك"></canvas></div>
+    <p class="note"><span class="lg" style="border:2px dashed #9a99a0"></span> الأصلية (اللي فاتتك تطلع منقطة) · <span class="lg" style="background:#18a77c"></span> صح · <span class="lg" style="background:#e0a030"></span> صح بس متأخر أو مبكر · <span class="lg" style="background:#e25c50"></span> نوتة غلط أو زيادة. اسحب الرول يمين ويسار، واضغط على أي نوتة تسمعها.</p>
     <div style="max-height:260px;overflow:auto;margin-top:8px">${list.slice(0,60).map(x=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)">${esc(x.s)}</div>`).join('')||'<p>ما فيه أغلاط واضحة، ممتاز!</p>'}</div>`;
   const cv=$('#cmpBar'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d'),[a,b]=c.refSpan,L=Math.max(.1,b-a);x.fillStyle='#202026';x.fillRect(0,0,cv.width,cv.height);
   const COL={ok:'#18a77c',part:'#e0a030',bad:'#e25c50',miss:'#6b6a70'};c.segs.forEach(s=>{x.fillStyle=COL[s.st];x.fillRect((s.rt-a)/L*cv.width,0,Math.max(2*d,cv.width/c.segs.length*.8),cv.height)});
-  cv.onclick=e=>{const rr2=cv.getBoundingClientRect(),t=a+(e.clientX-rr2.left)/rr2.width*L;eng();c.ref.notes.filter(n=>n.t>=t-.05&&n.t<t+4).forEach(n=>tone(n.m,n.t-t+.05,Math.min(n.d,1.5),n.v))}}
+  cv.onclick=e=>{const rr2=cv.getBoundingClientRect(),t=a+(e.clientX-rr2.left)/rr2.width*L;eng();c.ref.notes.filter(n=>n.t>=t-.05&&n.t<t+4).forEach(n=>tone(n.m,n.t-t+.05,Math.min(n.d,1.5),n.v));CR.x0=Math.max(0,t-1);drawCmpRoll()};
+  CR.x0=Math.max(0,a-.5);CR.pps=90;CR.play=null;drawCmpRoll()}
+/* comparison piano roll */
+const CR={x0:0,pps:90,play:null,t:null};
+function drawCmpRoll(){const c=CO.cmp,cv=$('#cmpRoll');if(!c||!cv)return;const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d'),W=cv.width,H=cv.height,KW=44*d;
+  const all=[...c.rnotes.map(n=>n.m),...c.pnotes.map(n=>n.m)];const hi=Math.max(...all)+2,lo=Math.min(...all)-2,rows=hi-lo+1,rh=H/rows;
+  x.fillStyle='#101014';x.fillRect(0,0,W,H);for(let m=lo;m<=hi;m++){const y=(hi-m)*rh;x.fillStyle=isBlack(m)?'#0c0c10':'#15151b';x.fillRect(KW,y,W-KW,rh);if(m%12===0){x.fillStyle='rgba(255,255,255,.08)';x.fillRect(KW,y+rh-1,W-KW,1)}}
+  const tx=t=>KW+(t-CR.x0)*CR.pps*d;const step=CR.pps>60?1:CR.pps>20?5:10;x.fillStyle='#6b6a70';x.font=`${10*d}px sans-serif`;for(let t=Math.ceil(CR.x0/step)*step;tx(t)<W;t+=step){const X=tx(t);x.fillRect(X,0,1,H);x.fillText(fmtMs(t).replace(/\.\d+$/,''),X+3*d,11*d)}
+  c.rnotes.forEach(n=>{const X=tx(n.t),w=Math.max(3*d,n.d*CR.pps*d),y=(hi-n.m)*rh;if(X>W||X+w<KW)return;x.setLineDash(n.st==='miss'?[4*d,3*d]:[]);x.strokeStyle=n.st==='miss'?'#c9c8c2':'#7d7c84';x.lineWidth=1.5*d;x.strokeRect(X+.5,y+1,w,rh-2);x.fillStyle=n.st==='miss'?'rgba(200,200,200,.12)':'rgba(255,255,255,.06)';x.fillRect(X,y+1,w,rh-2)});x.setLineDash([]);
+  const COL={ok:'#18a77c',late:'#e0a030',wrong:'#e25c50',extra:'#e25c50'};c.pnotes.forEach(n=>{const X=tx(n.wt),w=Math.max(3*d,n.wd*CR.pps*d),y=(hi-n.m)*rh;if(X>W||X+w<KW)return;x.fillStyle=COL[n.st];x.globalAlpha=.88;x.fillRect(X,y+rh*.18,w,rh*.64);x.globalAlpha=1;if(w>26*d&&rh>11*d){x.fillStyle='#fff';x.font=`600 ${Math.min(10*d,rh*.6)}px sans-serif`;x.fillText(nn(n.m),X+3*d,y+rh*.68)}});
+  for(let m=lo;m<=hi;m++){const y=(hi-m)*rh;x.fillStyle=isBlack(m)?'#1b1b20':'#ecebe4';x.fillRect(0,y,KW,rh-.5);if(m%12===0){x.fillStyle='#555';x.font=`600 ${Math.min(9*d,rh*.8)}px sans-serif`;x.fillText(nn(m),3*d,y+rh*.75)}}
+  if(CR.t!=null){const X=tx(CR.t);x.fillStyle='#fff';x.fillRect(X,0,1.5*d,H)}}
+let crDrag=null;document.addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('#cmpRoll');if(!cv)return;crDrag={x:e.clientX,x0:CR.x0,moved:false};cv.setPointerCapture(e.pointerId)});
+document.addEventListener('pointermove',e=>{if(!crDrag)return;const dx=e.clientX-crDrag.x;if(Math.abs(dx)>4)crDrag.moved=true;CR.x0=Math.max(0,crDrag.x0-dx/CR.pps);drawCmpRoll()});
+document.addEventListener('pointerup',e=>{if(!crDrag)return;const was=crDrag;crDrag=null;if(was.moved||!CO.cmp)return;const cv=$('#cmpRoll'),r=cv.getBoundingClientRect(),c=CO.cmp,d=devicePixelRatio||1;const t=CR.x0+(e.clientX-r.left-44)/CR.pps;
+  const all=[...c.rnotes.map(n=>n.m),...c.pnotes.map(n=>n.m)],hi=Math.max(...all)+2,lo=Math.min(...all)-2,m=hi-Math.floor((e.clientY-r.top)/r.height*(hi-lo+1));const n=c.pnotes.find(n=>n.m===m&&t>=n.wt&&t<=n.wt+n.wd)||c.rnotes.find(n=>n.m===m&&t>=n.t&&t<=n.t+n.d);if(n){eng();tone(n.m,0,.6,n.v||.7)}});
+function crStop(){if(CR.play){CR.play.tims.forEach(clearTimeout);cancelAnimationFrame(CR.play.raf);CR.play=null;CR.t=null;drawCmpRoll()}}
+function crPlay(which){crStop();const c=CO.cmp;if(!c)return;eng();const from=CR.x0,tims=[],t0=performance.now();const sched=(list,tf,vol)=>list.forEach(n=>{const t=tf(n);if(t<from)return;tims.push(setTimeout(()=>tone(n.m,0,Math.min(2,n.wd??n.d),(n.v||.7)*vol),(t-from)*1000))});
+  if(which!=='me')sched(c.rnotes,n=>n.t,which==='both'?.6:1);if(which!=='ref')sched(c.pnotes,n=>n.wt,1);const end=Math.max(...c.rnotes.map(n=>n.t+n.d),...c.pnotes.map(n=>n.wt+n.wd));
+  CR.play={tims,raf:0};const tick=()=>{if(!CR.play)return;CR.t=from+(performance.now()-t0)/1000;const cv=$('#cmpRoll');if(cv){const vis=(cv.width/(devicePixelRatio||1)-44)/CR.pps;if(CR.t>CR.x0+vis*.85)CR.x0=CR.t-vis*.15}drawCmpRoll();if(CR.t>end+.5){crStop();return}CR.play.raf=requestAnimationFrame(tick)};tick()}
+function midi2(tracks){const vlq=n=>{const s=[n&127];while(n>>=7)s.unshift((n&127)|128);return s};const tk=ms=>Math.round(ms*480/500);const out=[0x4d,0x54,0x68,0x64,0,0,0,6,0,1,0,tracks.length,1,0xe0];
+  tracks.forEach(({name,notes,ch})=>{const ev=[];notes.forEach(n=>{ev.push([tk(n.t*1000),[0x90|ch,n.m,Math.max(1,Math.round((n.v||.7)*127))]],[tk((n.t+n.d)*1000),[0x80|ch,n.m,0]])});ev.sort((a,b)=>a[0]-b[0]||(a[1][0]&0xf0)-(b[1][0]&0xf0));
+    const nm=[...new TextEncoder().encode(name)];const b=[0,0xff,0x03,...vlq(nm.length),...nm];if(!out.includes(0x51)){}b.push(0,0xff,0x51,3,0x07,0xa1,0x20);let last=0;ev.forEach(([t,e])=>{b.push(...vlq(t-last),...e);last=t});b.push(0,0xff,0x2f,0);out.push(0x4d,0x54,0x72,0x6b,(b.length>>>24)&255,(b.length>>16)&255,(b.length>>8)&255,b.length&255,...b)});return new Uint8Array(out)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(!b||!CO.cmp)return;const k=b.dataset.cr,c=CO.cmp;
+  if(k==='ref'||k==='me'||k==='both')crPlay(k);else if(k==='stop')crStop();else if(k==='zin'){CR.pps=Math.min(400,CR.pps*1.4);drawCmpRoll()}else if(k==='zout'){CR.pps=Math.max(8,CR.pps/1.4);drawCmpRoll()}
+  else if(k==='mid')saveFile(`${c.ref.name} - مقارنة.mid`,midi2([{name:'الأصلية',notes:c.rnotes,ch:0},{name:'عزفي',notes:c.pnotes.map(n=>({...n,t:n.wt,d:n.wd})),ch:1}]),'audio/midi');
+  else if(k==='edit'){rlLoad(CO.perf.notes.map(n=>({...n})),CO.name||'عزفي');location.hash='#edit';setTimeout(()=>$('[data-etab="roll"]').click(),60)}});
+addEventListener('resize',()=>{if(CO.cmp&&$('#coach.show'))drawCmpRoll()});
 function cmpSummary(){const c=CO.cmp;if(!c)return '';return `\nمقارنة مع الأصل "${c.ref.name}" (تطابق ${Math.round(c.score*100)}%): الدقة ${c.acc}%، غلط ${c.wrong.length}، فاتته ${c.missing.length}، زيادة ${c.extra.length}، نسبة السرعة للأصل ${c.tempo?c.tempo.toFixed(2):'؟'} (أكبر من 1 = أبطأ)، تذبذب التوقيت ${c.timingSd??'؟'}ms.
 أمثلة الأغلاط (الوقت بالثواني: ضغط بدل المفروض، الفرق بأنصاف التون): ${c.wrong.slice(0,25).map(w=>`${w.t.toFixed(1)}:${nn(w.m)}→${w.want!=null?nn(w.want):'زيادة'}(${w.d??''})`).join(' ')}
 نوتات فاتته (وقت الأصل): ${c.missing.slice(0,20).map(m=>`${m.rt.toFixed(1)}:${nn(m.m)}`).join(' ')}
