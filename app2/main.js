@@ -1,5 +1,5 @@
 const {app,BrowserWindow,session,desktopCapturer,Menu,shell,ipcMain,net}=require('electron');
-const path=require('path'),fs=require('fs');
+const path=require('path'),fs=require('fs'),crypto=require('crypto');
 const pkg=require('./package.json');
 const ALLOW=new Set(['midi','midiSysex','media','display-capture','clipboard-sanitized-write','fullscreen','speaker-selection','audioCapture']);
 if(!app.requestSingleInstanceLock())app.quit();
@@ -23,8 +23,10 @@ async function check(manual){const R=repo();if(!R)return {error:'اكتب مست
     const vj=JSON.parse((await getBuf(base+'version.json'+bust)).toString('utf8'));const ver=String(vj.version||'').replace(/^v/,'');const cur=webDir().v;
     if(!ver||cmpV(ver,cur)<=0)return {updated:false,version:cur};
     const stg=path.join(UD(),'web','staging');fs.rmSync(stg,{recursive:true,force:true});fs.mkdirSync(stg,{recursive:true});
-    for(const n of (vj.files||['index.html','bp.js','piano.js','peer.js'])){const buf=await getBuf(base+n+bust);if(n==='index.html'&&!/^\s*<!DOCTYPE/i.test(buf.toString('utf8',0,64)))throw new Error('ملف غير صالح');fs.writeFileSync(path.join(stg,n),buf)}
-    fs.writeFileSync(path.join(stg,'version.json'),JSON.stringify({version:ver}));const cur2=path.join(UD(),'web','current');fs.rmSync(cur2,{recursive:true,force:true});fs.renameSync(stg,cur2);
+    const have=webDir().dir,sha=vj.sha||{};let got=0;const list=vj.files||['index.html','bp.js','piano.js','peer.js'];
+    for(const n of list){const old=path.join(have,n);if(sha[n]&&fs.existsSync(old)){try{const b=fs.readFileSync(old);if(crypto.createHash('sha1').update(b).digest('hex')===sha[n]){fs.writeFileSync(path.join(stg,n),b);continue}}catch(e){}}
+      if(win)win.webContents.send('progress',{n,i:++got,total:list.length});const buf=await getBuf(base+n+bust);if(n==='index.html'&&!/^\s*<!DOCTYPE/i.test(buf.toString('utf8',0,64)))throw new Error('ملف غير صالح');fs.writeFileSync(path.join(stg,n),buf)}
+    fs.writeFileSync(path.join(stg,'version.json'),JSON.stringify({version:ver,sha}));const cur2=path.join(UD(),'web','current');fs.rmSync(cur2,{recursive:true,force:true});fs.renameSync(stg,cur2);
     if(win){win.webContents.send('updated',ver);setTimeout(()=>win.loadFile(path.join(cur2,'index.html')),1500)}return {updated:true,version:ver}}
   catch(e){return {error:String(e.message||e)}}finally{checking=false}}
 ipcMain.handle('ver',()=>({app:pkg.version,web:webDir().v}));
