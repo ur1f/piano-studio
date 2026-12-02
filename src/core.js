@@ -8,7 +8,14 @@ const nn=(m,flat)=>(flat?NF:N)[m%12]+(Math.floor(m/12)-1);
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store={get(k,d){try{const v=localStorage.getItem('pianoAr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pianoAr.'+k,JSON.stringify(v));return true}catch(e){return false}}};
+const store={get(k,d){try{const v=localStorage.getItem('pianoAr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pianoAr.'+k,JSON.stringify(v));kvMirror();return true}catch(e){return false}}};
+/* settings backup: mirror saved settings into IndexedDB and restore them if localStorage was lost */
+let kvT=0;function kvOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('pianoArKV',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kvSave(){try{const all={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('pianoAr.')||k==='pianoLook')all[k]=localStorage.getItem(k)}const db=await kvOpen();db.transaction('kv','readwrite').objectStore('kv').put(all,'all')}catch(e){}}
+function kvMirror(){clearTimeout(kvT);kvT=setTimeout(kvSave,300)}
+addEventListener('pagehide',()=>{clearTimeout(kvT);kvSave()});
+(async()=>{try{const db=await kvOpen();const all=await new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get('all');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(!all)return kvMirror();let n=0;
+  Object.entries(all).forEach(([k,v])=>{if(localStorage.getItem(k)==null){localStorage.setItem(k,v);n++}});if(n&&!sessionStorage.getItem('kvRestored')){sessionStorage.setItem('kvRestored','1');location.reload()}}catch(e){}})();
 
 /* ---------- sound engine ---------- */
 function impulse(ctx,sec=2.6){const r=ctx.sampleRate,len=Math.floor(r*sec),b=ctx.createBuffer(2,len,r),pre=Math.floor(r*.012);
@@ -155,11 +162,11 @@ async function saveFile(filename,data,type){const blob=data instanceof Blob?data
   try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){toast('المتصفح منع التحميل هنا');return false}}
 async function downloadOffline(){toast('أجهّز النسخة…');let html='';const get=async n=>{try{const r=await fetch(n,{cache:'no-store'});return r.ok?await r.text():''}catch(e){return ''}};
   html=await get('index.html');if(!/^\s*<!DOCTYPE/i.test(html))html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
-  for(const lib of ['piano.js','bp.js','peer.js','scores.js']){if(html.includes(`data-lib="${lib}"`))continue;let code=document.querySelector(`script[data-lib="${lib}"]`)?.textContent||await get(lib);
+  for(const lib of ['piano.js','bp.js','peer.js']){if(html.includes(`data-lib="${lib}"`))continue;let code=document.querySelector(`script[data-lib="${lib}"]`)?.textContent||await get(lib);
     if(code){code=code.replace(/<\/script/gi,'<\\/script');html=html.replace(/<\/body>\s*<\/html>\s*$/i,`<script type="text/plain" data-lib="${lib}">${code}<\/script>\n</body>\n</html>\n`)}}
   return saveFile('piano-studio.html',html,'text/html')}
 /* ---------- router ---------- */
-const PAGES=['home','basics','lessons','pieces','studio','edit','mysong','coach','train'];
+const PAGES=['home','path','basics','lessons','pieces','studio','edit','mysong','coach','train'];
 function route(){const h=(location.hash||'#home').slice(1);let pg=PAGES.includes(h)?h:null,el=null;
   if(!pg){el=document.getElementById(h);const p=el&&el.closest('.page');pg=p?p.id:'home'}
   $$('.page').forEach(p=>p.classList.toggle('show',p.id===pg));$$('.top a[href^="#"]').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+pg));
@@ -178,7 +185,7 @@ addEventListener('hashchange',route);
 
 /* look picker */
 {const LOOKS=['lacquer','velvet','paper','night'],TC={lacquer:'#0d0c0b',velvet:'#1f0b10',paper:'#efe8da',night:'#0c1116'};
- const setLook=(k,save)=>{if(!LOOKS.includes(k))k='lacquer';document.documentElement.dataset.look=k;try{if(save)localStorage.setItem('pianoLook',k)}catch(e){}
+ const setLook=(k,save)=>{if(!LOOKS.includes(k))k='lacquer';document.documentElement.dataset.look=k;try{if(save){localStorage.setItem('pianoLook',k);kvMirror()}}catch(e){}
    const sl=document.getElementById('lookSel');if(sl)sl.value=k;document.querySelectorAll('#looks [data-look]').forEach(b=>b.classList.toggle('sel',b.dataset.look===k));
    const m=document.querySelector('meta[name=theme-color]');if(m)m.content=TC[k];document.dispatchEvent(new Event('look'))};
  let cur='lacquer';try{cur=localStorage.getItem('pianoLook')||'lacquer'}catch(e){}setLook(cur);

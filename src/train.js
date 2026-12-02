@@ -8,7 +8,7 @@ $('#qNew').onclick=()=>{const k=EAR[Math.floor(Math.random()*eSet)][0],r=Math.fl
 $('#qRep').onclick=()=>{if(!eCur){eFb.textContent='اضغط "شغّل كورد جديد" أول';eFb.className='fb no';return}chordPlay(eCur.ns)};
 $('#qArp').onclick=()=>{if(!eCur){eFb.textContent='اضغط "شغّل كورد جديد" أول';eFb.className='fb no';return}chordPlay(eCur.ns,true,.35)};
 $('#qBtns').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;if(!eCur){eFb.textContent='اضغط "شغّل كورد جديد" أول';eFb.className='fb no';return}if(eDone){eFb.textContent='شغّل كورد جديد عشان تجاوب مرة ثانية';eFb.className='fb';return}
-  eDone=true;eT++;const c=CHORDS.find(c=>c[0]===eCur.k),nm=chordName(eCur.ns);if(b.dataset.g===eCur.k){eR++;eFb.textContent='صح! كان '+nm;eFb.className='fb ok'}else{eFb.textContent=`لا، كان ${nm} (${c[3]})`;eFb.className='fb no'}
+  eDone=true;eT++;{const ES=store.get('earStats',{l:[]});ES.l.push(b.dataset.g===eCur.k?1:0);ES.l=ES.l.slice(-10);store.set('earStats',ES)}const c=CHORDS.find(c=>c[0]===eCur.k),nm=chordName(eCur.ns);if(b.dataset.g===eCur.k){eR++;eFb.textContent='صح! كان '+nm;eFb.className='fb ok'}else{eFb.textContent=`لا، كان ${nm} (${c[3]})`;eFb.className='fb no'}
   $('#qScore').textContent=`النتيجة: ${eR} من ${eT}`};
 
 /* ---------- reading game ---------- */
@@ -86,7 +86,7 @@ route();
  $('#ivNew').onclick=()=>{const p=pool(),k=p[Math.floor(Math.random()*p.length)][0],a=53+Math.floor(Math.random()*14),d=dir==='mix'?(Math.random()<.5?'up':'down'):dir;cur={k,a,b:d==='down'?a-k:a+k,dir:d};done=false;fb.textContent='وش المسافة؟';fb.className='fb';play()};
  $('#ivRep').onclick=()=>{if(!cur){fb.textContent='اضغط "شغّل مسافة جديدة" أول';fb.className='fb no';return}play()};
  $('#ivBtns').onclick=e=>{const b=e.target.closest('[data-iv]');if(!b||!cur||done)return;done=true;T++;const nm=IV.find(x=>x[0]===cur.k)[1],hint=SONGS[cur.k]?` · تذكّرها: ${SONGS[cur.k]}`:'';
-   if(+b.dataset.iv===cur.k){R++;fb.textContent='صح! '+nm+hint;fb.className='fb ok'}else{fb.textContent=`لا، كانت ${nm}${hint}`;fb.className='fb no'}$('#ivScore').textContent=`النتيجة: ${R} من ${T}`}}
+   {const IS=store.get('ivStats',{l:[]});IS.l.push(+b.dataset.iv===cur.k?1:0);IS.l=IS.l.slice(-10);store.set('ivStats',IS)}if(+b.dataset.iv===cur.k){R++;fb.textContent='صح! '+nm+hint;fb.className='fb ok'}else{fb.textContent=`لا، كانت ${nm}${hint}`;fb.className='fb no'}$('#ivScore').textContent=`النتيجة: ${R} من ${T}`}}
 
 /* ---------- echo: hear it, play it back ---------- */
 {const EC={mode:'w',len:3,seq:null,pos:0,best:store.get('echoBest',0),wait:false};const fb=$('#ecFb');const W=[60,62,64,65,67,69,71,72];

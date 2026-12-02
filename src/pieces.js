@@ -55,28 +55,3 @@ const PIECES=[
 ['School of Velocity, Op. 299','مدرسة السرعة','Carl Czerny',3,'e',['spd','scl'],'دراسات للسرعة للمستوى المتقدم.','دراسة وحدة تتقنها أحسن من عشر نص نص.','']
 ].map((p,i)=>({id:i,t:p[0],ar:p[1],by:p[2],lv:p[3],ty:p[4],sk:p[5],why:p[6],tip:p[7],demo:p[8]}));
 
-const pf={lv:0,ty:'',sk:new Set(),mine:'',q:''};let pStatus=store.get('pieceStatus',{});
-const chipsHTML=(arr,key)=>arr.map(([v,l])=>`<button class="chipb" data-${key}="${v}">${l}</button>`).join('');
-$('#fLevel').insertAdjacentHTML('beforeend',chipsHTML([[0,'الكل'],[1,'سهل'],[2,'متوسط'],[3,'صعب']],'flv'));
-$('#fType').insertAdjacentHTML('beforeend',chipsHTML([['','الكل'],...Object.entries(TYPES)],'fty'));
-$('#fSkill').insertAdjacentHTML('beforeend',chipsHTML(Object.entries(SKILLS),'fsk'));
-$('#fMine').insertAdjacentHTML('beforeend',chipsHTML([['','الكل'],['1','أتعلمها'],['2','خلصتها']],'fmi'));
-function renderPieces(){
-  $$('[data-flv]').forEach(b=>b.classList.toggle('sel',+b.dataset.flv===pf.lv));$$('[data-fty]').forEach(b=>b.classList.toggle('sel',b.dataset.fty===pf.ty));
-  $$('[data-fsk]').forEach(b=>b.classList.toggle('sel',pf.sk.has(b.dataset.fsk)));$$('[data-fmi]').forEach(b=>b.classList.toggle('sel',b.dataset.fmi===pf.mine));
-  const q=pf.q.trim().toLowerCase();
-  const list=PIECES.filter(p=>(!pf.lv||p.lv===pf.lv)&&(!pf.ty||p.ty===pf.ty)&&[...pf.sk].every(s=>p.sk.includes(s))&&(!pf.mine||String(pStatus[p.id]||0)===pf.mine)&&(!q||(p.t+' '+p.ar+' '+p.by).toLowerCase().includes(q))).sort((a,b)=>a.lv-b.lv);
-  $('#pcCount').textContent=`${list.length} معزوفة`;
-  if(!list.length){$('#pcGrid').innerHTML='<div class="empty">ما فيه معزوفة بهالفلاتر. جرّب تشيل مهارة أو تغيّر المستوى.</div>';return}
-  $('#pcGrid').innerHTML=list.map(p=>{const st=pStatus[p.id]||0,yt='https://www.youtube.com/results?search_query='+encodeURIComponent(p.t+' '+p.by.split('(')[0]+' piano tutorial'),im='https://imslp.org/index.php?search='+encodeURIComponent(p.t.split('(')[0]+' '+p.by.split(',')[0]);
-    return `<article class="pc"><div class="tags"><span class="lv lv${p.lv}">${LV[p.lv]}</span><span class="tag">${TYPES[p.ty]}</span>${p.demo&&p.demo!=='twinkle'?'<span class="tag full">نوتات كاملة باليدين</span>':''}</div>
-    <h3 class="${/[a-z]/i.test(p.t[0])?'ltr':''}" style="text-align:start">${esc(p.t)}</h3><div class="by">${esc(p.ar?p.ar+' · ':'')}${esc(p.by)}</div>
-    <p>${esc(p.why)}</p><p class="note">نصيحة: ${esc(p.tip)}</p>
-    <div class="tags">${p.sk.map(s=>`<span class="tag">${SKILLS[s]}</span>`).join('')}</div>
-    <div class="acts"><button class="st s${st}" data-st="${p.id}">${['＋ أتعلمها','أتعلمها ✓','خلصتها ✓✓'][st]}</button>${p.demo?`<button class="pri" data-demo="${p.demo}">تدرّب عليها</button>`:`<button data-mid="1" title="لو عندك ملف MIDI لها تقدر تتدرب عليه بنفس الأدوات">افتح ملف MIDI أو MusicXML لها</button>`}<a href="${yt}" target="_blank" rel="noopener">يوتيوب</a>${p.ty!=='s'?`<a href="${im}" target="_blank" rel="noopener">النوتة (IMSLP)</a>`:''}</div></article>`}).join('')}
-$('#pieces').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.flv!=null)pf.lv=+d.flv;else if(d.fty!=null)pf.ty=d.fty;else if(d.fsk!=null){pf.sk.has(d.fsk)?pf.sk.delete(d.fsk):pf.sk.add(d.fsk)}else if(d.fmi!=null)pf.mine=d.fmi;
-  else if(d.st!=null){pStatus[d.st]=((pStatus[d.st]||0)+1)%3;store.set('pieceStatus',pStatus)}
-  else if(d.mid){location.hash='#studio';setTimeout(()=>$('#stMidFile').click(),80);return}else if(d.demo){location.hash='#studio';setTimeout(()=>window.loadDemo&&loadDemo(d.demo),50);return}else return;renderPieces()});
-$('#pcSearch').addEventListener('input',e=>{pf.q=e.target.value;renderPieces()});
-renderPieces();

@@ -402,12 +402,31 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
 .midiDot.busy{color:#ffb4a8;border-color:#7a2a22}.midiDot.busy i{background:var(--recr)}
 .nstyles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.nstyles button canvas{height:86px}
 
+.vers{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.vers button{min-height:36px;padding:4px 12px;font-size:14px;border-radius:9px}
+.pc details{font-size:15px}.pc summary{cursor:pointer;color:var(--goldd);font-weight:500}.pc details ul{margin:6px 0 0}
+.pc .acts a{min-height:36px}.pc .acts .note{font-size:13px}
+
+.pathbar{height:6px;border-radius:3px;background:var(--lac4);overflow:hidden;max-width:520px}.pathbar i{display:block;height:100%;background:var(--gold);width:0;transition:width .6s var(--ease)}
+.plist{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
+.plist li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);margin:0}
+.plist li b{display:block;font-weight:600}.plist li .note{display:block;font-size:13.5px;line-height:1.6}
+.pst{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;color:var(--onGold)}
+.plist li.done .pst{background:var(--maj);border-color:var(--maj);color:#fff}.plist li.done b{color:var(--mute)}
+.pst.r{border-color:var(--gold);border-style:dashed}
+.pact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.pact button,.pact .btn{min-height:38px;padding:4px 14px;font-size:14px}
+.btn{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none;font-weight:500;padding:8px 16px;min-height:44px}.btn:hover{border-color:var(--goldd)}
+.plevel{border-bottom:1px solid var(--line);padding:6px 0}.plevel>summary{list-style:none;display:grid;grid-template-columns:46px minmax(0,1fr) 140px auto;gap:14px;align-items:center;cursor:pointer;padding:14px 0}
+.plevel>summary::-webkit-details-marker{display:none}.plevel summary b{font:700 24px/1.3 var(--disp)}.plevel summary small{display:block;color:var(--mute);font-size:14px}
+.pnum{font:700 30px/1 var(--disp);color:var(--goldd);text-align:center}.pprog{height:5px;border-radius:3px;background:var(--soft);overflow:hidden}.pprog i{display:block;height:100%;background:var(--maj)}
+.punit{margin:6px 0 22px;padding-inline-start:60px}.punit h4{margin:10px 0 0;font-size:16px;color:var(--mute)}
+@media(max-width:700px){.plevel>summary{grid-template-columns:36px minmax(0,1fr) 60px}.plevel>summary .ltr{display:none}.punit{padding-inline-start:0}.plist li{grid-template-columns:24px minmax(0,1fr)}.pact{grid-column:2;justify-content:flex-start}}
+
 </style>
 </head>
 <body>
 <nav class="top" aria-label="الصفحات">
   <span class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="5" width="27" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 5v11M15 5v11M21.5 5v11" stroke="currentColor" stroke-width="3"/><path d="M5.5 16v9M11.7 16v9M18.3 16v9M24.5 16v9" stroke="currentColor" stroke-width="1"/></svg>بيانو</span>
-  <a href="#home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg><span>الرئيسية</span></a><a href="#basics"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23"/><path d="M8 7h8M8 11h6"/></svg><span>الأساسيات</span></a><a href="#lessons"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 12 5l9 4-9 4z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/><path d="M21 9v6"/></svg><span>الدروس</span></a><a href="#pieces"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>المعزوفات</span></a><a href="#studio"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M7 5v8M12 5v8M17 5v8M7 13v6M12 13v6M17 13v6"/></svg><span>الاستوديو</span></a><a href="#edit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg><span>المحرر</span></a><a href="#mysong"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/></svg><span>حلّل أغنية</span></a><a href="#coach"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" class="f"/></svg><span>المدرب</span></a><a href="#train"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18h-15z"/><path d="M12 15 16.5 6"/><path d="M6.5 15h11"/></svg><span>التدريب</span></a>
+  <a href="#home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg><span>الرئيسية</span></a><a href="#path"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c2-6 5-2 7-8s5-6 7-7"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="4" r="2"/></svg><span>مسارك</span></a><a href="#basics"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23"/><path d="M8 7h8M8 11h6"/></svg><span>الأساسيات</span></a><a href="#lessons"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 12 5l9 4-9 4z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/><path d="M21 9v6"/></svg><span>الدروس</span></a><a href="#pieces"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>المعزوفات</span></a><a href="#studio"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M7 5v8M12 5v8M17 5v8M7 13v6M12 13v6M17 13v6"/></svg><span>الاستوديو</span></a><a href="#edit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg><span>المحرر</span></a><a href="#mysong"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/></svg><span>حلّل أغنية</span></a><a href="#coach"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" class="f"/></svg><span>المدرب</span></a><a href="#train"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18h-15z"/><path d="M12 15 16.5 6"/><path d="M6.5 15h11"/></svg><span>التدريب</span></a>
   <label class="lookSel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg><select id="lookSel" aria-label="شكل الموقع"><option value="lacquer">ورنيش وعاج</option><option value="velvet">قاعة مخملية</option><option value="paper">ورق النوتة</option><option value="night">استوديو ليلي</option></select></label>
   <button class="midiDot" id="midiDot" title="توصيل الميدي"><i></i><span>وصّل الميدي</span></button>
 </nav>
@@ -418,12 +437,13 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
   <header class="band hero"><div class="wrap">
     <h1>تعلّم البيانو واعزف وسجّل في مكان واحد</h1>
     <p>دروس من الصفر، ومكتبة معزوفات حسب مستواك، واستوديو توصّل فيه البيانو بالميدي وتشوف نوتاتك تطلع وتسجّلها فيديو وصوت بجودة عالية.</p>
-    <div class="cta"><a href="#basics">ابدأ من الصفر</a><a class="ghost" href="#studio">افتح الاستوديو</a><a class="ghost" href="#pieces">اختر معزوفة</a></div>
+    <div class="cta"><a href="#path">ابدأ مسارك</a><a class="ghost" href="#studio">افتح الاستوديو</a><a class="ghost" href="#pieces">اختر معزوفة</a></div>
     <div class="case"><div class="kb" id="kbHero"></div></div>
     <p class="note" style="margin-top:14px">جرّب الكيبورد حقك كمان: الأزرار <span class="kbd">A</span> <span class="kbd">S</span> <span class="kbd">D</span> <span class="kbd">F</span> … تعزف المفاتيح البيض، و<span class="kbd">W</span> <span class="kbd">E</span> <span class="kbd">T</span> <span class="kbd">Y</span> <span class="kbd">U</span> السود، و<span class="kbd">Z</span> <span class="kbd">X</span> تغيّر الأوكتاف.</p>
   </div></header>
 
-    <section class="band" id="looksBand"><div class="wrap">
+    <section class="band" id="homeResume" hidden><div class="wrap"><h2>كمّل من وين وقفت</h2><ol class="plist" id="homeResumeL"></ol></div></section>
+  <section class="band" id="looksBand"><div class="wrap">
     <h2>اختر شكلك</h2>
     <p>نفس الموقع بأربع أجواء. اضغط على أي واحد ويتغيّر كل شي على طول، وتقدر تغيّره بعدين من القائمة.</p>
     <div class="looks" id="looks">
@@ -465,6 +485,18 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
     <div class="row"><button class="pri" data-offline>نزّل نسخة الكمبيوتر</button><a href="#setup" style="padding:10px">شرح التوصيل خطوة بخطوة</a></div>
     <div class="panel" id="appBox" hidden><h3>التطبيق والتحديثات</h3><p class="note" id="appVer"></p>
       <div class="row"><input type="text" id="appRepo" class="ltr" placeholder="username/piano-studio" aria-label="مستودع التحديثات" style="flex:1 1 220px"><button id="appRepoSave">احفظ</button><button class="pri" id="appCheck">تحقق من التحديثات</button></div><p class="note" id="appMsg"></p></div>
+  </div></section>
+</section>
+
+<section class="page" id="path">
+  <header class="band hero"><div class="wrap">
+    <h1>مسارك</h1>
+    <p>خمس مستويات، كل مستوى وحدات قصيرة، وكل وحدة خطوات: درس تقراه، وتمرين تقني، واختبار سريع، ومعزوفة. الخطوة تنعلّم لحالها لما تجيب الهدف بالاستوديو أو بالاختبار.</p>
+    <p class="note" id="pathSum"></p><div class="pathbar"><i id="pathBar"></i></div>
+  </div></header>
+  <section class="band"><div class="wrap">
+    <div class="panel" id="pathToday" style="margin-top:0"></div>
+    <div id="pathLevels" style="margin-top:28px"></div>
   </div></section>
 </section>
 
@@ -757,12 +789,13 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
 <!-- ================= PIECES ================= -->
 <section class="page" id="pieces">
   <header class="band hero"><div class="wrap">
-    <h1>معزوفات أنصحك تتعلمها</h1>
-    <p>فلتر حسب مستواك والمهارة اللي تبي تطورها. علّم على اللي تتعلمها والمخلصة، وتنحفظ عندك.</p>
+    <h1>مكتبة المعزوفات</h1>
+    <p>أكثر من 650 معزوفة وتمرين بنوتات كاملة لليدين، من المبتدئ للمتقدم. كل معزوفة فيها أربع نسخ: اللحن بس، سهلة، متوسطة، والأصلية، وتتنقل بينها من الاستوديو.</p>
   </div></header>
   <section class="band"><div class="wrap">
     <div class="filters">
-      <input type="search" id="pcSearch" placeholder="ابحث باسم المعزوفة أو الملحن" aria-label="بحث">
+      <div class="row" style="margin:0"><input type="search" id="pcSearch" placeholder="ابحث باسم المعزوفة أو الملحن أو المقام" aria-label="بحث" style="flex:1 1 260px"><select id="pcBy" aria-label="الملحن"></select>
+        <select id="pcSort" aria-label="الترتيب"><option value="feat">المقترحة أول</option><option value="easy">الأسهل أول</option><option value="hard">الأصعب أول</option><option value="short">الأقصر أول</option><option value="by">حسب الملحن</option><option value="name">حسب الاسم</option></select><button class="chipb" id="pcNotes">فيها نوتات بس</button></div>
       <div class="fgrp" id="fLevel"><span>المستوى</span></div>
       <div class="fgrp" id="fType"><span>النوع</span></div>
       <div class="fgrp" id="fSkill"><span>المهارة</span></div>
@@ -770,7 +803,8 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
     </div>
     <p class="note" id="pcCount" style="margin-top:14px"></p>
     <div class="pieces" id="pcGrid"></div>
-    <p class="note" style="margin-top:18px">روابط يوتيوب وIMSLP تفتح بحث عن المعزوفة. IMSLP فيه نوتات القطع الكلاسيكية مجانًا لأن حقوقها منتهية. الأغاني الحديثة نوتاتها الرسمية تنباع في مواقع مثل Musicnotes.</p>
+    <div class="row" style="justify-content:center"><button id="pcMore" hidden></button></div>
+    <p class="note" style="margin-top:18px">النوتات من مصادر حقوقها عامة أو مفتوحة للاستخدام غير التجاري: مكتبة MuseTrainer، ونسخ Craig Sapp الرقمية لبيتهوفن وموتسارت وشوبان وجوبلن، ومجموعة ASAP، ومكتبة music21. الأغاني الحديثة ما فيها نوتات هنا لأن حقوقها محفوظة، بس لها شرح يوتيوب بثلاث مستويات، وتقدر تفتح ملف MIDI أو MusicXML تملكه لها.</p>
   </div></section>
 </section>
 
@@ -792,9 +826,9 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
   <div class="stage" id="stage"><canvas id="cv"></canvas><div id="recHud" hidden><button id="hudGo" class="rec">● ابدأ بعد 3</button><button id="hudStop" hidden>■ وقّف</button><span id="hudT" class="ltr">00:00</span><button id="hudExit">✕ اطلع</button></div><div class="msg" id="stMsg" hidden></div><div class="staffBox" id="staffBox"></div></div>
   <div id="songBar" class="bar1" hidden>
     <button id="sgWait">وضع الانتظار</button>
-    <span class="note">اليد:</span><button data-hand="both" class="sel">الاثنين</button><button data-hand="R">اليمين</button><button data-hand="L">اليسار</button>
+    <span class="note">مين يعزف:</span><button data-hand="both" class="sel" title="البرنامج يعزف وأنت تسمع">استمع</button><button data-hand="R">أنا اليمين</button><button data-hand="L">أنا اليسار</button><button data-hand="all">أنا الاثنين</button>
     <label class="note" style="display:flex;align-items:center;gap:6px">السرعة <input type="range" id="sgSpeed" min="25" max="150" value="100" style="width:110px"><output id="sgSpeedV" class="ltr">100%</output></label>
-    <span id="sgMeas" class="row" style="margin:0;gap:6px" hidden><span class="note">المازورات</span><input type="number" id="sgM1" min="1" value="1" style="width:70px" aria-label="من مازورة"><span class="note">إلى</span><input type="number" id="sgM2" min="1" value="4" style="width:70px" aria-label="إلى مازورة"><button id="sgMGo">تمرّن عليها</button><button id="sgClimb" title="ترفع السرعة لحالها لما تعزف التكرار صح">سرعة تتدرّج</button></span><button id="sgA">A</button><button id="sgB">B</button><button id="sgLoop">تكرار A–B</button>
+    <span id="sgVerW" class="row" style="margin:0;gap:6px" hidden><span class="note">النسخة</span><select id="sgVer" aria-label="نسخة المعزوفة"></select></span><span id="sgMeas" class="row" style="margin:0;gap:6px" hidden><span class="note">المازورات</span><input type="number" id="sgM1" min="1" value="1" style="width:70px" aria-label="من مازورة"><span class="note">إلى</span><input type="number" id="sgM2" min="1" value="4" style="width:70px" aria-label="إلى مازورة"><button id="sgMGo">تمرّن عليها</button><button id="sgClimb" title="ترفع السرعة لحالها لما تعزف التكرار صح">سرعة تتدرّج</button></span><button id="sgA">A</button><button id="sgB">B</button><button id="sgLoop">تكرار A–B</button>
     <span class="note" id="sgScore"></span>
     <button id="sgAudio" hidden>صوت الأغنية الأصلية</button>
     <span class="note" id="sgCoach"></span>
@@ -1213,7 +1247,14 @@ const nn=(m,flat)=>(flat?NF:N)[m%12]+(Math.floor(m/12)-1);
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store={get(k,d){try{const v=localStorage.getItem('pianoAr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pianoAr.'+k,JSON.stringify(v));return true}catch(e){return false}}};
+const store={get(k,d){try{const v=localStorage.getItem('pianoAr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pianoAr.'+k,JSON.stringify(v));kvMirror();return true}catch(e){return false}}};
+/* settings backup: mirror saved settings into IndexedDB and restore them if localStorage was lost */
+let kvT=0;function kvOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('pianoArKV',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kvSave(){try{const all={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('pianoAr.')||k==='pianoLook')all[k]=localStorage.getItem(k)}const db=await kvOpen();db.transaction('kv','readwrite').objectStore('kv').put(all,'all')}catch(e){}}
+function kvMirror(){clearTimeout(kvT);kvT=setTimeout(kvSave,300)}
+addEventListener('pagehide',()=>{clearTimeout(kvT);kvSave()});
+(async()=>{try{const db=await kvOpen();const all=await new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get('all');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(!all)return kvMirror();let n=0;
+  Object.entries(all).forEach(([k,v])=>{if(localStorage.getItem(k)==null){localStorage.setItem(k,v);n++}});if(n&&!sessionStorage.getItem('kvRestored')){sessionStorage.setItem('kvRestored','1');location.reload()}}catch(e){}})();
 
 /* ---------- sound engine ---------- */
 function impulse(ctx,sec=2.6){const r=ctx.sampleRate,len=Math.floor(r*sec),b=ctx.createBuffer(2,len,r),pre=Math.floor(r*.012);
@@ -1360,11 +1401,11 @@ async function saveFile(filename,data,type){const blob=data instanceof Blob?data
   try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){toast('المتصفح منع التحميل هنا');return false}}
 async function downloadOffline(){toast('أجهّز النسخة…');let html='';const get=async n=>{try{const r=await fetch(n,{cache:'no-store'});return r.ok?await r.text():''}catch(e){return ''}};
   html=await get('index.html');if(!/^\s*<!DOCTYPE/i.test(html))html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
-  for(const lib of ['piano.js','bp.js','peer.js','scores.js']){if(html.includes(`data-lib="${lib}"`))continue;let code=document.querySelector(`script[data-lib="${lib}"]`)?.textContent||await get(lib);
+  for(const lib of ['piano.js','bp.js','peer.js']){if(html.includes(`data-lib="${lib}"`))continue;let code=document.querySelector(`script[data-lib="${lib}"]`)?.textContent||await get(lib);
     if(code){code=code.replace(/<\/script/gi,'<\\/script');html=html.replace(/<\/body>\s*<\/html>\s*$/i,`<script type="text/plain" data-lib="${lib}">${code}<\/script>\n</body>\n</html>\n`)}}
   return saveFile('piano-studio.html',html,'text/html')}
 /* ---------- router ---------- */
-const PAGES=['home','basics','lessons','pieces','studio','edit','mysong','coach','train'];
+const PAGES=['home','path','basics','lessons','pieces','studio','edit','mysong','coach','train'];
 function route(){const h=(location.hash||'#home').slice(1);let pg=PAGES.includes(h)?h:null,el=null;
   if(!pg){el=document.getElementById(h);const p=el&&el.closest('.page');pg=p?p.id:'home'}
   $$('.page').forEach(p=>p.classList.toggle('show',p.id===pg));$$('.top a[href^="#"]').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+pg));
@@ -1383,7 +1424,7 @@ addEventListener('hashchange',route);
 
 /* look picker */
 {const LOOKS=['lacquer','velvet','paper','night'],TC={lacquer:'#0d0c0b',velvet:'#1f0b10',paper:'#efe8da',night:'#0c1116'};
- const setLook=(k,save)=>{if(!LOOKS.includes(k))k='lacquer';document.documentElement.dataset.look=k;try{if(save)localStorage.setItem('pianoLook',k)}catch(e){}
+ const setLook=(k,save)=>{if(!LOOKS.includes(k))k='lacquer';document.documentElement.dataset.look=k;try{if(save){localStorage.setItem('pianoLook',k);kvMirror()}}catch(e){}
    const sl=document.getElementById('lookSel');if(sl)sl.value=k;document.querySelectorAll('#looks [data-look]').forEach(b=>b.classList.toggle('sel',b.dataset.look===k));
    const m=document.querySelector('meta[name=theme-color]');if(m)m.content=TC[k];document.dispatchEvent(new Event('look'))};
  let cur='lacquer';try{cur=localStorage.getItem('pianoLook')||'lacquer'}catch(e){}setLook(cur);
@@ -1582,31 +1623,6 @@ const PIECES=[
 ['School of Velocity, Op. 299','مدرسة السرعة','Carl Czerny',3,'e',['spd','scl'],'دراسات للسرعة للمستوى المتقدم.','دراسة وحدة تتقنها أحسن من عشر نص نص.','']
 ].map((p,i)=>({id:i,t:p[0],ar:p[1],by:p[2],lv:p[3],ty:p[4],sk:p[5],why:p[6],tip:p[7],demo:p[8]}));
 
-const pf={lv:0,ty:'',sk:new Set(),mine:'',q:''};let pStatus=store.get('pieceStatus',{});
-const chipsHTML=(arr,key)=>arr.map(([v,l])=>`<button class="chipb" data-${key}="${v}">${l}</button>`).join('');
-$('#fLevel').insertAdjacentHTML('beforeend',chipsHTML([[0,'الكل'],[1,'سهل'],[2,'متوسط'],[3,'صعب']],'flv'));
-$('#fType').insertAdjacentHTML('beforeend',chipsHTML([['','الكل'],...Object.entries(TYPES)],'fty'));
-$('#fSkill').insertAdjacentHTML('beforeend',chipsHTML(Object.entries(SKILLS),'fsk'));
-$('#fMine').insertAdjacentHTML('beforeend',chipsHTML([['','الكل'],['1','أتعلمها'],['2','خلصتها']],'fmi'));
-function renderPieces(){
-  $$('[data-flv]').forEach(b=>b.classList.toggle('sel',+b.dataset.flv===pf.lv));$$('[data-fty]').forEach(b=>b.classList.toggle('sel',b.dataset.fty===pf.ty));
-  $$('[data-fsk]').forEach(b=>b.classList.toggle('sel',pf.sk.has(b.dataset.fsk)));$$('[data-fmi]').forEach(b=>b.classList.toggle('sel',b.dataset.fmi===pf.mine));
-  const q=pf.q.trim().toLowerCase();
-  const list=PIECES.filter(p=>(!pf.lv||p.lv===pf.lv)&&(!pf.ty||p.ty===pf.ty)&&[...pf.sk].every(s=>p.sk.includes(s))&&(!pf.mine||String(pStatus[p.id]||0)===pf.mine)&&(!q||(p.t+' '+p.ar+' '+p.by).toLowerCase().includes(q))).sort((a,b)=>a.lv-b.lv);
-  $('#pcCount').textContent=`${list.length} معزوفة`;
-  if(!list.length){$('#pcGrid').innerHTML='<div class="empty">ما فيه معزوفة بهالفلاتر. جرّب تشيل مهارة أو تغيّر المستوى.</div>';return}
-  $('#pcGrid').innerHTML=list.map(p=>{const st=pStatus[p.id]||0,yt='https://www.youtube.com/results?search_query='+encodeURIComponent(p.t+' '+p.by.split('(')[0]+' piano tutorial'),im='https://imslp.org/index.php?search='+encodeURIComponent(p.t.split('(')[0]+' '+p.by.split(',')[0]);
-    return `<article class="pc"><div class="tags"><span class="lv lv${p.lv}">${LV[p.lv]}</span><span class="tag">${TYPES[p.ty]}</span>${p.demo&&p.demo!=='twinkle'?'<span class="tag full">نوتات كاملة باليدين</span>':''}</div>
-    <h3 class="${/[a-z]/i.test(p.t[0])?'ltr':''}" style="text-align:start">${esc(p.t)}</h3><div class="by">${esc(p.ar?p.ar+' · ':'')}${esc(p.by)}</div>
-    <p>${esc(p.why)}</p><p class="note">نصيحة: ${esc(p.tip)}</p>
-    <div class="tags">${p.sk.map(s=>`<span class="tag">${SKILLS[s]}</span>`).join('')}</div>
-    <div class="acts"><button class="st s${st}" data-st="${p.id}">${['＋ أتعلمها','أتعلمها ✓','خلصتها ✓✓'][st]}</button>${p.demo?`<button class="pri" data-demo="${p.demo}">تدرّب عليها</button>`:`<button data-mid="1" title="لو عندك ملف MIDI لها تقدر تتدرب عليه بنفس الأدوات">افتح ملف MIDI أو MusicXML لها</button>`}<a href="${yt}" target="_blank" rel="noopener">يوتيوب</a>${p.ty!=='s'?`<a href="${im}" target="_blank" rel="noopener">النوتة (IMSLP)</a>`:''}</div></article>`}).join('')}
-$('#pieces').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.flv!=null)pf.lv=+d.flv;else if(d.fty!=null)pf.ty=d.fty;else if(d.fsk!=null){pf.sk.has(d.fsk)?pf.sk.delete(d.fsk):pf.sk.add(d.fsk)}else if(d.fmi!=null)pf.mine=d.fmi;
-  else if(d.st!=null){pStatus[d.st]=((pStatus[d.st]||0)+1)%3;store.set('pieceStatus',pStatus)}
-  else if(d.mid){location.hash='#studio';setTimeout(()=>$('#stMidFile').click(),80);return}else if(d.demo){location.hash='#studio';setTimeout(()=>window.loadDemo&&loadDemo(d.demo),50);return}else return;renderPieces()});
-$('#pcSearch').addEventListener('input',e=>{pf.q=e.target.value;renderPieces()});
-renderPieces();
 
 /* ================= FX RACK ================= */
 const WORKLET_SRC=`
@@ -1788,7 +1804,7 @@ BUS.on((type,a,b,src)=>{const f=()=>{if(type==='on')visOn(a,b,src);else if(type=
 
 /* song (learn mode) */
 const SONG={audio:null,audioOn:true,aOff:1,log:[],notes:[],name:'',time:0,playing:false,rate:1,wait:false,hand:'both',A:null,B:null,loop:false,idx:0,need:new Map(),waiting:false,hits:0,miss:0,wrong:0,end:0,sounding:new Map(),recent:new Map()};
-const userHand=h=>SONG.hand==='both'?(SONG.wait):SONG.hand===h;
+const userHand=h=>SONG.hand==='both'?(SONG.wait):SONG.hand==='all'?true:SONG.hand===h;
 function songReset(t){SONG.time=t;SONG.idx=SONG.notes.findIndex(n=>n.t>=t-1e-4);if(SONG.idx<0)SONG.idx=SONG.notes.length;SONG.notes.forEach(n=>{n.done=n.t<t-1e-4;n.hit=false});songAllOff();SONG.need.clear();SONG.waiting=false}
 function songAllOff(){SONG.sounding.forEach((v,m)=>BUS.emit('off',m,0,'play'));SONG.sounding.clear()}
 function audioSync(){const a=SONG.audio;if(!a)return;const want=SONG.playing&&!SONG.waiting&&SONG.audioOn;if(!want){if(!a.paused)a.pause();return}
@@ -1827,15 +1843,14 @@ const DEMOS={
  bach:{name:'مقدمة باخ في C (أول 4 مازورات)',bpm:66,n:(()=>{const a=[];[[60,64,67,72,76],[60,62,69,74,77],[59,62,67,74,77],[60,64,67,72,76]].forEach((b,bi)=>{for(let h=0;h<2;h++){const o=bi*4+h*2,u=.25;a.push([b[0],o,2,'L'],[b[1],o+u,2-u,'L']);[2,3,4,2,3,4].forEach((k,i)=>a.push([b[k],o+(2+i)*u,u,'R']))}});return a})()},
  canon:{name:'كانون باخلبل (كوردات)',bpm:70,n:(()=>{const a=[],B=[50,45,47,42,43,38,43,45],C=[[62,66,69],[61,64,69],[62,66,71],[61,66,69],[62,67,71],[62,66,69],[62,67,71],[61,64,69]];
    for(let r=0;r<2;r++)B.forEach((m,i)=>{const t=r*16+i*2;a.push([m,t,2,'L']);C[i].forEach(x=>a.push([x,t,2,'R']))});return a})()}};
-function setSong(notes,name,audio){SONG.meas=SONG._meas||[];SONG._meas=null;SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
+function setSong(notes,name,audio){SONG.meas=SONG._meas||[];SONG._meas=null;SONG.lib=SONG._lib||null;SONG._lib=null;try{$('#sgVerW').hidden=!SONG.lib}catch(e){}SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
   $('#songBar').hidden=false;$('#stPlay').disabled=false;{const sel=$('#stSong');let o=$('option[value="custom"]',sel);if(!o){o=document.createElement('option');o.value='custom';sel.insertBefore(o,sel.children[1])}o.textContent='أغنيتك: '+name;sel.value='custom'}$('#sgAudio').hidden=!SONG.audio;try{updMeasUI()}catch(e){}updSongUI();showScore();msg(name+' جاهزة. اضغط تشغيل.')}
 Object.values(DEMOS).forEach(d=>{if(!d.meas){const L=Math.max(...d.n.map(n=>n[1]+n[2]));d.meas=[...Array(Math.ceil(L/4))].map((_,i)=>i*4)}});
-/* full two-hand scores from public-domain encodings (scores.js, loaded on demand) */
-const SCORE_META=[["minuet", "مينويت صول (بيتزولد)"], ["canon", "كانون باخلبل (مبسطة)"], ["elise", "من أجل إليزه"], ["bach", "مقدمة باخ في C، BWV 846"], ["gymno", "جيمنوبيدي رقم 1 (ساتي)"], ["moon1", "سوناتا ضوء القمر، الحركة الأولى"], ["chopin4", "مقدمة شوبان في E الصغير، Op. 28 No. 4"], ["waltzam", "فالس شوبان في A الصغير، B. 150"], ["k545", "سوناتا موتسارت K. 545، الحركة الأولى"], ["arab1", "أرابيسك رقم 1 (ديبوسي)"], ["clair", "ضوء القمر (ديبوسي)"], ["noct92", "نوكتورن شوبان Op. 9 No. 2"], ["turca", "روندو ألا توركا (موتسارت)"], ["moon3", "سوناتا ضوء القمر، الحركة الثالثة"], ["gnoss1", "نوسيين رقم 1 (ساتي)"], ["enter", "The Entertainer (جوبلن)"], ["maple", "Maple Leaf Rag (جوبلن)"], ["nocsharp", "نوكتورن شوبان في C# الصغير (بعد وفاته)"], ["pathe2", "الباثيتيك، الحركة الثانية (بيتهوفن)"], ["liebes", "حلم الحب رقم 3 (ليست)"], ["greens", "Greensleeves (مبسطة)"], ["bwv847", "مقدمة باخ في C الصغير، BWV 847"], ["airg", "آريا على وتر صول (باخ)"], ["ode", "نشيد الفرح (بيتهوفن)"]];
-let SCORES_P=null;function regScores(){Object.entries(window.SCORES).forEach(([k,v])=>{if(!(DEMOS[k]&&DEMOS[k].full))DEMOS[k]={...v,full:1}})}
-function ensureScores(){if(window.SCORES){regScores();return Promise.resolve()}return SCORES_P||(SCORES_P=loadScript('scores.js').then(regScores))}
-async function loadDemo(id){if(SCORE_META.some(x=>x[0]===id)&&!(DEMOS[id]&&DEMOS[id].full)){msg('أجهّز النوتات…');try{await ensureScores()}catch(e){msg('ما قدرت أحمّل النوتات');return}}
-  const d=DEMOS[id];if(!d)return;const sb=60/d.bpm;SONG._meas=(d.meas||[]).map(b=>b*sb+1);SONG.beat=sb;setSong(d.n.map(([m,t,dur,h,f])=>({m,t:t*sb+1,d:dur*sb*.95,h,f,v:.7})),d.name);const o=$('#stSong option[value="custom"]');if(o)o.remove();$('#stSong').value='demo:'+id}
+/* demos: the two built-in beginner songs; everything else comes from the library (library.js) */
+async function loadDemo(id){if(!DEMOS[id]||DEMOS[id].lib){if(window.playLib)return playLib(OLD2LIB_[id]||id,'full');return}
+  const d=DEMOS[id];const sb=60/d.bpm;SONG._meas=(d.meas||[]).map(b=>b*sb+1);SONG.beat=sb;SONG._lib=null;setSong(d.n.map(([m,t,dur,h,f])=>({m,t:t*sb+1,d:dur*sb*.95,h,f,v:.7})),d.name);const o=$('#stSong option[value="custom"]');if(o)o.remove();$('#stSong').value='demo:'+id}
+const OLD2LIB_={minuet:'mt-bach-minuet-in-g-major-bwv-anh-114',canon:'mt-canon-in-d-easy',elise:'mt-fur-elise-fingered',bach:'mt-prelude-i-in-c-major-bwv-846-well-temper',gymno:'mt-erik-satie-gymnopedie-no-1',moon1:'lvb-14-1',chopin4:'chp-04',waltzam:'mt-waltz-in-a-minorchopin',k545:'wam-16-1',arab1:'mt-arabesque-l-66-no-1-in-e-major',clair:'mt-clair-de-lune-debussy',noct92:'mt-chopin-nocturne-op-9-no-2-e-flat-major',turca:'mt-wa-mozart-marche-turque-turkish-march-fi',moon3:'lvb-14-3',gnoss1:'mt-gnossienne-no-1',enter:'mt-the-entertainer-scott-joplin-1902',maple:'jop-mapleleaf',nocsharp:'mt-nocturne-in-c-sharp-minor',pathe2:'lvb-08-2',liebes:'mt-liebestraum-no-3-in-a-major',greens:'mt-greensleeves-for-piano-easy-and-beautifu',bwv847:'mt-prelude-no-2-bwv-847-in-c-minor',airg:'mt-j-s-bach-air-on-the-g-string-piano-arran'};
+async function ensureScores(){if(window.libCoachRefs)await libCoachRefs()}
 window.loadDemo=loadDemo;
 function updSongUI(){$('#sgCoach').innerHTML=SONG.log.length>=6?'<a href="#coach" data-coach="song" style="color:#9fe1cb">خلّ المدرب يحلل عزفك</a>':'';$('#sgAudio').classList.toggle('sel',SONG.audioOn);$('#stPlay').textContent=SONG.playing?'⏸ إيقاف مؤقت':'▶ تشغيل';$('#sgWait').classList.toggle('sel',SONG.wait);$$('[data-hand]').forEach(b=>b.classList.toggle('sel',b.dataset.hand===SONG.hand));
   $('#sgLoop').classList.toggle('sel',SONG.loop);$('#sgA').textContent=SONG.A!=null?'A '+SONG.A.toFixed(1):'A';$('#sgB').textContent=SONG.B!=null?'B '+SONG.B.toFixed(1):'B'}
@@ -2050,8 +2065,10 @@ const updHandsBtn=()=>{$('#stHands').classList.toggle('sel',!!S.hands);const ck=
 $('#stStaff').onclick=e=>{$('#staffBox').classList.toggle('show');e.target.classList.toggle('sel');staffDirty=true};
 $('#stPanic').onclick=()=>{[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'silent'));live.clear();if(ENG)ENG.allOff();MIDI.panic();SONG.playing=false;songAllOff();playTim.forEach(clearTimeout);updSongUI()};
 /* song selector */
-$('#stSong').innerHTML='<option value="">النوتات الطالعة (عزف حر)</option><optgroup label="تعلّم أغنية">'+[['ode',DEMOS.ode.name],['twinkle',DEMOS.twinkle.name],...SCORE_META].map(([k,n])=>`<option value="demo:${k}">${n}</option>`).join('')+'</optgroup><option value="file">افتح ملف MIDI أو MusicXML…</option>';
-$('#stSong').onchange=e=>{const v=e.target.value;if(v==='custom')return;if(v.startsWith('demo:'))loadDemo(v.slice(5));else if(v==='file'){$('#stMidFile').click();e.target.value=''}else{SONG.notes=[];if(SONG.audio)SONG.audio.pause();SONG.audio=null;SONG.playing=false;songAllOff();$('#songBar').hidden=true;$('#stPlay').disabled=true}};
+const FEAT=[['mt-fur-elise-fingered','من أجل إليزه'],['mt-bach-minuet-in-g-major-bwv-anh-114','مينويت صول'],['mt-prelude-i-in-c-major-bwv-846-well-temper','مقدمة باخ في C'],['mt-erik-satie-gymnopedie-no-1','جيمنوبيدي رقم 1'],['lvb-14-1','ضوء القمر، الحركة 1'],['mt-clair-de-lune-debussy','ضوء القمر (ديبوسي)'],['mt-chopin-nocturne-op-9-no-2-e-flat-major','نوكتورن Op. 9 رقم 2'],['mt-wa-mozart-marche-turque-turkish-march-fi','المارش التركي'],['mt-the-entertainer-scott-joplin-1902','The Entertainer'],['lvb-14-3','ضوء القمر، الحركة 3']];
+function fillSongSel(){const rec=(store.get('libRecent',[])||[]).slice(0,6);$('#stSong').innerHTML='<option value="">النوتات الطالعة (عزف حر)</option><optgroup label="للبداية"><option value="demo:ode">'+DEMOS.ode.name+'</option><option value="demo:twinkle">'+DEMOS.twinkle.name+'</option></optgroup>'+(rec.length?'<optgroup label="آخر اللي تدربت عليه">'+rec.map(r=>`<option value="lib:${r.id}">${esc(r.n)}</option>`).join('')+'</optgroup>':'')+'<optgroup label="مختارات">'+FEAT.map(([k,n])=>`<option value="lib:${k}">${n}</option>`).join('')+'</optgroup><option value="all">المكتبة كاملة (650 معزوفة)…</option><option value="file">افتح ملف MIDI أو MusicXML…</option>'}
+fillSongSel();
+$('#stSong').onchange=e=>{const v=e.target.value;if(v==='custom'||v.startsWith('lib@'))return;if(v.startsWith('lib:')){playLib(v.slice(4));return}if(v==='all'){location.hash='#pieces';e.target.value='';return}if(v.startsWith('demo:'))loadDemo(v.slice(5));else if(v==='file'){$('#stMidFile').click();e.target.value=''}else{SONG.notes=[];if(SONG.audio)SONG.audio.pause();SONG.audio=null;SONG.playing=false;songAllOff();$('#songBar').hidden=true;$('#stPlay').disabled=true}};
 $('#stImport').onclick=()=>$('#stMidFile').click();
 $('#stMidFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(/\.json$/i.test(f.name)){try{const d=JSON.parse(await f.text());if(d.type!=='piano-recording')throw 0;if(!RECS.some(x=>x.id===d.rec.id)){d.rec.hasVid=false;d.rec.hasWav=false;RECS.unshift(d.rec);saveRecs();renderRecs()}toast('انضاف التسجيل ✓')}catch(err){toast('الملف مو نسخة تسجيل')}e.target.value='';return}try{const notes=parseMidi(await f.arrayBuffer());if(!notes.length)throw new Error('ما فيه نوتات');setSong(notes,f.name.replace(/\.midi?$/i,''));location.hash='#studio'}catch(err){msg('ما قدرنا نقرا الملف: '+err.message,5000)}e.target.value=''};
 $('#stPlay').onclick=()=>{eng();if(!SONG.notes.length)return;if(SONG.time>=SONG.end)songReset(SONG.A??0);SONG.playing=!SONG.playing;if(!SONG.playing)songAllOff();updSongUI()};
@@ -2322,11 +2339,11 @@ function previewNotes(cv,cfg){const d=devicePixelRatio||1,W=cv.clientWidth||150,
   const bg=BGS[cfg.bg]?BGS[cfg.bg][1]:'#000';const lt=cfg.bg==='paper';
   if(bg.startsWith('#')){c.fillStyle=bg}else{const cols=bg.match(/#[0-9a-f]{3,6}/gi)||['#111','#000'];const g=c.createLinearGradient(0,0,0,H);cols.forEach((x,i)=>g.addColorStop(i/(Math.max(1,cols.length-1)),x));c.fillStyle=g}c.fillRect(0,0,W,H);
   const kbY=H-14;c.fillStyle='#f4f1e8';c.fillRect(0,kbY,W,14);for(let i=1;i<10;i++){c.fillStyle='#0003';c.fillRect(i*W/10,kbY,1,14)}
-  const keep={...S};Object.assign(S,cfg);const notes=[[0,.55,52,'L'],[1,.35,59,'L'],[3,.7,64,'R'],[4.5,.45,67,'R'],[6,.62,71,'R'],[7.6,.38,74,'R'],[2.2,.25,55,'L'],[8.6,.5,79,'R']];
+  const keep={...S};try{Object.assign(S,cfg);const notes=[[0,.55,52,'L'],[1,.35,59,'L'],[3,.7,64,'R'],[4.5,.45,67,'R'],[6,.62,71,'R'],[7.6,.38,74,'R'],[2.2,.25,55,'L'],[8.6,.5,79,'R']];
   const ww=W/10;notes.forEach(([i,hh,m,hd],k)=>{const yb=kbY-(k%3)*6,yt=yb-hh*(kbY-8),bw=ww*cfg.noteW/100,bx=i*ww+(ww-bw)/2;let col=colOf(m,.5+k*.06,hd);let a=1;if(cfg.fadeTop)a=1;
     noteShape(c,cfg.noteStyle,bx,yt,bw,yb-yt,col,{r:cfg.round*.9,sc:.55,glow:cfg.glow?cfg.glowI/100:0,a,c2:cfg.colorMode==='grad'?cfg.c2:null,light:lt})});
   if(cfg.hitFx==='beam'){c.globalCompositeOperation=lt?'source-over':'lighter';const g=c.createLinearGradient(0,kbY,0,kbY-40);g.addColorStop(0,hexA(cfg.c1,.45));g.addColorStop(1,hexA(cfg.c1,0));c.fillStyle=g;c.fillRect(3*ww-2,kbY-40,ww+4,40);c.globalCompositeOperation='source-over'}
-  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,keep)}
+  }finally{Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,keep)}}
 function drawNoteUI(){const pr=$('#stPresets'),ns=$('#stNStyles');if(!pr||!ns)return;
   pr.innerHTML=Object.entries(NPRESETS).map(([k,p])=>`<button data-np="${k}" class="${S.preset===k?'sel':''}"><canvas></canvas><span>${p.n}</span></button>`).join('');$$('#stPresets button').forEach(b=>previewNotes($('canvas',b),NPRESETS[b.dataset.np]));
   ns.innerHTML=Object.entries(NSTYLES).map(([k,l])=>`<button data-ns="${k}" class="${S.noteStyle===k?'sel':''}"><canvas></canvas><span>${l}</span></button>`).join('');$$('#stNStyles button').forEach(b=>previewNotes($('canvas',b),{...S,noteStyle:b.dataset.ns}))}
@@ -2342,6 +2359,124 @@ $$('#stSpeedP button').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.sp;saveS();$
 ['#stC1','#stC2'].forEach(id=>$(id).addEventListener('change',()=>{S.preset='';drawNoteUI()}));
 document.addEventListener('page',e=>{if(e.detail==='studio')setTimeout(drawNoteUI,80)});
 $$('[data-tab="look"]').forEach(b=>b.addEventListener('click',()=>setTimeout(drawNoteUI,30)));
+
+/* ================= big library: catalog + lazy note packs + versions ================= */
+const TY={c:'كلاسيك',r:'راغتايم',h:'كورالات باخ (قراءة)',f:'ألحان شعبية',s:'أغاني وأفلام',e:'تمارين تقنية'};
+const LVN={1:'مبتدئ',2:'بعد البداية',3:'متوسط',4:'متوسط متقدم',5:'متقدم'};
+const VERS={mel:'اللحن بس',easy:'سهلة',mid:'متوسطة',full:'الأصلية'};
+const LIBX={p:null,packs:{},items:[],byId:{}};
+function libLoad(){if(LIBX.items.length)return Promise.resolve();return LIBX.p||(LIBX.p=(window.LIBCAT?Promise.resolve():loadScript('libcat.js')).then(()=>{
+  const cat=window.LIBCAT.items.map(x=>({...x,lib:1}));
+  /* curated texts win for pieces we wrote about by hand */
+  PIECES.forEach(p=>{const id=p.demo&&OLD2LIB_[p.demo];const it=id&&cat.find(x=>x.id===id);if(it){it.why=p.why;it.tips=[p.tip,...(it.tips||[])].slice(0,3);it.sk=[...new Set([...p.sk,...it.sk])].slice(0,5);it.ar=p.ar||it.ar}});
+  const songs=PIECES.filter(p=>!p.demo||!OLD2LIB_[p.demo]).filter(p=>p.demo!=='ode'&&p.demo!=='twinkle'&&p.ty!=='e').map((p,i)=>({id:'cur-'+i,t:p.t,ar:p.ar,by:p.by,ty:p.ty,lv:[0,1,3,4][p.lv]||p.lv,sk:p.sk,why:p.why,tips:[p.tip],d:'',lib:0,cur:1}));
+  const base=[{id:'demo:ode',t:'Ode to Joy (in C)',ar:'نشيد الفرح',by:'بيتهوفن',ty:'c',lv:1,sk:['rh','rd'],d:'خمس نوتات بوضعية C بدون تحريك اليد، واليسار جذر الكورد.',tips:['ابدأ باليمين بس، وبعدين ضيف اليسار.'],lib:2,h:2,k:'C الكبير',dur:40},
+    {id:'demo:twinkle',t:'Twinkle Twinkle Little Star',ar:'نجمة صغيرة',by:'تراثي',ty:'f',lv:1,sk:['rh','rhy'],d:'لحن قصير يعلمك القفزة من C إلى G والعد المنتظم.',tips:['عدّ بصوت عالي 1-2-3-4.'],lib:2,h:2,k:'C الكبير',dur:30}];
+  LIBX.items=[...base,...GENEX,...cat,...songs];LIBX.items.forEach(x=>LIBX.byId[x.id]=x)}))}
+function libPack(i){const n='libp'+String(i).padStart(2,'0')+'.js';return LIBX.packs[i]||(LIBX.packs[i]=loadScript(n).catch(e=>{LIBX.packs[i]=null;throw e}))}
+async function libNotes(id){await libLoad();const it=LIBX.byId[id];if(!it)throw new Error('ما لقيت المعزوفة');
+  if(it.gen)return it.gen();
+  await libPack(it.p);const b=LIBP[id],q=LIBCAT.tpq,e=b.e,notes=[];let t=0;
+  for(let i=0;i<e.length;i+=4){t+=e[i];const hf=e[i+3];notes.push({m:e[i+2],t:t/q,d:e[i+1]/q,h:hf>=8?'L':'R',f:(hf&7)||undefined})}
+  return {notes,meas:b.m.map(x=>x/q),bpm:it.bpm}}
+/* simpler versions made from the real score */
+function verNotes(N,meas,v){if(v==='full'||!N.some(n=>n.h==='L'))return v==='mel'?topLine(N.filter(n=>n.h==='R')):N.map(n=>({...n}));
+  const R=N.filter(n=>n.h==='R'),L=N.filter(n=>n.h==='L');
+  const grp=a=>{const g=new Map();a.forEach(n=>{const k=Math.round(n.t*96);if(!g.has(k))g.set(k,[]);g.get(k).push(n)});return [...g.values()].sort((x,y)=>x[0].t-y[0].t)};
+  const end=Math.max(...N.map(n=>n.t+n.d));
+  let rh=v==='mid'?grp(R).flatMap(g=>g.sort((a,b)=>b.m-a.m).slice(0,2)):topLine(R);
+  rh=rh.map(n=>({...n,f:v==='mid'?n.f:undefined}));
+  const lh=[];const M=meas&&meas.length>1?meas:[...Array(Math.ceil(end/4))].map((_,i)=>i*4);
+  if(v==='mel')return rh;
+  if(v==='easy'){M.forEach((s,i)=>{const e=M[i+1]??end;const inB=L.filter(n=>n.t>=s-1e-3&&n.t<e-1e-3);if(!inB.length)return;const first=Math.min(...inB.map(n=>n.t));const len=e-first;
+      const half=len>=3.9&&inB.some(n=>Math.abs(n.t-(s+len/2))<.05);const pts=half?[first,s+len/2]:[first];
+      pts.forEach((p,k)=>{const near=inB.filter(n=>n.t>=p-1e-3&&n.t<p+.3);if(!near.length)return;lh.push({m:Math.min(...near.map(n=>n.m)),t:p,d:((pts[k+1]??e)-p)*.97,h:'L'})})})}
+  else{let last=-9;grp(L).forEach(g=>{const n=g.reduce((a,b)=>b.m<a.m?b:a);if(n.t-last>=.98){lh.push({...n,f:undefined});last=n.t}});lh.forEach((n,i)=>{const nx=lh[i+1];n.d=Math.max(n.d,Math.min(2,(nx?nx.t:n.t+n.d)-n.t)*.97)})}
+  return [...rh,...lh].sort((a,b)=>a.t-b.t||a.m-b.m)}
+function topLine(R){const g=new Map();R.forEach(n=>{const k=Math.round(n.t*96);const c=g.get(k);if(!c||n.m>c.m)g.set(k,n)});const out=[...g.values()].sort((a,b)=>a.t-b.t).filter(n=>n.d>=.12);
+  return out.map((n,i)=>({...n,h:'R',d:Math.min(n.d,(out[i+1]?out[i+1].t-n.t:n.d)+.001)}))}
+function estLv(ns,bpm){if(!ns.length)return 1;const sp=60/bpm,on=[...new Set(ns.map(n=>Math.round(n.t*96)))].sort((a,b)=>a-b).map(x=>x/96*sp),dur=Math.max(1,(ns[ns.length-1].t)*sp);
+  const c=[];let j=0;on.forEach((t,i)=>{while(t-on[j]>4)j++;c.push(i-j+1)});c.sort((a,b)=>a-b);const nps=c[Math.floor(c.length*.8)]/4;
+  const g=new Map();ns.forEach(n=>{const k=n.h+Math.round(n.t*96);g.set(k,(g.get(k)||0)+1)});const ch3=[...g.values()].filter(x=>x>=3).length/g.size;const two=ns.some(n=>n.h==='L');
+  const s=.62*Math.min(nps,14)+.25*Math.min(on.length/dur,10)+2.2*ch3+(two?1.3:-1);return 1+[3.2,5.2,8.2,12.5].filter(x=>s>x).length}
+async function playLib(id,v){if(id.startsWith('demo:')){location.hash='#studio';await loadDemo(id.slice(5));SONG.lib={id,v:'full'};return}
+  location.hash='#studio';msg('أجهّز النوتات…',8000);let r;try{r=await libNotes(id)}catch(e){msg('ما قدرت أحمّل النوتات. تأكد من الاتصال وجرّب مرة ثانية',5000);return}
+  const it=LIBX.byId[id];v=v||'full';const ns=verNotes(r.notes,r.meas,v);const sb=60/r.bpm;const keepRate=SONG.rate;
+  SONG._meas=r.meas.map(b=>b*sb+1);SONG._lib={id,v};setSong(ns.map(n=>({m:n.m,t:n.t*sb+1,d:Math.max(.06,n.d*sb*.95),h:n.h,f:n.f,v:.7})),(it.ar||it.t)+(v!=='full'?' · '+VERS[v]:''));
+  if(SONG.lib&&SONG.lib.id===id&&keepRate)SONG.rate=keepRate;
+  DEMOS[id]={name:it.ar||it.t,bpm:r.bpm,n:r.notes.map(n=>[n.m,n.t,n.d,n.h,n.f]),meas:r.meas,lib:1};
+  const rec=(store.get('libRecent',[])||[]).filter(x=>x.id!==id);rec.unshift({id,n:it.ar||it.t,v,at:Date.now()});store.set('libRecent',rec.slice(0,15));fillSongSel();
+  const sel=$('#stSong');let o=sel.querySelector('option[value="lib@cur"]');if(!o){o=document.createElement('option');o.value='lib@cur';sel.insertBefore(o,sel.children[1])}o.textContent='الحين: '+(it.ar||it.t)+(v!=='full'?' · '+VERS[v]:'');sel.value='lib@cur';
+  updVerUI(it,r)}
+window.playLib=playLib;
+function updVerUI(it,r){const w=$('#sgVerW');if(!it||!SONG.lib){w.hidden=true;return}const two=it.h===2||(r&&r.notes.some(n=>n.h==='L'));const vs=two?['mel','easy','mid','full']:['mel','full'];
+  w.hidden=false;$('#sgVer').innerHTML=vs.map(k=>{const lv=r?estLv(verNotes(r.notes,r.meas,k),r.bpm):'';return `<option value="${k}">${VERS[k]}${lv?' · '+LVN[k==='full'?it.lv||lv:lv]:''}</option>`}).join('');$('#sgVer').value=SONG.lib.v}
+$('#sgVer').onchange=e=>{if(SONG.lib)playLib(SONG.lib.id,e.target.value)};
+async function libCoachRefs(){await libLoad().catch(()=>{});const ids=new Set((store.get('libRecent',[])||[]).map(x=>x.id));Object.entries(store.get('libStatus',{})).forEach(([k,v])=>{if(v>0)ids.add(k)});
+  for(const id of [...ids].slice(0,20)){if(DEMOS[id]||id.startsWith('demo:'))continue;try{const r=await libNotes(id);const it=LIBX.byId[id];DEMOS[id]={name:it.ar||it.t,bpm:r.bpm,n:r.notes.map(n=>[n.m,n.t,n.d,n.h,n.f]),meas:r.meas,lib:1}}catch(e){}}}
+window.libCoachRefs=libCoachRefs;
+
+/* ---------- generated technique exercises (scales, arpeggios, progressions, Hanon) ---------- */
+const KEYS12=['C','G','D','A','E','B','F#','Db','Ab','Eb','Bb','F'],PCN={C:0,'C#':1,Db:1,D:2,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,Ab:8,A:9,Bb:10,B:11};
+const MAJ=[0,2,4,5,7,9,11,12],HMIN=[0,2,3,5,7,8,11,12];
+const FING={C:[[1,2,3,1,2,3,4,5],[5,4,3,2,1,3,2,1]],G:[[1,2,3,1,2,3,4,5],[5,4,3,2,1,3,2,1]],D:[[1,2,3,1,2,3,4,5],[5,4,3,2,1,3,2,1]],A:[[1,2,3,1,2,3,4,5],[5,4,3,2,1,3,2,1]],E:[[1,2,3,1,2,3,4,5],[5,4,3,2,1,3,2,1]],F:[[1,2,3,4,1,2,3,4],[5,4,3,2,1,3,2,1]]};
+function scaleNotes(root,steps,oct,fing){const b=48+root;const up=[];for(let o=0;o<oct;o++)steps.slice(0,7).forEach(s=>up.push(b+12*o+s));up.push(b+12*oct);const path=[...up,...up.slice(0,-1).reverse()];const ns=[];
+  path.forEach((m,i)=>{const fr=fing?fing[0][(i<up.length?i:path.length-1-i)%7]:undefined,fl=fing?fing[1][(i<up.length?i:path.length-1-i)%7]:undefined;ns.push({m:m+12,t:i*.5,d:.48,h:'R',f:(i===up.length-1&&fing)?(oct>1?5:fing[0][7]):fr});ns.push({m,t:i*.5,d:.48,h:'L',f:(i===0||i===path.length-1)&&fing?5:fl})});return ns}
+function arpNotes(root,minor,oct){const b=48+root,ch=[0,minor?3:4,7];const up=[];for(let o=0;o<oct;o++)ch.forEach(s=>up.push(b+12*o+s));up.push(b+12*oct);const path=[...up,...up.slice(0,-1).reverse()];
+  return path.flatMap((m,i)=>[{m:m+12,t:i*.5,d:.48,h:'R'},{m,t:i*.5,d:.48,h:'L'}])}
+function progNotes(root){const deg=[[0,4,7],[7,11,14],[9,12,16],[5,9,12]],ns=[];let t=0;for(let r=0;r<2;r++)deg.forEach(c=>{const bass=36+root+c[0]%12;ns.push({m:bass,t,d:3.9,h:'L'});
+    const tri=c.map(x=>60+((root+x)%12));tri.sort((a,b)=>a-b);[0,1,2,3].forEach(k=>tri.forEach(m=>ns.push({m,t:t+k,d:.9,h:'R'})));t+=4});return ns}
+function fiveNotes(root){const b=60+root,st=[0,2,4,5,7],seq=[0,1,2,3,4,3,2,1,0],ns=[];seq.forEach((k,i)=>{ns.push({m:b+st[k],t:i,d:.95,h:'R',f:k+1});ns.push({m:b-12+st[k],t:i,d:.95,h:'L',f:5-k})});return ns}
+function hanon1(){const ns=[];const W=[0,2,4,5,7,9,11];const wm=i=>48+12*Math.floor(i/7)+W[((i%7)+7)%7];let t=0;
+  for(let s=0;s<14;s++){[0,2,3,4,5,4,3,2].forEach((o,k)=>{const m=wm(s+o);ns.push({m:m+12,t,d:.24,h:'R',f:[1,2,3,4,5,4,3,2][k]});ns.push({m,t,d:.24,h:'L',f:[5,4,3,2,1,2,3,4][k]});t+=.25})}
+  for(let s=18;s>=4;s--){[0,-2,-3,-4,-5,-4,-3,-2].forEach((o,k)=>{const m=wm(s+o);ns.push({m:m+12,t,d:.24,h:'R'});ns.push({m,t,d:.24,h:'L'});t+=.25})}
+  ns.push({m:60,t,d:2,h:'R',f:1},{m:48,t,d:2,h:'L',f:5});return ns}
+function albertiNotes(root){const ns=[];const prog=[[0,4,7],[5,9,12],[7,11,14],[0,4,7]];let t=0;prog.forEach(c=>{for(let r=0;r<2;r++){[0,2,1,2].forEach((k,i)=>ns.push({m:48+root%12+c[k],t:t+i*.5,d:.48,h:'L',f:[5,1,3,1][i]}));ns.push({m:72+root%12+c[2]%12,t,d:1.9,h:'R'});t+=2}});return ns}
+const gx=(id,t,ar,lv,sk,d,tips,fn,bpm)=>({id:'gx-'+id,t,ar,by:'تمرين',ty:'e',lv,sk,d,tips,lib:3,h:2,bpm,gen:()=>{const n=fn();const end=Math.max(...n.map(x=>x.t+x.d));return {notes:n,meas:[...Array(Math.ceil(end/4))].map((_,i)=>i*4),bpm}}});
+const GENEX=[gx('hanon1','Hanon No. 1','هانون رقم 1',2,['spd','ind'],'التمرين الأول من هانون: نفس النمط يطلع درجة درجة ويرجع. يقوي الإصبع الرابع والخامس.',['ارفع الأصابع شوي وانزل بوزن متساوي، لا تضغط بقوة.','ابدأ 60 وارفعها 4 كل يوم.'],hanon1,72)];
+KEYS12.forEach((k,i)=>{const r=PCN[k];
+  GENEX.push(gx('five-'+k,`Five-finger position: ${k}`,`وضعية الخمس أصابع في ${k}`,1,['rh','lh','ind'],`كل إصبع على نوتة من خمس نوتات ${k} الكبير، يطلع وينزل باليدين مع بعض.`,['اليدين يتحركون مرايا: إبهام اليمين مع خنصر اليسار.'],()=>fiveNotes(r),80));
+  GENEX.push(gx('maj-'+k,`${k} major scale, 2 octaves`,`سلّم ${k} الكبير (أوكتافين)`,['C','G','F'].includes(k)?2:3,['scl','spd'],`سلّم ${k} الكبير باليدين مع بعض، أوكتافين طلوع ونزول.`,[FING[k]?'أرقام الأصابع مكتوبة على النوتات.':'انتبه لمكان مرور الإبهام تحت، وخله ناعم.','ابدأ كل يد لحالها.'],()=>scaleNotes(r,MAJ,2,FING[k]),80));
+  GENEX.push(gx('min-'+k,`${k} harmonic minor scale`,`سلّم ${k} الصغير الهارموني`,3,['scl','spd'],`سلّم ${k} الصغير الهارموني: الدرجة السابعة مرفوعة نص تون فتطلع مسافة تون ونص قبل الأخيرة.`,['انتبه للمسافة الكبيرة بين الدرجة السادسة والسابعة.'],()=>scaleNotes(r,HMIN,2,null),76));
+  GENEX.push(gx('arp-'+k,`${k} major arpeggio`,`أربيجيو ${k} الكبير`,3,['arp','jmp'],`نوتات كورد ${k} الكبير وحدة وحدة على أوكتافين.`,['حرّك الرسغ مع الاتجاه بدل ما تمد الأصابع.'],()=>arpNotes(r,false,2),72));
+  GENEX.push(gx('arpm-'+k,`${k} minor arpeggio`,`أربيجيو ${k} الصغير`,3,['arp','jmp'],`نوتات كورد ${k} الصغير وحدة وحدة على أوكتافين.`,['نفس حركة الرسغ، وخل الإبهام يمر خفيف.'],()=>arpNotes(r,true,2),72));
+  GENEX.push(gx('prog-'+k,`I–V–vi–IV in ${k}`,`تسلسل I–V–vi–IV في ${k}`,2,['chd','rhy'],`أشهر تسلسل كوردات بالأغاني في مقام ${k}: اليسار الجذر، واليمين الكورد بأربع ضربات.`,['خلّ اليمين تتحرك لأقرب وضعية للكورد الجاي (تقليبات) بدل القفز.'],()=>progNotes(r),84));
+  GENEX.push(gx('alb-'+k,`Alberti bass in ${k}`,`باص ألبرتي في ${k}`,2,['lh','ind'],`نمط اليسار المشهور عند موتسارت (تحت، فوق، وسط، فوق) مع نوتات طويلة باليمين.`,['اليسار ناعم وخفيف، واللحن اللي فوق هو الأوضح.'],()=>albertiNotes(r),92))});
+
+/* ---------- pieces page ---------- */
+const LF={q:'',lv:0,ty:'',by:'',sk:new Set(),mine:'',notes:false,sort:'feat',shown:30};
+let libStatus=store.get('libStatus',{});
+const ytQ=(it,lvl)=>'https://www.youtube.com/results?search_query='+encodeURIComponent(it.t.replace(/\(.*?\)|«|»/g,'')+' '+(it.ty==='e'?'':'')+(lvl==='e'?' easy piano tutorial':lvl==='m'?' piano tutorial':' piano advanced sheet music'));
+function fmtDur(s){if(!s)return '';const m=Math.floor(s/60),x=Math.round(s%60);return m+':'+String(x).padStart(2,'0')}
+function libFiltered(){const q=LF.q.trim().toLowerCase();let L=LIBX.items.filter(it=>(!LF.lv||it.lv===LF.lv)&&(!LF.ty||it.ty===LF.ty)&&(!LF.by||it.by===LF.by)&&(!LF.notes||it.lib)&&[...LF.sk].every(s=>(it.sk||[]).includes(s))&&
+    (!LF.mine||String(libStatus[it.id]||0)===LF.mine)&&(!q||(it.t+' '+(it.ar||'')+' '+(it.by||'')+' '+(it.k||'')).toLowerCase().includes(q)));
+  const rk=it=>it.lib===2||it.why?0:it.id.startsWith('mt-')?1:it.cur?2:it.ty==='e'?3:it.ty==='c'||it.ty==='r'?4:5;const S2={feat:(a,b)=>rk(a)-rk(b)||a.lv-b.lv||(a.sc||0)-(b.sc||0),easy:(a,b)=>a.lv-b.lv||(a.sc||0)-(b.sc||0),hard:(a,b)=>b.lv-a.lv||(b.sc||0)-(a.sc||0),short:(a,b)=>(a.dur||9e9)-(b.dur||9e9),name:(a,b)=>a.t.localeCompare(b.t),by:(a,b)=>(a.by||'').localeCompare(b.by||'','ar')||a.lv-b.lv};
+  return L.sort(S2[LF.sort])}
+function pieceCard(it){const st=libStatus[it.id]||0,two=it.h===2;const vers=it.lib?(two&&it.ty!=='e'?['mel','easy','mid','full']:['full']):[];
+  return `<article class="pc" data-id="${esc(it.id)}"><div class="tags"><span class="lv lv${Math.min(3,Math.ceil(it.lv*3/5))}">${LVN[it.lv]||''}</span><span class="tag">${TY[it.ty]||''}</span>${it.k?`<span class="tag">${esc(it.k)}</span>`:''}${it.dur?`<span class="tag ltr">${fmtDur(it.dur)}</span>`:''}${it.lib?'<span class="tag full">نوتات للتدريب</span>':''}</div>
+  <h3 class="${/[a-z]/i.test(it.t[0])?'ltr':''}" style="text-align:start">${esc(it.t)}</h3><div class="by">${esc(it.ar&&it.ar!==it.t?it.ar+' · ':'')}${esc(it.by||'')}</div>
+  <p>${esc(it.why||it.d||'')}</p>${it.why&&it.d?`<p class="note" style="margin:0">${esc(it.d)}</p>`:''}${(it.tips||[]).length?`<details><summary>نصايح للتمرين</summary><ul>${it.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>`:''}
+  <div class="tags">${(it.sk||[]).map(s=>`<span class="tag">${SKILLS[s]||s}</span>`).join('')}</div>
+  ${vers.length?`<div class="vers"><span class="note">تدرّب:</span>${vers.map(v=>`<button data-play="${v}" class="${v==='full'?'pri':''}">${VERS[v]}</button>`).join('')}</div>`:`<div class="vers"><button data-mid="1">عندك ملف MIDI أو MusicXML لها؟ افتحه</button></div>`}
+  <div class="acts"><button class="st s${st}" data-st="1">${['＋ أتعلمها','أتعلمها','خلصتها'][st]}</button><span class="note">شرح يوتيوب:</span><a href="${ytQ(it,'e')}" target="_blank" rel="noopener">سهل</a><a href="${ytQ(it,'m')}" target="_blank" rel="noopener">متوسط</a><a href="${ytQ(it,'a')}" target="_blank" rel="noopener">متقدم</a>${it.lic?`<span class="note" title="${esc(it.lic)}" style="margin-inline-start:auto;font-size:12px">المصدر</span>`:''}</div></article>`}
+function renderLib(more){const L=libFiltered();$('#pcCount').textContent=`${L.length} معزوفة وتمرين`;if(!more)LF.shown=30;
+  if(!L.length){$('#pcGrid').innerHTML='<div class="empty">ما فيه شي بهالفلاتر. جرّب تشيل مهارة أو تغيّر المستوى.</div>';$('#pcMore').hidden=true;return}
+  $('#pcGrid').innerHTML=L.slice(0,LF.shown).map(pieceCard).join('');$('#pcMore').hidden=L.length<=LF.shown;$('#pcMore').textContent=`اعرض ${Math.min(30,L.length-LF.shown)} زيادة`}
+function libFiltersUI(){const ch=(arr,k)=>arr.map(([v,l])=>`<button class="chipb" data-${k}="${v}">${l}</button>`).join('');
+  $('#fLevel').innerHTML='<span>المستوى</span>'+ch([[0,'الكل'],...Object.entries(LVN)],'flv');$('#fType').innerHTML='<span>النوع</span>'+ch([['','الكل'],...Object.entries(TY)],'fty');
+  $('#fSkill').innerHTML='<span>المهارة</span>'+ch(Object.entries(SKILLS),'fsk');$('#fMine').innerHTML='<span>قائمتي</span>'+ch([['','الكل'],['1','أتعلمها'],['2','خلصتها']],'fmi');
+  const comps=[...new Set(LIBX.items.map(x=>x.by).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));$('#pcBy').innerHTML='<option value="">كل الملحنين</option>'+comps.map(c=>`<option>${esc(c)}</option>`).join('');upChips()}
+function upChips(){$$('[data-flv]').forEach(b=>b.classList.toggle('sel',+b.dataset.flv===LF.lv));$$('[data-fty]').forEach(b=>b.classList.toggle('sel',b.dataset.fty===LF.ty));$$('[data-fsk]').forEach(b=>b.classList.toggle('sel',LF.sk.has(b.dataset.fsk)));$$('[data-fmi]').forEach(b=>b.classList.toggle('sel',b.dataset.fmi===LF.mine));$('#pcNotes').classList.toggle('sel',LF.notes)}
+let libUIReady=false;async function openPieces(){if(libUIReady)return;$('#pcCount').textContent='أحمّل المكتبة…';try{await libLoad()}catch(e){$('#pcCount').textContent='ما قدرت أحمّل المكتبة. تأكد من الاتصال';return}libUIReady=true;libFiltersUI();renderLib()}
+$('#pieces').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;const card=b.closest('.pc'),id=card&&card.dataset.id;
+  if(d.flv!=null){LF.lv=+d.flv}else if(d.fty!=null){LF.ty=d.fty}else if(d.fsk!=null){LF.sk.has(d.fsk)?LF.sk.delete(d.fsk):LF.sk.add(d.fsk)}else if(d.fmi!=null){LF.mine=d.fmi}
+  else if(b.id==='pcNotes'){LF.notes=!LF.notes}else if(b.id==='pcMore'){LF.shown+=30;renderLib(true);return}
+  else if(d.st&&id){libStatus[id]=((libStatus[id]||0)+1)%3;store.set('libStatus',libStatus);b.className='st s'+libStatus[id];b.textContent=['＋ أتعلمها','أتعلمها','خلصتها'][libStatus[id]];return}
+  else if(d.play&&id){playLib(id,d.play);return}else if(d.mid){location.hash='#studio';setTimeout(()=>$('#stMidFile').click(),80);return}else return;upChips();renderLib()});
+$('#pcSearch').addEventListener('input',e=>{LF.q=e.target.value;clearTimeout(LF.tm);LF.tm=setTimeout(()=>renderLib(),150)});
+$('#pcBy').onchange=e=>{LF.by=e.target.value;renderLib()};$('#pcSort').onchange=e=>{LF.sort=e.target.value;renderLib()};
+new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)&&!$('#pcMore').hidden&&$('#pieces').classList.contains('show')){LF.shown+=30;renderLib(true)}},{rootMargin:'600px'}).observe($('#pcMore'));
+document.addEventListener('page',e=>{if(e.detail==='pieces')openPieces()});if(location.hash==='#pieces')openPieces();
 
 /* ================= SONG ANALYSIS ================= */
 makeKb('kbSong',36,29);
@@ -2610,7 +2745,21 @@ function renderCompare(){const c=CO.cmp;if(!c)return;const tm=t=>fmtMs(t).replac
      html+=rg.length?`<h4 style="margin:0 0 6px">أضعف المقاطع عندك</h4><p class="note" style="margin:0 0 8px">تفتح بالاستوديو بتكرار، وسرعة تبدأ 60% وتزيد لما تعزفها نظيفة.</p><div class="row" style="margin:0">${rg.map(([a,b])=>`<button class="pri" data-wk="${a}-${b}">تمرّن على المازورات ${a} إلى ${b}</button>`).join('')}</div>`:'<h4 style="margin:0">ما فيه مقطع ضعيف واضح. جرّب سرعة أعلى.</h4>'}
    const H=store.get('coachHist',{}),key=c.ref.id,arr=(H[key]||[]);if(!c.saved){arr.push({d:Date.now(),acc:c.acc,sd:c.timingSd??null});H[key]=arr.slice(-20);store.set('coachHist',H);c.saved=1}
    if(arr.length>1){const prev=arr[arr.length-2],dlt=c.acc-prev.acc;html+=`<h4 style="margin:${dm?'16px':'0'} 0 6px">تطورك في هالمعزوفة</h4><p style="margin:0">${dlt>0?`الدقة زادت ${dlt}% عن آخر مرة`:dlt<0?`الدقة نزلت ${-dlt}% عن آخر مرة، عادي يصير، ركّز على المقاطع الضعيفة`:'نفس دقة آخر مرة'}</p><div class="row ltr" style="margin:8px 0 0;justify-content:flex-end;gap:4px">${arr.slice(-10).map(x=>`<span class="tag" title="${new Date(x.d).toLocaleDateString('ar')}">${x.acc}%</span>`).join('')}</div>`}
-   if(html){box.innerHTML=html;$('#cmpRes').appendChild(box);box.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const[a,z]=b.dataset.wk.split('-').map(Number);practiceBars(dk,a,z,c.handNote)}}}
+   {/* deeper read of the take: dynamics, chord/hand sync, steadiness -> a short ordered plan */
+    const P=c.P||[],ok=c.pnotes.filter(n=>n.st==='ok'||n.st==='late');const vs=ok.map(n=>n.v).filter(v=>v!=null);
+    const spreads=P.filter(g=>g.n.length>=2).map(g=>(Math.max(...g.n.map(n=>n.t))-Math.min(...g.n.map(n=>n.t)))*1000);const spread=spreads.length>=4?Math.round(spreads.reduce((a,b)=>a+b,0)/spreads.length):null;
+    let melBal=null;{const gs=P.filter(g=>g.n.length>=2&&g.n.every(n=>n.v!=null));if(gs.length>=6){melBal=gs.reduce((a,g)=>{const top=g.n.reduce((x,y)=>y.m>x.m?y:x);const rest=g.n.filter(n=>n!==top);return a+(top.v-rest.reduce((s,n)=>s+n.v,0)/rest.length)},0)/gs.length}}
+    const vsd=vs.length>=8?sd(vs):null;const plan=[];
+    if(c.acc<70&&dk&&LIBX.byId[dk]&&LIBX.byId[dk].lib===1)plan.push(['الدقة أقل من 70%. انزل نسخة أسهل وارجع لها بعد يومين.',`<button data-easy="${esc(dk)}">افتح النسخة السهلة</button>`]);
+    if(c.timingSd!=null&&c.timingSd>70)plan.push([`الإيقاع يتذبذب (${c.timingSd}ms). العب مع المترونوم على سرعة أبطأ، وجرّب اختبار ثبات الإيقاع.`,'<a class="btn" href="#steady">اختبار الإيقاع</a>']);
+    if(c.tempo&&c.tempo<.85)plan.push([`عزفك أسرع من الأصل بـ ${Math.round((1-c.tempo)*100)}%. السرعة تجي بعد الدقة: نزّلها وخلها نظيفة.`,'']);
+    if(spread!=null&&spread>45)plan.push([`النوتات اللي المفروض تنضرب مع بعض فيها فرق ${spread}ms بالمتوسط. تمرّن على الكوردات ضربة وحدة، وكل يد لحالها قبل.`,dk?`<button data-hand1="${esc(dk)}">تمرّن باليمين بس</button>`:'']);
+    if(vsd!=null&&vsd>.17)plan.push(['قوة ضغطك متذبذبة كثير بين نوتة ونوتة. العب السلّم أو المقطع بصوت متوسط ثابت وركز إن كل النوتات بنفس القوة.','']);
+    if(melBal!=null&&melBal<.03)plan.push(['اللحن ما يطلع فوق المرافقة. خلّ الإصبع اللي عليه اللحن أثقل شوي، والباقي أخف.','']);
+    if(!plan.length)plan.push(['عزف نظيف. ارفع السرعة 10% أو انتقل للنسخة الأصعب.',dk&&LIBX.byId[dk]&&LIBX.byId[dk].lib===1?`<button data-full="${esc(dk)}">افتح الأصلية</button>`:'']);
+    html+=`<h4 style="margin:18px 0 6px">خطة التمرين الجاية</h4><ol class="plist">${plan.map(([t,a],i)=>`<li><span class="pst">${i+1}</span><div>${esc(t).replace(/&lt;/g,'<')}</div><div class="pact">${a}</div></li>`).join('')}</ol>
+      <p class="note" style="margin-top:8px">${[vsd!=null?`تذبذب القوة ${Math.round(vsd*100)}%`:'',spread!=null?`فرق الضربات المتزامنة ${spread}ms`:'',melBal!=null?`اللحن أقوى من المرافقة بـ ${Math.round(melBal*100)}%`:''].filter(Boolean).join(' · ')}</p>`}
+   if(html){box.innerHTML=html;$('#cmpRes').appendChild(box);box.onclick=e=>{const ez=e.target.closest('[data-easy],[data-full],[data-hand1]');if(ez){const d=ez.dataset;if(d.easy)playLib(d.easy,'easy');else if(d.full)playLib(d.full,'full');else practiceBars(d.hand1,1,Math.min(8,(dm||[0,0]).length),'اليمين');return}const b=e.target.closest('[data-wk]');if(!b)return;const[a,z]=b.dataset.wk.split('-').map(Number);practiceBars(dk,a,z,c.handNote)}}}
   const cv=$('#cmpBar'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d'),[a,b]=c.refSpan,L=Math.max(.1,b-a);x.fillStyle='#202026';x.fillRect(0,0,cv.width,cv.height);
   const COL={ok:'#18a77c',part:'#e0a030',bad:'#e25c50',miss:'#6b6a70'};c.segs.forEach(s=>{x.fillStyle=COL[s.st];x.fillRect((s.rt-a)/L*cv.width,0,Math.max(2*d,cv.width/c.segs.length*.8),cv.height)});
   cv.onclick=e=>{const rr2=cv.getBoundingClientRect(),t=a+(e.clientX-rr2.left)/rr2.width*L;eng();c.ref.notes.filter(n=>n.t>=t-.05&&n.t<t+4).forEach(n=>tone(n.m,n.t-t+.05,Math.min(n.d,1.5),n.v));CR.x0=Math.max(0,t-1);drawCmpRoll()};
@@ -3094,7 +3243,7 @@ $('#qNew').onclick=()=>{const k=EAR[Math.floor(Math.random()*eSet)][0],r=Math.fl
 $('#qRep').onclick=()=>{if(!eCur){eFb.textContent='اضغط "شغّل كورد جديد" أول';eFb.className='fb no';return}chordPlay(eCur.ns)};
 $('#qArp').onclick=()=>{if(!eCur){eFb.textContent='اضغط "شغّل كورد جديد" أول';eFb.className='fb no';return}chordPlay(eCur.ns,true,.35)};
 $('#qBtns').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;if(!eCur){eFb.textContent='اضغط "شغّل كورد جديد" أول';eFb.className='fb no';return}if(eDone){eFb.textContent='شغّل كورد جديد عشان تجاوب مرة ثانية';eFb.className='fb';return}
-  eDone=true;eT++;const c=CHORDS.find(c=>c[0]===eCur.k),nm=chordName(eCur.ns);if(b.dataset.g===eCur.k){eR++;eFb.textContent='صح! كان '+nm;eFb.className='fb ok'}else{eFb.textContent=`لا، كان ${nm} (${c[3]})`;eFb.className='fb no'}
+  eDone=true;eT++;{const ES=store.get('earStats',{l:[]});ES.l.push(b.dataset.g===eCur.k?1:0);ES.l=ES.l.slice(-10);store.set('earStats',ES)}const c=CHORDS.find(c=>c[0]===eCur.k),nm=chordName(eCur.ns);if(b.dataset.g===eCur.k){eR++;eFb.textContent='صح! كان '+nm;eFb.className='fb ok'}else{eFb.textContent=`لا، كان ${nm} (${c[3]})`;eFb.className='fb no'}
   $('#qScore').textContent=`النتيجة: ${eR} من ${eT}`};
 
 /* ---------- reading game ---------- */
@@ -3172,7 +3321,7 @@ route();
  $('#ivNew').onclick=()=>{const p=pool(),k=p[Math.floor(Math.random()*p.length)][0],a=53+Math.floor(Math.random()*14),d=dir==='mix'?(Math.random()<.5?'up':'down'):dir;cur={k,a,b:d==='down'?a-k:a+k,dir:d};done=false;fb.textContent='وش المسافة؟';fb.className='fb';play()};
  $('#ivRep').onclick=()=>{if(!cur){fb.textContent='اضغط "شغّل مسافة جديدة" أول';fb.className='fb no';return}play()};
  $('#ivBtns').onclick=e=>{const b=e.target.closest('[data-iv]');if(!b||!cur||done)return;done=true;T++;const nm=IV.find(x=>x[0]===cur.k)[1],hint=SONGS[cur.k]?` · تذكّرها: ${SONGS[cur.k]}`:'';
-   if(+b.dataset.iv===cur.k){R++;fb.textContent='صح! '+nm+hint;fb.className='fb ok'}else{fb.textContent=`لا، كانت ${nm}${hint}`;fb.className='fb no'}$('#ivScore').textContent=`النتيجة: ${R} من ${T}`}}
+   {const IS=store.get('ivStats',{l:[]});IS.l.push(+b.dataset.iv===cur.k?1:0);IS.l=IS.l.slice(-10);store.set('ivStats',IS)}if(+b.dataset.iv===cur.k){R++;fb.textContent='صح! '+nm+hint;fb.className='fb ok'}else{fb.textContent=`لا، كانت ${nm}${hint}`;fb.className='fb no'}$('#ivScore').textContent=`النتيجة: ${R} من ${T}`}}
 
 /* ---------- echo: hear it, play it back ---------- */
 {const EC={mode:'w',len:3,seq:null,pos:0,best:store.get('echoBest',0),wait:false};const fb=$('#ecFb');const W=[60,62,64,65,67,69,71,72];
@@ -3201,6 +3350,65 @@ route();
  BUS.on((t,m,v,src)=>{if(t==='on'&&src!=='play'&&RY.on&&document.getElementById('train').classList.contains('show'))tap()});
  addEventListener('keydown',e=>{if(e.code==='Space'&&RY.on&&!e.repeat&&document.getElementById('train').classList.contains('show')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();tap()}});
  document.addEventListener('look',draw);requestAnimationFrame(draw)}
+
+/* ================= learning path: levels -> units -> steps, with automatic progress ================= */
+const L_=(t,href,note)=>({k:'lesson',t,href,note}),P_=(id,v,t,acc=85)=>({k:'piece',id,v,t,acc}),X_=(id,t)=>({k:'piece',id:'gx-'+id,v:'full',t,acc:85,ex:1}),D_=(d,goal,t)=>({k:'drill',d,goal,t});
+const PATH=[
+ {n:'البداية',goal:'تعرف المفاتيح، وتعزف لحن بسيط باليدين، وتسمع الفرق بين الميجر والماينور.',units:[
+  {t:'تعرّف على البيانو',s:[L_('طريقة التعلم الصح','#how'),L_('أسماء المفاتيح وكيف تلقى C','#keys'),L_('الجلسة وأرقام الأصابع','#fingers'),X_('five-C','وضعية الخمس أصابع في C'),D_('read',8,'اقرأ 8 نوتات صح في دقيقة'),P_('demo:ode','full','نشيد الفرح')]},
+  {t:'أول كوردات',s:[L_('الكوردات وكيف تبنيها','#chords'),L_('الميجر والماينور','#majmin'),D_('ear',8,'ميز الميجر من الماينور: 8 من آخر 10'),X_('prog-C','تسلسل I–V–vi–IV في C'),P_('demo:twinkle','full','نجمة صغيرة')]},
+  {t:'اليدين مع بعض',s:[L_('الإيقاع والعد','#rhythm'),X_('five-G','وضعية الخمس أصابع في G'),X_('five-F','وضعية الخمس أصابع في F'),D_('rhythm',70,'ثبات الإيقاع: أقل من 70ms'),P_('mt-greensleeves-for-piano-easy-and-beautifu','easy','غرين سليفز (سهلة)'),P_('mt-bach-minuet-in-g-major-bwv-anh-114','mel','مينويت صول (اللحن)')]}]},
+ {n:'بعد البداية',goal:'سلالم أوكتافين، قراءة باليدين، وأول معزوفات كلاسيكية كاملة.',units:[
+  {t:'السلالم الأولى',s:[L_('السلالم وأصابعها','#scales'),X_('maj-C','سلّم C الكبير'),X_('maj-G','سلّم G الكبير'),X_('maj-F','سلّم F الكبير'),D_('iv',7,'المسافات: 7 من آخر 10')]},
+  {t:'قراءة النوتة',s:[L_('قراءة النوتة على السطرين','#reading'),D_('read',15,'اقرأ 15 نوتة صح في دقيقة'),P_('mt-fur-elise-beethoven-for-beginner-piano','full','من أجل إليزه (للمبتدئ)'),P_('mt-happy-birthday-to-you-c-major','easy','سنة حلوة (سهلة)')]},
+  {t:'أول معزوفات كاملة',s:[X_('alb-C','باص ألبرتي في C'),P_('mt-bach-minuet-in-g-major-bwv-anh-114','easy','مينويت صول (سهلة)'),P_('mt-erik-satie-gymnopedie-no-1','easy','جيمنوبيدي (سهلة)'),P_('mt-the-entertainer-scott-joplin-1902','mel','The Entertainer (اللحن)'),P_('mt-bach-minuet-in-g-major-bwv-anh-114','full','مينويت صول (الأصلية)')]}]},
+ {n:'متوسط',goal:'أربيجيو، استقلالية اليدين، والبيدال والتعبير.',units:[
+  {t:'الأربيجيو',s:[L_('الأربيجيو والكوردات السريعة','#arps'),X_('arp-C','أربيجيو C الكبير'),X_('arpm-A','أربيجيو A الصغير'),P_('mt-prelude-i-in-c-major-bwv-846-well-temper','mid','مقدمة باخ في C (متوسطة)'),P_('mt-prelude-i-in-c-major-bwv-846-well-temper','full','مقدمة باخ في C (الأصلية)')]},
+  {t:'استقلالية اليدين',s:[X_('alb-G','باص ألبرتي في G'),X_('hanon1','هانون رقم 1'),D_('echo',6,'اسمع وارجع: جملة من 6 نوتات'),P_('mt-fur-elise-fingered','mid','من أجل إليزه (متوسطة)'),P_('mt-waltz-in-a-minorchopin','mid','فالس شوبان في A الصغير (متوسطة)')]},
+  {t:'البيدال والتعبير',s:[L_('البيدال','#pedal'),P_('lvb-14-1','easy','ضوء القمر، الحركة 1 (سهلة)'),P_('chp-04','full','مقدمة شوبان في E الصغير'),P_('mt-erik-satie-gymnopedie-no-1','full','جيمنوبيدي (الأصلية)'),P_('mt-fur-elise-fingered','full','من أجل إليزه (الأصلية)')]}]},
+ {n:'متوسط متقدم',goal:'سلالم صغيرة، سرعة وانتظام، ومعزوفات بطول كامل.',units:[
+  {t:'السلالم الصغيرة',s:[X_('min-A','سلّم A الصغير الهارموني'),X_('min-E','سلّم E الصغير الهارموني'),X_('maj-D','سلّم D الكبير'),X_('arp-G','أربيجيو G الكبير'),D_('rhythm',40,'ثبات الإيقاع: أقل من 40ms')]},
+  {t:'السرعة والانتظام',s:[P_('mt-wa-mozart-marche-turque-turkish-march-fi','mid','المارش التركي (متوسطة)'),P_('wam-16-1','mid','سوناتا K. 545 (متوسطة)'),P_('mt-the-entertainer-scott-joplin-1902','full','The Entertainer (الأصلية)')]},
+  {t:'الغناء بالأصابع',s:[P_('lvb-14-1','full','ضوء القمر، الحركة 1 (الأصلية)'),P_('mt-chopin-nocturne-op-9-no-2-e-flat-major','mid','نوكتورن Op. 9 رقم 2 (متوسطة)'),P_('mt-clair-de-lune-debussy','mid','ضوء القمر لديبوسي (متوسطة)')]}]},
+ {n:'متقدم',goal:'قطع كبيرة كاملة بسرعتها الأصلية.',units:[
+  {t:'الكلاسيك الكبير',s:[P_('wam-16-1','full','سوناتا K. 545 (الأصلية)'),P_('mt-wa-mozart-marche-turque-turkish-march-fi','full','المارش التركي (الأصلية)'),P_('mt-prelude-no-2-bwv-847-in-c-minor','full','مقدمة باخ في C الصغير')]},
+  {t:'الرومانسي',s:[P_('mt-chopin-nocturne-op-9-no-2-e-flat-major','full','نوكتورن Op. 9 رقم 2 (الأصلية)'),P_('mt-clair-de-lune-debussy','full','ضوء القمر لديبوسي (الأصلية)'),P_('mt-liebestraum-no-3-in-a-major','full','حلم الحب رقم 3')]},
+  {t:'التحدي',s:[P_('jop-mapleleaf','full','Maple Leaf Rag'),P_('lvb-14-3','full','ضوء القمر، الحركة 3'),P_('asap-chopin-etudes-op-10-3','full','دراسة شوبان Op. 10 رقم 3')]}]}];
+const pkey=s=>s.k==='piece'?'p:'+s.id+':'+s.v:s.k==='drill'?'d:'+s.d+':'+s.goal:'l:'+s.href;
+let PDONE=store.get('pathDone',{});
+function drillOk(s){if(s.d==='read')return store.get('readBest',0)>=s.goal;if(s.d==='echo')return store.get('echoBest',0)>=s.goal;
+  if(s.d==='ear'||s.d==='iv'){const l=(store.get(s.d==='ear'?'earStats':'ivStats',{l:[]}).l||[]);return l.length>=10&&l.reduce((a,b)=>a+b,0)>=s.goal}
+  if(s.d==='rhythm')return (store.get('rhythmHist',[])||[]).some(h=>h.mean<=s.goal);return false}
+const isDone=s=>s.k==='drill'?drillOk(s):!!PDONE[pkey(s)]&&!PDONE[pkey(s)].part;
+const allSteps=()=>PATH.flatMap((L,li)=>L.units.flatMap((u,ui)=>u.s.map((s,si)=>({...s,li,ui,si}))));
+function curLevel(){const S=allSteps();const f=S.find(s=>!isDone(s));return f?f.li:PATH.length-1}
+function stepAction(s){if(s.k==='lesson')return `<a class="btn" href="${s.href}">اقرأ</a><button data-pdone="${esc(pkey(s))}">${PDONE[pkey(s)]?'رجّعها':'خلصته'}</button>`;
+  if(s.k==='drill')return `<a class="btn" href="#${{read:'readgame',ear:'ear',iv:'intervals',echo:'echo',rhythm:'steady'}[s.d]}">افتح الاختبار</a>`;
+  return `<button class="pri" data-pplay="${esc(s.id)}" data-pv="${s.v}">تدرّب</button>`}
+function stepMeta(s){if(s.k==='lesson')return 'درس';if(s.k==='drill')return 'اختبار';const b=PDONE[pkey(s)];return (s.ex?'تمرين تقني':'معزوفة')+` · الهدف ${s.acc}% بسرعة 80% أو أكثر، وأنت تعزف "الاثنين"`+(b?` · أفضل نتيجة ${b.acc}%`:'')}
+function renderPath(){PDONE=store.get('pathDone',{});const S=allSteps(),done=S.filter(isDone).length,cl=curLevel();
+  $('#pathSum').textContent=`خلصت ${done} من ${S.length} خطوة · أنت في المستوى ${cl+1}: ${PATH[cl].n}`;$('#pathBar').style.width=Math.round(done/S.length*100)+'%';
+  const next=S.filter(s=>!isDone(s)).slice(0,3);const rev=Object.entries(PDONE).filter(([k,v])=>k.startsWith('p:')&&v.acc<93).sort((a,b)=>a[1].acc-b[1].acc)[0];
+  const weakDrill=['rhythm','read','ear'].map(d=>S.find(s=>s.k==='drill'&&s.d===d&&!isDone(s))).filter(Boolean)[0];
+  $('#pathToday').innerHTML=`<h3>خطة اليوم</h3><ol class="plist">${next.map(s=>stepRow(s,true)).join('')}${rev?`<li><span class="pst r"></span><div><b>مراجعة: ${esc(rev[1].t||'')}</b><span class="note">آخر دقة ${rev[1].acc}%. ارجع لها وخلها فوق 93%.</span></div><div class="pact"><button data-pplay="${esc(rev[0].split(':')[1])}" data-pv="${rev[0].split(':')[2]}">راجعها</button></div></li>`:''}${weakDrill&&!next.includes(weakDrill)?stepRow(weakDrill,true):''}</ol>`;
+  $('#pathLevels').innerHTML=PATH.map((L,li)=>{const ls=S.filter(s=>s.li===li),ld=ls.filter(isDone).length;
+    return `<details class="plevel" ${li===cl?'open':''}><summary><span class="pnum">${li+1}</span><span><b>${L.n}</b><small>${L.goal}</small></span><span class="pprog"><i style="width:${Math.round(ld/ls.length*100)}%"></i></span><span class="note ltr">${ld}/${ls.length}</span></summary>
+      ${L.units.map((u,ui)=>`<div class="punit"><h4>${u.t}</h4><ol class="plist">${u.s.map((s,si)=>stepRow({...s,li,ui,si})).join('')}</ol></div>`).join('')}</details>`}).join('')}
+function stepRow(s,brief){const d=isDone(s);return `<li class="${d?'done':''}"><span class="pst">${d?'<svg viewBox="0 0 24 24" class="ic"><path d="M5 12.5l4.5 4.5L19 7"/></svg>':''}</span><div><b>${esc(s.t)}</b><span class="note">${stepMeta(s)}${brief?` · المستوى ${s.li+1}`:''}</span></div><div class="pact">${stepAction(s)}</div></li>`}
+$('#path').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pdone){const k=b.dataset.pdone;if(PDONE[k])delete PDONE[k];else PDONE[k]={at:Date.now()};store.set('pathDone',PDONE);renderPath()}
+  else if(b.dataset.pplay){const id=b.dataset.pplay,v=b.dataset.pv;SONG._pathKey='p:'+id+':'+v;playLib(id,v).then(()=>{if(id.startsWith('demo:'))SONG.lib={id,v:'full'};const hb=$('#songBar [data-hand="all"]');if(hb)hb.click();msg('اختار "أنا الاثنين" وعزف لين النهاية. لو جبت الهدف تنعلّم الخطوة لحالها',6000)})}});
+/* a finished run counts toward the path and the piece's history */
+{const _ss=showScore;showScore=function(final){_ss(final);if(!final||!SONG.notes.length)return;const tot=SONG.hits+SONG.miss+SONG.wrong;if(tot<10)return;const acc=Math.round(100*SONG.hits/tot);
+  const lib=SONG.lib||null;if(!lib)return;const key='p:'+lib.id+':'+lib.v;const H=store.get('libRuns',{});(H[key]=H[key]||[]).push({at:Date.now(),acc,rate:SONG.rate,hand:SONG.hand,wait:SONG.wait});H[key]=H[key].slice(-20);store.set('libRuns',H);
+  const step=allSteps().find(s=>s.k==='piece'&&pkey(s)===key);const both=SONG.hand==='all'||(lib.v==='mel'&&SONG.hand==='R');
+  if(step&&both&&!SONG.wait){const prev=PDONE[key];if(!prev||acc>(prev.acc||0)){PDONE[key]={at:Date.now(),acc,t:step.t};if(acc<step.acc||SONG.rate<.8)PDONE[key].part=1}
+    if(acc>=step.acc&&SONG.rate>=.8){delete PDONE[key].part;toast(`خلصت خطوة بالمسار: ${step.t} (${acc}%)`)}else toast(`الدقة ${acc}% بسرعة ${Math.round(SONG.rate*100)}%. الهدف ${step.acc}% بسرعة 80%`);store.set('pathDone',PDONE)}}}
+document.addEventListener('page',e=>{if(e.detail==='path'){libLoad().catch(()=>{});renderPath()}});if(location.hash==='#path')renderPath();
+
+function renderResume(){const S=allSteps(),next=S.filter(s=>!isDone(s)).slice(0,2),rec=(store.get('libRecent',[])||[]).slice(0,2);if(!rec.length&&!Object.keys(PDONE).length){$('#homeResume').hidden=true;return}
+  $('#homeResume').hidden=false;$('#homeResumeL').innerHTML=next.map(s=>stepRow(s,true)).join('')+rec.map(r=>`<li><span class="pst r"></span><div><b>${esc(r.n)}</b><span class="note">آخر معزوفة تدربت عليها${r.v&&r.v!=='full'?' · '+VERS[r.v]:''}</span></div><div class="pact"><button data-pplay="${esc(r.id)}" data-pv="${r.v||'full'}">كمّل</button></div></li>`).join('')}
+$('#homeResume').addEventListener('click',e=>{const b=e.target.closest('[data-pplay]');if(b){playLib(b.dataset.pplay,b.dataset.pv)}});
+document.addEventListener('page',e=>{if(e.detail==='home'){PDONE=store.get('pathDone',{});renderResume()}});if(!location.hash||location.hash==='#home')renderResume();
 
 }
 </script>
