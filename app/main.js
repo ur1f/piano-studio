@@ -20,11 +20,11 @@ async function getJSON(u){const r=await net.fetch(u,{headers:{'User-Agent':'Pian
 async function getBuf(u){const r=await net.fetch(u,{headers:{'User-Agent':'PianoStudio'}});if(!r.ok)throw new Error('HTTP '+r.status);return Buffer.from(await r.arrayBuffer())}
 let checking=false;
 async function check(manual){const R=repo();if(!R)return {error:'اكتب مستودع التحديثات أول'};if(checking)return {error:'جاري التحقق'};checking=true;
-  try{const rel=await getJSON(`https://api.github.com/repos/${R}/releases/latest`);const ver=String(rel.tag_name||'').replace(/^v/,'');const cur=webDir().v;
+  try{const br=cfg().branch||pkg.updateBranch||'app-source',base=`https://raw.githubusercontent.com/${R}/${br}/web/`;const bust='?t='+Date.now();
+    const vj=JSON.parse((await getBuf(base+'version.json'+bust)).toString('utf8'));const ver=String(vj.version||'').replace(/^v/,'');const cur=webDir().v;
     if(!ver||cmpV(ver,cur)<=0)return {updated:false,version:cur};
-    const need=['index.html','bp.js','piano.js','peer.js'],assets=rel.assets||[];if(!assets.find(a=>a.name==='index.html'))return {error:'الإصدار ما فيه index.html'};
     const stg=path.join(UD(),'web','staging');fs.rmSync(stg,{recursive:true,force:true});fs.mkdirSync(stg,{recursive:true});
-    for(const n of need){const a=assets.find(x=>x.name===n);if(a)fs.writeFileSync(path.join(stg,n),await getBuf(a.browser_download_url));else{const old=path.join(webDir().dir,n);if(fs.existsSync(old))fs.copyFileSync(old,path.join(stg,n))}}
+    for(const n of (vj.files||['index.html','bp.js','piano.js','peer.js'])){const buf=await getBuf(base+n+bust);if(n==='index.html'&&!/^\s*<!DOCTYPE/i.test(buf.toString('utf8',0,64)))throw new Error('ملف غير صالح');fs.writeFileSync(path.join(stg,n),buf)}
     fs.writeFileSync(path.join(stg,'version.json'),JSON.stringify({version:ver}));const cur2=path.join(UD(),'web','current');fs.rmSync(cur2,{recursive:true,force:true});fs.renameSync(stg,cur2);
     if(win){win.webContents.send('updated',ver);setTimeout(()=>win.loadFile(path.join(cur2,'index.html')),1500)}return {updated:true,version:ver}}
   catch(e){return {error:String(e.message||e)}}finally{checking=false}}
