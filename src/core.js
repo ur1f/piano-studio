@@ -1,0 +1,146 @@
+const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const NF=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const SOL=['دو','دو#','ري','ري#','مي','فا','فا#','صول','صول#','لا','لا#','سي'];
+const BL=[1,3,6,8,10];
+const isBlack=m=>BL.includes(((m%12)+12)%12);
+const nn=(m,flat)=>(flat?NF:N)[m%12]+(Math.floor(m/12)-1);
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('pianoAr.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pianoAr.'+k,JSON.stringify(v));return true}catch(e){return false}}};
+
+/* ---------- sound engine ---------- */
+function impulse(ctx,sec=2.4){const r=ctx.sampleRate,len=Math.floor(r*sec),b=ctx.createBuffer(2,len,r);
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++){d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}}return b}
+class Engine{
+  constructor(ctx,opt={}){this.ctx=ctx;this.inst=opt.inst||'piano';this.voices=new Map();this.sus=false;this.pend=new Set();
+    this.out=ctx.createGain();this.out.gain.value=opt.vol??.8;
+    const dry=ctx.createGain(),wet=ctx.createGain(),conv=ctx.createConvolver();conv.buffer=impulse(ctx);this.wet=wet;wet.gain.value=opt.rev??.22;
+    this.comp=ctx.createDynamicsCompressor();this.comp.threshold.value=-14;this.comp.ratio.value=3;this.comp.attack.value=.004;this.comp.release.value=.2;
+    this.bus=ctx.createGain();this.bus.gain.value=.55;
+    this.pre=ctx.createGain();this.bus.connect(this.pre);this.pre.connect(dry);this.pre.connect(conv);conv.connect(wet);this.rack=null;this.tone=opt.tone||{bright:1,rel:1,hard:1};dry.connect(this.comp);wet.connect(this.comp);this.comp.connect(this.out);this.out.connect(ctx.destination);
+    if(ctx.createMediaStreamDestination){try{this.stream=ctx.createMediaStreamDestination();this.out.connect(this.stream)}catch(e){}}
+  }
+  async setRack(chain){const r=await buildRack(this.ctx,chain||[]);try{this.bus.disconnect()}catch(e){}if(this.rack)this.rack.dispose();this.bus.connect(r.input);r.output.connect(this.pre);this.rack=r;return r}
+  now(){return this.ctx.currentTime}
+  voice(m,vel,t){const c=this.ctx,f=440*2**((m-69)/12),v=Math.max(.05,vel);let inst=this.inst;if(inst==='grand'&&!GRAND.ready)inst='piano';
+    if(inst==='grand'){let best=GRAND.list[0];for(const s of GRAND.list)if(Math.abs(s.m-m)<Math.abs(best.m-m))best=s;const rate=2**((m-best.m)/12);
+      const src=c.createBufferSource();src.buffer=best.b;src.playbackRate.value=rate;const lp=c.createBiquadFilter();lp.type='lowpass';const TN=this.tone;lp.frequency.value=Math.min(19000,(700+Math.pow(v,1.6)*15000)*TN.bright);lp.Q.value=.3;
+      const env=c.createGain(),rel=c.createGain();env.gain.value=.08+1.05*Math.pow(v,1.7*TN.hard);src.connect(lp);lp.connect(env);env.connect(rel);rel.connect(this.bus);
+      const end=t+best.b.duration/rate,relT=(m<60?.32:.2)*TN.rel;src.start(t);src.stop(end);
+      return {m,t,end,release:(tt)=>{tt=Math.max(tt,t+.01);if(tt>=end)return;rel.gain.setValueAtTime(1,tt);rel.gain.setTargetAtTime(0,tt,relT/3);try{src.stop(tt+relT*2.5)}catch(e){}}}}
+    const env=c.createGain(),rel=c.createGain();env.connect(rel);rel.connect(this.bus);env.gain.value=0;const oscs=[];let relT=.12,end;
+    const add=(type,mult,amp,det=0,dest=env)=>{const o=c.createOscillator();o.type=type;o.frequency.value=f*mult;o.detune.value=det;const g=c.createGain();g.gain.value=amp;o.connect(g);g.connect(dest);oscs.push(o);return {o,g}};
+    if(inst==='piano'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=.4;lp.connect(env);
+      const br=Math.min(14000,f*(3+12*v)*this.tone.bright);lp.frequency.setValueAtTime(br,t);lp.frequency.exponentialRampToValueAtTime(Math.max(f*2.2,300),t+1.2);
+      const dur=Math.max(1.2,6.5-(m-21)*.065);end=t+dur;
+      add('triangle',1,.9,0,lp);add('sine',1,.5,3,lp);add('sine',2,.38,-2,lp);add('sine',3,.16,4,lp);add('sine',4,.09,0,lp);add('sine',5.02,.04,0,lp);
+      const pk=.42*v**1.4;env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(pk,t+.004);env.gain.exponentialRampToValueAtTime(pk*.32,t+.35);env.gain.exponentialRampToValueAtTime(.0001,end);relT=.13;
+    }else if(inst==='epiano'){const car=add('sine',1,.8),mod=c.createOscillator(),mg=c.createGain();mod.frequency.value=f;mg.gain.setValueAtTime(f*(1.5+3*v),t);mg.gain.exponentialRampToValueAtTime(f*.08,t+1.1);mod.connect(mg);mg.connect(car.o.frequency);oscs.push(mod);
+      add('sine',2,.08);end=t+4.2;const pk=.42*v**1.2;env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(pk,t+.005);env.gain.exponentialRampToValueAtTime(pk*.4,t+.6);env.gain.exponentialRampToValueAtTime(.0001,end);relT=.18;
+    }else if(inst==='organ'){[[1,.5],[2,.35],[3,.18],[4,.16],[6,.06],[8,.08]].forEach(([h,a])=>add('sine',h,a));end=t+600;env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.18,t+.015);relT=.05;
+    }else{const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900+1400*v;lp.connect(env);add('sawtooth',1,.18,-8,lp);add('sawtooth',1,.18,8,lp);add('sine',.5,.25,0,lp);end=t+600;env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.3*v+.06,t+.45);relT=.6}
+    oscs.forEach(o=>{o.start(t);o.stop(end+.05)});
+    return {m,t,end,release:(tt)=>{tt=Math.max(tt,t+.01);if(tt>=end)return;rel.gain.setValueAtTime(1,tt);rel.gain.setTargetAtTime(0,tt,relT/3);oscs.forEach(o=>{try{o.stop(tt+relT*2.5)}catch(e){}})}}}
+  noteOn(m,vel=.8,t){t=t??this.now();const old=this.voices.get(m);if(old){old.forEach(v=>v.release(t));}
+    let n=0;this.voices.forEach(a=>n+=a.length);if(n>72){const k=this.voices.keys().next().value;this.voices.get(k).forEach(v=>v.release(t));this.voices.delete(k)}
+    this.voices.set(m,[this.voice(m,vel,t)]);this.pend.delete(m)}
+  noteOff(m,t){t=t??this.now();if(this.sus){this.pend.add(m);return}const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}}
+  pedal(on,t){t=t??this.now();this.sus=on;if(!on){this.pend.forEach(m=>{const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}});this.pend.clear()}}
+  allOff(){const t=this.now();this.voices.forEach(a=>a.forEach(v=>v.release(t)));this.voices.clear();this.pend.clear();this.sus=false}
+}
+let AC=null,ENG=null;
+const settingsSound=Object.assign({inst:'grand',vol:.8,rev:.2,on:true,tone:{bright:1,rel:1,hard:1},rack:[]},store.get('sound',{}));
+function loadScript(name){return new Promise((res,rej)=>{const inl=document.querySelector(`script[data-lib="${name}"]`);const s=document.createElement('script');
+  if(inl){s.textContent=inl.textContent;document.head.appendChild(s);res();return}s.src=name;s.onload=()=>res();s.onerror=()=>rej(new Error('ما قدرنا نحمل '+name));document.head.appendChild(s)})}
+const GRAND={ready:false,list:[],p:null,load(){if(this.p)return this.p;return this.p=(async()=>{if(!window.PIANO_SAMPLES)await loadScript('piano.js');
+  const dc=new OfflineAudioContext(2,44100,44100),PC={C:0,Ds:3,Fs:6,A:9};
+  const arr=await Promise.all(Object.entries(PIANO_SAMPLES).map(async([k,b64])=>{const mm=k.match(/^([A-Z]s?)(\d)$/);const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const b=await dc.decodeAudioData(u.buffer);return {m:(+mm[2]+1)*12+PC[mm[1]],b}}));this.list=arr.sort((a,b)=>a.m-b.m);this.ready=true;document.dispatchEvent(new Event('grand'))})().catch(e=>{console.warn(e);this.p=null})}};
+setTimeout(()=>GRAND.load(),1200);
+function eng(){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});ENG=new Engine(AC,settingsSound);if(settingsSound.rack.length)ENG.setRack(settingsSound.rack)}if(AC.state==='suspended')AC.resume();return ENG}
+const tone=(m,when=0,dur=1.4,vel=.75)=>{const e=eng(),t=e.now()+when;e.noteOn(m,vel,t);setTimeout(()=>{const a=e.voices.get(m);if(a&&a[0].t===t)e.noteOff(m)},(when+dur)*1000)};
+const chordPlay=(ns,arp,gap=.3)=>ns.forEach((m,i)=>tone(m,arp?i*gap:i*.012,arp?1.3:2.2));
+/* click for metronome */
+function click(t,acc){const e=eng(),c=AC,o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:1100;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.5:.32,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(g);g.connect(e.out);o.start(t);o.stop(t+.08)}
+
+/* ---------- input bus (MIDI, computer keys, screen) ---------- */
+const BUS={fns:[],held:new Map(),pedal:false,on(f){this.fns.push(f)},
+  emit(type,a,b,src){if(type==='on'){this.held.set(a,b)}else if(type==='off'){this.held.delete(a)}else if(type==='pedal'){this.pedal=a}
+    this.fns.forEach(f=>{try{f(type,a,b,src)}catch(e){console.error(e)}})}};
+/* sound follows bus for live sources */
+BUS.on((type,a,b,src)=>{if(src==='silent')return;const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';if(type==='on'&&sound)eng().noteOn(a,b);else if(type==='off'&&ENG)ENG.noteOff(a);else if(type==='pedal'&&ENG)ENG.pedal(a)});
+const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut',''),thru:store.get('midiThru',true),state:'idle',err:'',listeners:[],
+  async connect(){if(!navigator.requestMIDIAccess){this.state='unsupported';this.upd();return false}
+    try{this.access=await navigator.requestMIDIAccess({sysex:false});this.state='ok';this.access.onstatechange=()=>this.scan();this.scan();return true}
+    catch(e){this.state='denied';this.err=String(e&&e.message||e);this.upd();return false}},
+  scan(){this.inputs=[...this.access.inputs.values()];this.outputs=[...this.access.outputs.values()];this.inputs.forEach(i=>{i.onmidimessage=ev=>this.msg(ev,i)});this.upd()},
+  out(){return this.outSel&&this.access?this.access.outputs.get(this.outSel):null},
+  send(bytes){const o=this.out();if(o){try{o.send(bytes)}catch(e){}}},
+  panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);for(let m=21;m<=108;m++)o.send([0x80,m,0])}catch(e){}},
+  msg(ev,inp){if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;
+    if(cmd===0x90&&d2>0)BUS.emit('on',d1,d2/127,'midi');else if(cmd===0x80||(cmd===0x90&&d2===0))BUS.emit('off',d1,0,'midi');
+    else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,0,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
+  upd(){const d=$('#midiDot');if(d){const n=this.inputs.length;d.classList.toggle('on',n>0);$('span',d).textContent=n?(n===1?this.inputs[0].name:n+' أجهزة ميدي'):'وصّل الميدي'}this.listeners.forEach(f=>f())}};
+BUS.on((type,a,b,src)=>{if(src==='silent'||!MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
+  if(type==='on')MIDI.send([0x90,a,Math.max(1,Math.round(b*127))]);else if(type==='off')MIDI.send([0x80,a,0]);else if(type==='pedal')MIDI.send([0xb0,64,a?127:0])});
+/* computer keyboard → notes (layout independent via e.code) */
+const KEYMAP={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14,KeyP:15,Semicolon:16,Quote:17};
+let kbOct=store.get('kbOct',4);
+const keyDown=new Map();
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.code==='KeyZ'){kbOct=Math.max(1,kbOct-1);store.set('kbOct',kbOct);toast('أوكتاف الكيبورد: '+kbOct);return}
+  if(e.code==='KeyX'){kbOct=Math.min(7,kbOct+1);store.set('kbOct',kbOct);toast('أوكتاف الكيبورد: '+kbOct);return}
+  if(e.code==='Space'&&$('#studio.show')){e.preventDefault();if(!e.repeat)BUS.emit('pedal',true,0,'key');return}
+  if(!(e.code in KEYMAP)||e.repeat)return;const m=(kbOct+1)*12+KEYMAP[e.code];keyDown.set(e.code,m);BUS.emit('on',m,.78,'key')});
+addEventListener('keyup',e=>{if(e.code==='Space'&&BUS.pedal){BUS.emit('pedal',false,0,'key');return}const m=keyDown.get(e.code);if(m!=null){keyDown.delete(e.code);BUS.emit('off',m,0,'key')}});
+addEventListener('blur',()=>{keyDown.forEach(m=>BUS.emit('off',m,0,'key'));keyDown.clear()});
+
+let toastT;function toast(s){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111114;color:#fff;padding:10px 18px;border-radius:999px;z-index:50;font-size:15px;max-width:90vw;text-align:center';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=s;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',2600)}
+
+/* ---------- SVG keyboard component ---------- */
+const kbs={};
+function makeKb(id,start,whites){const el=document.getElementById(id);if(!el)return;const W=40,H=170,BW=24,BH=104;let w=0,ws='',bs='',m=start;
+  while(w<whites){const pc=m%12;if(BL.includes(pc)){bs+=`<g class="k b" data-m="${m}"><rect x="${w*W-BW/2}" y="0" width="${BW}" height="${BH}" rx="3"/><text class="fg" x="${w*W}" y="${BH-12}" text-anchor="middle"></text></g>`}
+  else{ws+=`<g class="k w" data-m="${m}"><rect x="${w*W}" y="0" width="${W}" height="${H}" rx="4"/><text class="fg" x="${w*W+W/2}" y="${H-44}" text-anchor="middle"></text><text x="${w*W+W/2}" y="${H-14}" text-anchor="middle">${N[pc]}${pc===0?Math.floor(m/12)-1:''}</text></g>`;w++}m++}
+  el.innerHTML=`<svg viewBox="-1 -1 ${whites*W+2} ${H+2}" role="img" aria-label="لوحة مفاتيح بيانو">${ws}${bs}</svg>`;
+  const ptr=new Map();
+  el.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-m]');if(!g)return;e.preventDefault();const mm=+g.dataset.m;ptr.set(e.pointerId,mm);BUS.emit('on',mm,.78,'mouse');el.dispatchEvent(new CustomEvent('key',{detail:mm}))});
+  const up=e=>{const mm=ptr.get(e.pointerId);if(mm!=null){ptr.delete(e.pointerId);BUS.emit('off',mm,0,'mouse')}};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('pointerleave',up);
+  kbs[id]={el,lo:start,hi:m-1};return el}
+const mark=(id,ns,cls='on')=>{const k=kbs[id];if(!k)return;$$('[data-m]',k.el).forEach(g=>{g.classList.remove('on','mi','tg');if(ns.includes(+g.dataset.m))g.classList.add(cls)})};
+const fingers=(id,map)=>{const k=kbs[id];if(!k)return;$$('[data-m]',k.el).forEach(g=>{$('.fg',g).textContent=map&&map[g.dataset.m]!=null?map[g.dataset.m]:''})};
+const flash=(id,m,cls='hit',ms=0)=>{const k=kbs[id];if(!k)return;const g=$(`[data-m="${m}"]`,k.el);if(!g)return;g.classList.add(cls);if(ms)setTimeout(()=>g.classList.remove(cls),ms)};
+/* every visible keyboard lights up with any input */
+BUS.on((type,a)=>{if(type!=='on'&&type!=='off')return;Object.values(kbs).forEach(k=>{if(a<k.lo||a>k.hi||!k.el.offsetParent)return;const g=$(`[data-m="${a}"]`,k.el);if(g)g.classList.toggle('hit',type==='on')})});
+
+/* ---------- chords ---------- */
+const MINQ=['min','m7','m6','m7b5','dim','dim7'];const isMinQ=q=>MINQ.includes(q);
+const CHORDS=[['maj',[0,4,7],'','ميجر'],['min',[0,3,7],'m','ماينور'],['7',[0,4,7,10],'7','سابع (دومينانت)'],['maj7',[0,4,7,11],'maj7','ميجر سابع'],['m7',[0,3,7,10],'m7','ماينور سابع'],['sus2',[0,2,7],'sus2','معلّق 2'],['sus4',[0,5,7],'sus4','معلّق 4'],['dim',[0,3,6],'dim','مُنقَص'],['aug',[0,4,8],'aug','زائد'],['6',[0,4,7,9],'6','ميجر 6'],['m6',[0,3,7,9],'m6','ماينور 6'],['dim7',[0,3,6,9],'dim7','مُنقَص سابع'],['m7b5',[0,3,6,10],'m7b5','نصف مُنقَص'],['add9',[0,2,4,7],'add9','ميجر مع 9'],['5',[0,7],'5','باور كورد']];
+function chordName(notes){const ns=[...new Set(notes)].sort((a,b)=>a-b);if(!ns.length)return '';if(ns.length===1)return nn(ns[0]);
+  const pcs=[...new Set(ns.map(m=>m%12))];const bass=ns[0]%12;
+  if(pcs.length===1)return N[bass]+' (أوكتاف)';
+  for(const r of [bass,...pcs.filter(p=>p!==bass)]){const set=pcs.map(p=>(p-r+12)%12).sort((a,b)=>a-b).join(',');const c=CHORDS.find(c=>c[1].join(',')===set);
+    if(c){const flat=isMinQ(c[0]);const name=(flat?NF:N)[r]+c[2];return r===bass?name:name+'/'+(flat?NF:N)[bass]}}
+  if(pcs.length===2){const iv=(pcs[1]-pcs[0]+12)%12;const I=['','نصف تون','تون','ثالثة صغيرة','ثالثة كبيرة','رابعة','تريتون','خامسة','سادسة صغيرة','سادسة كبيرة','سابعة صغيرة','سابعة كبيرة'];return I[Math.min(iv,12-iv)===iv?iv:iv]}
+  return ''}
+
+/* ---------- downloads ---------- */
+let DL=null;(async()=>{try{if(window.claude&&claude.use)DL=await claude.use('downloads')}catch(e){DL=null}})();
+async function saveFile(filename,data,type){const blob=data instanceof Blob?data:new Blob([data],{type:type||'application/octet-stream'});
+  if(DL){try{await DL.save({filename,data:blob});toast('تم الحفظ: '+filename);return true}catch(e){toast('ما تم الحفظ');return false}}
+  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){toast('المتصفح منع التحميل هنا');return false}}
+async function downloadOffline(){toast('أجهّز النسخة…');let html='';const get=async n=>{try{const r=await fetch(n,{cache:'no-store'});return r.ok?await r.text():''}catch(e){return ''}};
+  html=await get('index.html');if(!/^\s*<!DOCTYPE/i.test(html))html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+  for(const lib of ['piano.js','bp.js','peer.js']){if(html.includes(`data-lib="${lib}"`))continue;let code=document.querySelector(`script[data-lib="${lib}"]`)?.textContent||await get(lib);
+    if(code){code=code.replace(/<\/script/gi,'<\\/script');html=html.replace(/<\/body>\s*<\/html>\s*$/i,`<script type="text/plain" data-lib="${lib}">${code}<\/script>\n</body>\n</html>\n`)}}
+  return saveFile('piano-studio.html',html,'text/html')}
+/* ---------- router ---------- */
+const PAGES=['home','basics','lessons','pieces','studio','edit','mysong','coach','train'];
+function route(){const h=(location.hash||'#home').slice(1);let pg=PAGES.includes(h)?h:null,el=null;
+  if(!pg){el=document.getElementById(h);const p=el&&el.closest('.page');pg=p?p.id:'home'}
+  $$('.page').forEach(p=>p.classList.toggle('show',p.id===pg));$$('.top a[href^="#"]').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+pg));
+  if(el&&!PAGES.includes(h))requestAnimationFrame(()=>el.scrollIntoView());else scrollTo(0,0);
+  document.dispatchEvent(new CustomEvent('page',{detail:pg}))}
+addEventListener('hashchange',route);
