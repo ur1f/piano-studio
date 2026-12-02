@@ -1,6 +1,7 @@
 <nav class="top" aria-label="الصفحات">
-  <span class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="5" width="27" height="20" rx="3" fill="none" stroke="#d4ad62" stroke-width="1.5"/><path d="M8.5 5v11M15 5v11M21.5 5v11" stroke="#d4ad62" stroke-width="3"/><path d="M5.5 16v9M11.7 16v9M18.3 16v9M24.5 16v9" stroke="#d4ad62" stroke-width="1"/></svg>بيانو</span>
+  <span class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="5" width="27" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 5v11M15 5v11M21.5 5v11" stroke="currentColor" stroke-width="3"/><path d="M5.5 16v9M11.7 16v9M18.3 16v9M24.5 16v9" stroke="currentColor" stroke-width="1"/></svg>بيانو</span>
   <a href="#home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg><span>الرئيسية</span></a><a href="#basics"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23"/><path d="M8 7h8M8 11h6"/></svg><span>الأساسيات</span></a><a href="#lessons"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 12 5l9 4-9 4z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/><path d="M21 9v6"/></svg><span>الدروس</span></a><a href="#pieces"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>المعزوفات</span></a><a href="#studio"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M7 5v8M12 5v8M17 5v8M7 13v6M12 13v6M17 13v6"/></svg><span>الاستوديو</span></a><a href="#edit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg><span>المحرر</span></a><a href="#mysong"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/></svg><span>حلّل أغنية</span></a><a href="#coach"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" class="f"/></svg><span>المدرب</span></a><a href="#train"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18h-15z"/><path d="M12 15 16.5 6"/><path d="M6.5 15h11"/></svg><span>التدريب</span></a>
+  <label class="lookSel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg><select id="lookSel" aria-label="شكل الموقع"><option value="lacquer">ورنيش وعاج</option><option value="velvet">قاعة مخملية</option><option value="paper">ورق النوتة</option><option value="night">استوديو ليلي</option></select></label>
   <button class="midiDot" id="midiDot" title="توصيل الميدي"><i></i><span>وصّل الميدي</span></button>
 </nav>
 
@@ -15,7 +16,17 @@
     <p class="note" style="margin-top:14px">جرّب الكيبورد حقك كمان: الأزرار <span class="kbd">A</span> <span class="kbd">S</span> <span class="kbd">D</span> <span class="kbd">F</span> … تعزف المفاتيح البيض، و<span class="kbd">W</span> <span class="kbd">E</span> <span class="kbd">T</span> <span class="kbd">Y</span> <span class="kbd">U</span> السود، و<span class="kbd">Z</span> <span class="kbd">X</span> تغيّر الأوكتاف.</p>
   </div></header>
 
-  <section class="band"><div class="wrap">
+    <section class="band" id="looksBand"><div class="wrap">
+    <h2>اختر شكلك</h2>
+    <p>نفس الموقع بأربع أجواء. اضغط على أي واحد ويتغيّر كل شي على طول، وتقدر تغيّره بعدين من القائمة.</p>
+    <div class="looks" id="looks">
+      <button data-look="lacquer"><span class="lk" style="--a:#0d0c0b;--b:#f5f0e5;--h:#0d0c0b;--c:#d4ad62"><i class="r"></i><i class="g"></i></span><span><b>ورنيش وعاج</b><small>أسود البيانو اللامع والعاجي، والذهبي للتحديد.</small></span></button>
+      <button data-look="velvet"><span class="lk" style="--a:#1f0b10;--b:#f4ede4;--h:#3a141d;--c:#c9a15a"><i class="r"></i><i class="g"></i></span><span><b>قاعة مخملية</b><small>عنابي مثل كراسي قاعة الحفلات، مع نحاسي.</small></span></button>
+      <button data-look="paper"><span class="lk" style="--a:#efe8da;--b:#fbf8f1;--h:#fbf8f1;--c:#b3261e"><i class="r"></i><i class="g"></i></span><span><b>ورق النوتة</b><small>فاتح بالكامل مثل كتاب نوتات، وحبر أحمر للتصحيح.</small></span></button>
+      <button data-look="night"><span class="lk" style="--a:#0c1116;--b:#0f151b;--h:#131d27;--c:#4cc9e0"><i class="r"></i><i class="g"></i></span><span><b>استوديو ليلي</b><small>داكن بالكامل مثل برامج التسجيل، مريح بالليل.</small></span></button>
+    </div>
+  </div></section>
+<section class="band"><div class="wrap">
     <h2>مسار التعلّم المقترح</h2>
     <p>امشِ بالترتيب. كل خطوة لها صفحة فيها شرح وأمثلة تسمعها، وخذ لكل خطوة من يومين لأسبوع حسب تمرينك.</p>
     <div class="path">
@@ -376,7 +387,7 @@
     <button id="sgWait">وضع الانتظار</button>
     <span class="note">اليد:</span><button data-hand="both" class="sel">الاثنين</button><button data-hand="R">اليمين</button><button data-hand="L">اليسار</button>
     <label class="note" style="display:flex;align-items:center;gap:6px">السرعة <input type="range" id="sgSpeed" min="25" max="150" value="100" style="width:110px"><output id="sgSpeedV" class="ltr">100%</output></label>
-    <button id="sgA">A</button><button id="sgB">B</button><button id="sgLoop">تكرار A–B</button>
+    <span id="sgMeas" class="row" style="margin:0;gap:6px" hidden><span class="note">المازورات</span><input type="number" id="sgM1" min="1" value="1" style="width:70px" aria-label="من مازورة"><span class="note">إلى</span><input type="number" id="sgM2" min="1" value="4" style="width:70px" aria-label="إلى مازورة"><button id="sgMGo">تمرّن عليها</button><button id="sgClimb" title="ترفع السرعة لحالها لما تعزف التكرار صح">سرعة تتدرّج</button></span><button id="sgA">A</button><button id="sgB">B</button><button id="sgLoop">تكرار A–B</button>
     <span class="note" id="sgScore"></span>
     <button id="sgAudio" hidden>صوت الأغنية الأصلية</button>
     <span class="note" id="sgCoach"></span>
@@ -498,7 +509,7 @@
     <div class="box tabp" data-p="lib" hidden style="grid-column:1/-1">
       <h3>تسجيلاتي</h3>
       <p class="note">كل تسجيل ينحفظ كميدي عندك في المتصفح. تقدر تعيده، أو تخلي المدرب يحلله، أو تطلعه WAV أو MIDI أو فيديو.</p>
-      <div class="row"><input type="file" id="stMidFile" accept=".mid,.midi,audio/midi,.json" hidden><button id="stImport">افتح ملف MIDI أو نسخة احتياطية</button></div>
+      <div class="row"><input type="file" id="stMidFile" accept=".mid,.midi,audio/midi,.json,.mxl,.musicxml,.xml" hidden><button id="stImport">افتح ملف MIDI أو MusicXML أو نسخة احتياطية</button></div>
       <div class="recs" id="stRecs"></div>
       <div class="prog2" id="stExpBar" hidden><i></i></div>
     </div>
@@ -676,7 +687,7 @@
     <h1>التدريب</h1>
     <p>دقايق كل يوم تفرق: درّب أذنك، وسرّع قراءتك للنوتة، واضبط إيقاعك.</p>
   </div></header>
-  <nav class="toc" aria-label="أقسام التدريب"><a href="#ear">الأذن</a><a href="#readgame">قراءة النوتة</a><a href="#metro">المترونوم</a><a href="#routine">خطة التمرين</a></nav>
+  <nav class="toc" aria-label="أقسام التدريب"><a href="#ear">الأذن</a><a href="#intervals">المسافات</a><a href="#echo">اسمع وارجع</a><a href="#readgame">قراءة النوتة</a><a href="#metro">المترونوم</a><a href="#steady">ثبات الإيقاع</a><a href="#routine">خطة التمرين</a></nav>
 
   <section class="band" id="ear"><div class="wrap">
     <h2>اختبر أذنك</h2>
@@ -687,6 +698,29 @@
       <div class="row" id="qBtns"></div>
       <div class="fb" id="qFb" aria-live="polite"></div>
       <p class="note" id="qScore">النتيجة: 0 من 0</p>
+    </div>
+  </div></section>
+
+  <section class="band alt" id="intervals"><div class="wrap">
+    <h2>المسافات بين النوتات</h2>
+    <p>نوتتين ورا بعض. كم المسافة بينهم؟ هذي أساس إنك تطلّع الألحان بالأذن.</p>
+    <div class="panel">
+      <div class="row"><span class="note">المستوى:</span><button data-ivset="a" class="sel">أساسي</button><button data-ivset="b">كل المسافات</button><span class="note">الاتجاه:</span><button data-ivdir="up" class="sel">طالع</button><button data-ivdir="mix">طالع ونازل</button><button data-ivdir="har">مع بعض</button></div>
+      <div class="row"><button class="pri" id="ivNew">شغّل مسافة جديدة</button><button id="ivRep">أعد</button></div>
+      <div class="row" id="ivBtns"></div>
+      <div class="fb" id="ivFb" aria-live="polite"></div>
+      <p class="note" id="ivScore">النتيجة: 0 من 0</p>
+    </div>
+  </div></section>
+
+  <section class="band" id="echo"><div class="wrap">
+    <h2>اسمع وارجع اعزفها</h2>
+    <p>نعزف لك جملة قصيرة، وأنت ترجع تعزفها على البيانو. كل ما تنجح تطول الجملة نوتة. يقوّي الأذن والذاكرة مع بعض.</p>
+    <div class="panel">
+      <div class="row"><span class="note">النوتات:</span><button data-echo="w" class="sel">البيض بس (C ماجور)</button><button data-echo="c">كل النوتات</button></div>
+      <div class="row"><button class="pri" id="ecGo">ابدأ</button><button id="ecRep">أعد الجملة</button></div>
+      <div class="fb" id="ecFb" aria-live="polite">اضغط ابدأ، اسمع، وبعدين اعزف نفس النوتات.</div>
+      <p class="note" id="ecBest"></p>
     </div>
   </div></section>
 
@@ -715,6 +749,16 @@
       <div class="row" style="justify-content:center"><span class="note">الميزان:</span><button data-mb="2">2/4</button><button data-mb="3">3/4</button><button data-mb="4" class="sel">4/4</button><button data-mb="6">6/8</button></div>
       <div class="metro" id="mDots"></div>
       <p class="note">نصيحة: لو المقطع صعب، نزّل السرعة لين تعزفه صح 3 مرات ورا بعض، بعدين زد 5.</p>
+    </div>
+  </div></section>
+
+  <section class="band" id="steady"><div class="wrap">
+    <h2>اختبار ثبات الإيقاع</h2>
+    <p>يشتغل المترونوم 4 نبضات تسمعها، وبعدها يسكت وأنت تكمّل الضرب على أي مفتاح (أو مسافة) 16 مرة. نقيس كم تبعد عن النبض بالملي ثانية، وهل تستعجل أو تتأخر.</p>
+    <div class="panel">
+      <div class="row"><label class="note" style="display:flex;align-items:center;gap:8px">السرعة <input type="number" id="ryBpm" value="90" min="40" max="200" style="width:90px"></label><label class="note" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="ryClick" checked> خلّ المترونوم شغّال طول الوقت</label><button class="pri" id="ryGo">ابدأ الاختبار</button></div>
+      <canvas id="ryCv" style="width:100%;height:110px;display:block;border-radius:10px;background:var(--soft)" aria-label="رسم يوضح كل ضربة قبل أو بعد النبض"></canvas>
+      <div class="fb" id="ryFb" aria-live="polite"></div>
     </div>
   </div></section>
 

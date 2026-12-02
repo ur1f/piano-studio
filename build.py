@@ -14,6 +14,7 @@ head='''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>بيانو: تعلّم واعزف</title>
 <meta name="theme-color" content="#0d0c0b">
+<script>try{document.documentElement.dataset.look=localStorage.getItem('pianoLook')||'lacquer'}catch(e){}</script>
 <style>
 '''
 out=head+css+'\n</style>\n</head>\n<body>\n'+body+'\n<script>\n{\n'+js+'\n}\n</script>\n</body>\n</html>\n'

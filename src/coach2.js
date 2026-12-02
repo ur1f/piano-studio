@@ -6,7 +6,7 @@ function alignSeq(P,R,sub){const n=P.length,m=R.length,INS=.75,DEL=.75,W=m+1;con
   for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){const c=gcost(P[i-1],R[j-1]),a=D[(i-1)*W+j-1]+c,b=D[(i-1)*W+j]+INS,d=D[i*W+j-1]+DEL;let v=a,k=0;if(b<v){v=b;k=1}if(d<v){v=d;k=2}D[i*W+j]=v;B[i*W+j]=k}
   let j=m;if(sub){let best=D[n*W+m];for(let x=1;x<=m;x++)if(D[n*W+x]<best){best=D[n*W+x];j=x}}const cost=D[n*W+j];
   const path=[];let i=n;while(i>0||j>0){if(sub&&i===0)break;const k=i===0?2:j===0?1:B[i*W+j];if(k===0){path.push([i-1,j-1]);i--;j--}else if(k===1){path.push([i-1,-1]);i--}else{path.push([-1,j-1]);j--}}path.reverse();return {cost,path,norm:cost/Math.max(1,n)}}
-async function coachRefs(excludeId){const refs=[];const add=(id,name,notes,kind)=>{if(notes&&notes.length>=6)refs.push({id,name,kind,notes:notes.map(n=>({m:n.m,t:n.t,d:n.d||.3,v:n.v??.7}))})};
+async function coachRefs(excludeId){try{await ensureScores()}catch(e){}const refs=[];const add=(id,name,notes,kind)=>{if(notes&&notes.length>=6)refs.push({id,name,kind,notes:notes.map(n=>({m:n.m,t:n.t,d:n.d||.3,v:n.v??.7}))})};
   Object.entries(DEMOS).forEach(([k,d])=>{const sb=60/d.bpm;add('demo:'+k,d.name,d.n.map(([m,t,dur])=>({m,t:t*sb,d:dur*sb})),'أغنية تعليمية')});
   if(SONG.notes.length)add('studio',SONG.name||'أغنية الاستوديو',SONG.notes,'الاستوديو');
   if(CO.refFile)add('file',CO.refFile.name,CO.refFile.notes,'ملف MIDI');
@@ -40,7 +40,7 @@ async function doCompare(ref,score){const p=CO.perf;$('#cmpRes').onclick=null;
   const below=rn.filter(n=>n.m<lo-4).length/rn.length,above=rn.filter(n=>n.m>hi+4).length/rn.length;if(lo>=S.split-2&&below>.12){rn=rn.filter(n=>n.m>=lo-4);handNote='قارنت باليد اليمين بس، لأنك عزفتها لحالها.'}else if(hi<S.split+2&&above>.12){rn=rn.filter(n=>n.m<=hi+4);handNote='قارنت باليد اليسار بس، لأنك عزفتها لحالها.'}
   const c=compare(p.notes,rn,bpm);c.ref=ref;c.score=score;c.handNote=handNote;CO.cmp=c;renderCompare();coFeedback()}
 function fillCmpRefs(refs){const sel=$('#cmpRef'),cur=sel.value;sel.innerHTML='<option value="auto">تعرّف تلقائي</option>'+refs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)} · ${r.kind}</option>`).join('');if([...sel.options].some(o=>o.value===cur))sel.value=cur}
-function renderCompare(){const c=CO.cmp;if(!c)return;const tm=t=>fmtMs(t).replace(/\.\d+$/,'');const bar=t=>c.bpm?` (مازورة ${Math.floor(t/(60/c.bpm)/4)+1})`:'';
+function renderCompare(){const c=CO.cmp;if(!c)return;const tm=t=>fmtMs(t).replace(/\.\d+$/,'');const dk=c.ref.id.startsWith('demo:')?c.ref.id.slice(5):null,dm=dk&&DEMOS[dk]&&DEMOS[dk].meas?DEMOS[dk].meas.map(b=>b*60/DEMOS[dk].bpm):null;const mOf=t=>{if(!dm)return null;let i=0;while(i+1<dm.length&&dm[i+1]<=t+1e-3)i++;return i+1};const bar=t=>dm?` (مازورة ${mOf(t)})`:c.bpm?` (مازورة ${Math.floor(t/(60/c.bpm)/4)+1})`:'';
   const tempoTxt=c.tempo?(c.tempo>1.08?`أبطأ من الأصل بـ ${Math.round((c.tempo-1)*100)}%`:c.tempo<.92?`أسرع من الأصل بـ ${Math.round((1-c.tempo)*100)}%`:'نفس سرعة الأصل تقريبًا'):'';
   const list=[...c.wrong.map(w=>({t:w.t,s:`عند ${tm(w.t)}${bar(w.rt)}: ضغطت ${nn(w.m)}${w.want!=null?` بدل ${nn(w.want)} ${DESC(w.d)}`:' زيادة'}`})),...c.missing.filter(x=>!c.wrong.some(w=>w.want===x.m&&Math.abs(w.rt-x.rt)<.01)).slice(0,40).map(x=>({t:null,rt:x.rt,s:`في الأصل عند ${tm(x.rt)}${bar(x.rt)}: فاتتك ${nn(x.m)}`}))].sort((a,b)=>(a.t??a.rt)-(b.t??b.rt));
   $('#cmpRes').innerHTML=`<b>${esc(c.ref.name)}</b> <span class="note">· ${c.ref.kind} · تطابق ${Math.round(c.score*100)}%</span><div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))"><div><b>${c.acc}%</b><span>الدقة</span></div><div><b>${c.wrong.length}</b><span>نوتات غلط</span></div><div><b>${c.missing.length}</b><span>فاتتك</span></div><div><b>${c.extra.length}</b><span>زيادة</span></div>${c.timingSd!=null?`<div><b>${c.timingSd}ms</b><span>تذبذب الإيقاع</span></div>`:''}</div>
@@ -51,6 +51,15 @@ function renderCompare(){const c=CO.cmp;if(!c)return;const tm=t=>fmtMs(t).replac
     <div class="cmproll"><canvas id="cmpRoll" aria-label="رول ميدي يقارن الأصلية بعزفك"></canvas></div>
     <p class="note"><span class="lg" style="border:2px dashed #9a99a0"></span> الأصلية (اللي فاتتك تطلع منقطة) · <span class="lg" style="background:#18a77c"></span> صح · <span class="lg" style="background:#e0a030"></span> صح بس متأخر أو مبكر · <span class="lg" style="background:#e25c50"></span> نوتة غلط أو زيادة. اسحب الرول يمين ويسار، واضغط على أي نوتة تسمعها.</p>
     <div style="max-height:260px;overflow:auto;margin-top:8px">${list.slice(0,60).map(x=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)">${esc(x.s)}</div>`).join('')||'<p>ما فيه أغلاط واضحة، ممتاز!</p>'}</div>`;
+  /* weak bars -> one-tap practice, and progress on this piece */
+  {const box=document.createElement('div');box.className='panel';box.style.marginTop='16px';let html='';
+   if(dm){const cnt={};c.segs.forEach(sg=>{if(sg.st!=='ok'){const m=mOf(sg.rt);cnt[m]=(cnt[m]||0)+(sg.st==='part'?.5:1)}});
+     const ranked=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>+x[0]).sort((a,b)=>a-b),grp=[];ranked.forEach(m=>{const g=grp[grp.length-1];if(g&&m-g[1]<=2)g[1]=m;else grp.push([m,m])});
+     const rg=grp.slice(0,3).map(([a,b])=>[Math.max(1,a-1),Math.min(dm.length,b+1)]);
+     html+=rg.length?`<h4 style="margin:0 0 6px">أضعف المقاطع عندك</h4><p class="note" style="margin:0 0 8px">تفتح بالاستوديو بتكرار، وسرعة تبدأ 60% وتزيد لما تعزفها نظيفة.</p><div class="row" style="margin:0">${rg.map(([a,b])=>`<button class="pri" data-wk="${a}-${b}">تمرّن على المازورات ${a} إلى ${b}</button>`).join('')}</div>`:'<h4 style="margin:0">ما فيه مقطع ضعيف واضح. جرّب سرعة أعلى.</h4>'}
+   const H=store.get('coachHist',{}),key=c.ref.id,arr=(H[key]||[]);if(!c.saved){arr.push({d:Date.now(),acc:c.acc,sd:c.timingSd??null});H[key]=arr.slice(-20);store.set('coachHist',H);c.saved=1}
+   if(arr.length>1){const prev=arr[arr.length-2],dlt=c.acc-prev.acc;html+=`<h4 style="margin:${dm?'16px':'0'} 0 6px">تطورك في هالمعزوفة</h4><p style="margin:0">${dlt>0?`الدقة زادت ${dlt}% عن آخر مرة`:dlt<0?`الدقة نزلت ${-dlt}% عن آخر مرة، عادي يصير، ركّز على المقاطع الضعيفة`:'نفس دقة آخر مرة'}</p><div class="row ltr" style="margin:8px 0 0;justify-content:flex-end;gap:4px">${arr.slice(-10).map(x=>`<span class="tag" title="${new Date(x.d).toLocaleDateString('ar')}">${x.acc}%</span>`).join('')}</div>`}
+   if(html){box.innerHTML=html;$('#cmpRes').appendChild(box);box.onclick=e=>{const b=e.target.closest('[data-wk]');if(!b)return;const[a,z]=b.dataset.wk.split('-').map(Number);practiceBars(dk,a,z,c.handNote)}}}
   const cv=$('#cmpBar'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d'),[a,b]=c.refSpan,L=Math.max(.1,b-a);x.fillStyle='#202026';x.fillRect(0,0,cv.width,cv.height);
   const COL={ok:'#18a77c',part:'#e0a030',bad:'#e25c50',miss:'#6b6a70'};c.segs.forEach(s=>{x.fillStyle=COL[s.st];x.fillRect((s.rt-a)/L*cv.width,0,Math.max(2*d,cv.width/c.segs.length*.8),cv.height)});
   cv.onclick=e=>{const rr2=cv.getBoundingClientRect(),t=a+(e.clientX-rr2.left)/rr2.width*L;eng();c.ref.notes.filter(n=>n.t>=t-.05&&n.t<t+4).forEach(n=>tone(n.m,n.t-t+.05,Math.min(n.d,1.5),n.v));CR.x0=Math.max(0,t-1);drawCmpRoll()};
@@ -88,3 +97,7 @@ function cmpSummary(){const c=CO.cmp;if(!c)return '';return `\nمقارنة مع
 $('#cmpGo').onclick=()=>runCompare();
 $('#cmpUp').onclick=()=>$('#cmpFile').click();
 $('#cmpFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const ns=parseMidi(await f.arrayBuffer());const a=Math.min(...ns.map(n=>n.t));CO.refFile={name:f.name.replace(/\.midi?$/i,''),notes:ns.map(n=>({...n,t:n.t-a}))};const refs=await coachRefs(CO.recId);fillCmpRefs(refs);$('#cmpRef').value='file';runCompare()}catch(err){toast('ما قدرنا نقرا الملف')}};
+
+async function practiceBars(id,a,b,handNote){location.hash='#studio';await new Promise(r=>setTimeout(r,80));await loadDemo(id);
+  const hand=/اليمين/.test(handNote||'')?'R':/اليسار/.test(handNote||'')?'L':'both';const hb=document.querySelector(`#songBar [data-hand="${hand}"]`);if(hb)hb.click();
+  $('#sgM1').value=a;$('#sgM2').value=b;if(!$('#sgClimb').classList.contains('sel'))$('#sgClimb').click();$('#sgMGo').click()}

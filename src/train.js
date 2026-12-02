@@ -72,3 +72,46 @@ route();
   $('#appRepoSave').onclick=async()=>{const r=$('#appRepo').value.trim();if(r&&!/^[\w.-]+\/[\w.-]+$/.test(r)){$('#appMsg').textContent='اكتبه كذا: اسم-المستخدم/piano-studio';return}await A.setRepo(r);$('#appMsg').textContent='انحفظ ✓'};
   $('#appCheck').onclick=async()=>{$('#appMsg').textContent='أتحقق…';try{const r=await A.check();$('#appMsg').textContent=r.updated?`نزل تحديث ${r.version} ✓ يتطبق الحين…`:r.error?('ما قدرنا نتحقق: '+r.error):'عندك آخر إصدار ✓'}catch(e){$('#appMsg').textContent='ما قدرنا نتحقق'}};
   if(A.onUpdated)A.onUpdated(v=>toast('نزل تحديث جديد ('+v+') ويتطبق الحين'))})();
+
+/* ---------- intervals ---------- */
+{const IV=[[1,'نص تون (m2)'],[2,'تون (M2)'],[3,'ثالثة صغيرة'],[4,'ثالثة كبيرة'],[5,'رابعة'],[6,'تراي تون'],[7,'خامسة'],[8,'سادسة صغيرة'],[9,'سادسة كبيرة'],[10,'سابعة صغيرة'],[11,'سابعة كبيرة'],[12,'أوكتاف']];
+ const SONGS={3:'بداية Greensleeves',4:'بداية When the Saints',5:'بداية Here Comes the Bride',7:'بداية Twinkle Twinkle',12:'بداية Somewhere Over the Rainbow',2:'بداية Happy Birthday'};
+ let set='a',dir='up',cur=null,R=0,T=0,done=true;const basic=[2,3,4,5,7,12];
+ const pool=()=>set==='a'?IV.filter(x=>basic.includes(x[0])):IV;
+ const draw=()=>{$('#ivBtns').innerHTML=pool().map(([k,l])=>`<button data-iv="${k}">${l}</button>`).join('')};draw();
+ const play=()=>{if(!cur)return;eng();if(cur.dir==='har'){tone(cur.a,0,1.4);tone(cur.b,0,1.4)}else{tone(cur.a,0,.8);tone(cur.b,.75,1.2)}};
+ $$('[data-ivset]').forEach(b=>b.onclick=()=>{set=b.dataset.ivset;$$('[data-ivset]').forEach(x=>x.classList.toggle('sel',x===b));draw();cur=null});
+ $$('[data-ivdir]').forEach(b=>b.onclick=()=>{dir=b.dataset.ivdir;$$('[data-ivdir]').forEach(x=>x.classList.toggle('sel',x===b))});
+ const fb=$('#ivFb');
+ $('#ivNew').onclick=()=>{const p=pool(),k=p[Math.floor(Math.random()*p.length)][0],a=53+Math.floor(Math.random()*14),d=dir==='mix'?(Math.random()<.5?'up':'down'):dir;cur={k,a,b:d==='down'?a-k:a+k,dir:d};done=false;fb.textContent='وش المسافة؟';fb.className='fb';play()};
+ $('#ivRep').onclick=()=>{if(!cur){fb.textContent='اضغط "شغّل مسافة جديدة" أول';fb.className='fb no';return}play()};
+ $('#ivBtns').onclick=e=>{const b=e.target.closest('[data-iv]');if(!b||!cur||done)return;done=true;T++;const nm=IV.find(x=>x[0]===cur.k)[1],hint=SONGS[cur.k]?` · تذكّرها: ${SONGS[cur.k]}`:'';
+   if(+b.dataset.iv===cur.k){R++;fb.textContent='صح! '+nm+hint;fb.className='fb ok'}else{fb.textContent=`لا، كانت ${nm}${hint}`;fb.className='fb no'}$('#ivScore').textContent=`النتيجة: ${R} من ${T}`}}
+
+/* ---------- echo: hear it, play it back ---------- */
+{const EC={mode:'w',len:3,seq:null,pos:0,best:store.get('echoBest',0),wait:false};const fb=$('#ecFb');const W=[60,62,64,65,67,69,71,72];
+ const best=()=>$('#ecBest').textContent=EC.best?`أطول جملة رجّعتها: ${EC.best} نوتات`:'';best();
+ $$('[data-echo]').forEach(b=>b.onclick=()=>{EC.mode=b.dataset.echo;$$('[data-echo]').forEach(x=>x.classList.toggle('sel',x===b))});
+ const gen=n=>{const a=[];let m=W[Math.floor(Math.random()*5)];for(let i=0;i<n;i++){if(i){const step=[-2,-1,1,2,3,-3][Math.floor(Math.random()*6)];if(EC.mode==='w'){let j=W.indexOf(m);j=Math.max(0,Math.min(W.length-1,j+step));m=W[j]}else m=Math.max(55,Math.min(79,m+step+(Math.random()<.3?Math.sign(step):0)))}a.push(m)}return a};
+ const play=()=>{if(!EC.seq)return;eng();EC.wait=false;EC.seq.forEach((m,i)=>tone(m,i*.5,.45));setTimeout(()=>{EC.wait=true;EC.pos=0;fb.textContent='دورك، اعزفها';fb.className='fb'},EC.seq.length*500+150)};
+ $('#ecGo').onclick=()=>{EC.len=3;EC.seq=gen(EC.len);play()};$('#ecRep').onclick=()=>{if(EC.seq)play()};
+ BUS.on((t,m,v,src)=>{if(t!=='on'||src==='play'||!EC.wait||!EC.seq||!document.getElementById('train').classList.contains('show'))return;
+   if(m===EC.seq[EC.pos]){EC.pos++;if(EC.pos===EC.seq.length){EC.wait=false;if(EC.len>EC.best){EC.best=EC.len;store.set('echoBest',EC.best);best()}fb.textContent=`ممتاز! ${EC.len} نوتات صح. الجاية أطول بنوتة`;fb.className='fb ok';EC.len++;EC.seq=gen(EC.len);setTimeout(play,1300)}}
+   else{EC.wait=false;fb.textContent=`النوتة رقم ${EC.pos+1} كانت ${nn(EC.seq[EC.pos])} وأنت عزفت ${nn(m)}. اسمعها مرة ثانية`;fb.className='fb no';setTimeout(play,1600)}})}
+
+/* ---------- rhythm steadiness ---------- */
+{const RY={on:false,taps:[],beats:[],bpm:90};const fb=$('#ryFb');
+ const draw=()=>{const cv=$('#ryCv'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const x=cv.getContext('2d'),W=cv.width,H=cv.height,mid=H/2;
+   const cs=getComputedStyle(document.documentElement);x.strokeStyle=cs.getPropertyValue('--line');x.lineWidth=d;x.beginPath();x.moveTo(0,mid);x.lineTo(W,mid);x.stroke();
+   const n=16,step=W/(n+1);x.fillStyle=cs.getPropertyValue('--mute');x.font=`${11*d}px "IBM Plex Sans Arabic"`;x.textAlign='center';x.fillText('مبكر',W-24*d,14*d);x.fillText('متأخر',W-24*d,H-6*d);
+   RY.dev&&RY.dev.forEach((ms,i)=>{const X=W-(i+1)*step,Y=mid+Math.max(-1,Math.min(1,ms/120))*(mid-10*d);x.fillStyle=Math.abs(ms)<25?cs.getPropertyValue('--maj'):Math.abs(ms)<60?cs.getPropertyValue('--gold'):cs.getPropertyValue('--bad');x.beginPath();x.arc(X,Y,5*d,0,6.283);x.fill()})};
+ const tap=()=>{if(!RY.on)return;RY.taps.push(AC.currentTime);if(RY.taps.length>=16)finish()};
+ const finish=()=>{RY.on=false;const sp=60/RY.bpm,t0=RY.start;RY.dev=RY.taps.map(t=>{const k=Math.round((t-t0)/sp);return ((t-t0)-k*sp)*1000});
+   const ab=RY.dev.map(Math.abs),mean=Math.round(ab.reduce((a,b)=>a+b,0)/ab.length),bias=Math.round(RY.dev.reduce((a,b)=>a+b,0)/RY.dev.length),half=RY.dev.slice(8).reduce((a,b)=>a+b,0)/8-RY.dev.slice(0,8).reduce((a,b)=>a+b,0)/8;
+   fb.className='fb '+(mean<30?'ok':mean<60?'':'no');fb.textContent=`متوسط البعد عن النبض ${mean}ms · ${Math.abs(bias)<12?'لا تستعجل ولا تتأخر':bias<0?`تستعجل بمتوسط ${-bias}ms`:`تتأخر بمتوسط ${bias}ms`}${Math.abs(half)>25?(half<0?' · وكل ما مشيت تسرّع':' · وكل ما مشيت تبطّئ'):''}. ${mean<25?'ثبات ممتاز!':mean<45?'زين، كرّره بدون مترونوم':'شغّل المترونوم وتمرّن على نبضة وحدة'}`;
+   const H=store.get('rhythmHist',[]);H.push({d:Date.now(),bpm:RY.bpm,mean,bias});store.set('rhythmHist',H.slice(-30));draw()};
+ $('#ryGo').onclick=()=>{const e=eng();RY.bpm=Math.max(40,Math.min(200,+$('#ryBpm').value||90));const sp=60/RY.bpm,t=AC.currentTime+.3;RY.start=t+4*sp;RY.taps=[];RY.dev=null;
+   const keep=$('#ryClick').checked;for(let i=0;i<(keep?20:4);i++)click(t+i*sp,i%4===0);fb.className='fb';fb.textContent='اسمع 4 نبضات، وبعدين اضرب مع النبض 16 مرة';setTimeout(()=>{RY.on=true},(4*sp-.25)*1000+300);draw()};
+ BUS.on((t,m,v,src)=>{if(t==='on'&&src!=='play'&&RY.on&&document.getElementById('train').classList.contains('show'))tap()});
+ addEventListener('keydown',e=>{if(e.code==='Space'&&RY.on&&!e.repeat&&document.getElementById('train').classList.contains('show')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();tap()}});
+ document.addEventListener('look',draw);requestAnimationFrame(draw)}

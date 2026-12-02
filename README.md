@@ -9,3 +9,5 @@
 التحديث التلقائي: كل Release برقم إصدار أعلى (مثل `v1.1.1`) وفيه الملفات `index.html` و`bp.js` و`piano.js` و`peer.js` ينزل للتطبيق لحاله.
 
 أصوات البيانو: Salamander Grand Piano (CC-BY 3.0, Alexander Holm).
+
+النوتات الكاملة (scores.js) محوّلة من مكتبة musetrainer/library (MusicXML بحقوق عامة) عبر tools/build_scores.py.

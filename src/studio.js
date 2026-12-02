@@ -76,7 +76,7 @@ function audioSync(){const a=SONG.audio;if(!a)return;const want=SONG.playing&&!S
   const at=SONG.time-SONG.aOff;if(at<0||at>a.duration){if(!a.paused)a.pause();return}a.playbackRate=SONG.rate;if('preservesPitch' in a)a.preservesPitch=true;if(Math.abs(a.currentTime-at)>.12)a.currentTime=at;if(a.paused)a.play().catch(()=>{})}
 function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;
   if(!SONG.waiting)SONG.time+=dt*SONG.rate;
-  if(SONG.loop&&SONG.A!=null&&SONG.B!=null&&SONG.time>=SONG.B){songReset(SONG.A)}
+  if(SONG.loop&&SONG.A!=null&&SONG.B!=null&&SONG.time>=SONG.B){loopPass();songReset(SONG.A)}
   /* releases */
   SONG.sounding.forEach((end,m)=>{if(SONG.time>=end){BUS.emit('off',m,0,'play');SONG.sounding.delete(m)}});
   while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t<=SONG.time+1e-4){const n=SONG.notes[SONG.idx];
@@ -85,7 +85,7 @@ function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;
     SONG.idx++;if(SONG.waiting){/* gather notes that start together */while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t-n.t<.06){const k=SONG.notes[SONG.idx];if(userHand(k.h))SONG.need.set(k.m,k);else{BUS.emit('on',k.m,k.v||.7,'play');SONG.sounding.set(k.m,k.t+k.d)}SONG.idx++}break}}
   /* misses (no-wait mode) */
   if(!SONG.wait)SONG.notes.forEach(n=>{if(!n.done&&userHand(n.h)&&n.t<SONG.time-.3){n.done=true;if(!n.hit){SONG.miss++;SONG.log.push({m:n.m,exp:n.t,h:n.h,f:n.f,miss:1})}}});
-  if(SONG.time>SONG.end+1.2){if(SONG.loop&&SONG.A!=null)songReset(SONG.A);else{SONG.playing=false;songAllOff();updSongUI();showScore(true)}}
+  if(SONG.time>SONG.end+1.2){if(SONG.loop&&SONG.A!=null){loopPass();songReset(SONG.A)}else{SONG.playing=false;songAllOff();updSongUI();showScore(true)}}
   $('#sgPos').value=Math.round(SONG.time/SONG.end*1000)}
 BUS.on((type,a,b,src)=>{if(type!=='on'||src==='play'||!SONG.notes.length)return;SONG.recent.set(a,T());
   if(SONG.waiting){if(SONG.need.has(a)){const n=SONG.need.get(a);n.hit=true;SONG.need.delete(a);SONG.hits++;SONG.log.push({m:a,exp:n.t,v:b,h:n.h,f:n.f,ok:1,wait:1});if(!SONG.need.size)SONG.waiting=false}else{SONG.wrong++;SONG.log.push({m:a,at:SONG.time,v:b,ok:0,want:[...SONG.need.keys()]})}showScore();return}
@@ -108,9 +108,15 @@ const DEMOS={
  bach:{name:'مقدمة باخ في C (أول 4 مازورات)',bpm:66,n:(()=>{const a=[];[[60,64,67,72,76],[60,62,69,74,77],[59,62,67,74,77],[60,64,67,72,76]].forEach((b,bi)=>{for(let h=0;h<2;h++){const o=bi*4+h*2,u=.25;a.push([b[0],o,2,'L'],[b[1],o+u,2-u,'L']);[2,3,4,2,3,4].forEach((k,i)=>a.push([b[k],o+(2+i)*u,u,'R']))}});return a})()},
  canon:{name:'كانون باخلبل (كوردات)',bpm:70,n:(()=>{const a=[],B=[50,45,47,42,43,38,43,45],C=[[62,66,69],[61,64,69],[62,66,71],[61,66,69],[62,67,71],[62,66,69],[62,67,71],[61,64,69]];
    for(let r=0;r<2;r++)B.forEach((m,i)=>{const t=r*16+i*2;a.push([m,t,2,'L']);C[i].forEach(x=>a.push([x,t,2,'R']))});return a})()}};
-function setSong(notes,name,audio){if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
-  $('#songBar').hidden=false;$('#stPlay').disabled=false;{const sel=$('#stSong');let o=$('option[value="custom"]',sel);if(!o){o=document.createElement('option');o.value='custom';sel.insertBefore(o,sel.children[1])}o.textContent='أغنيتك: '+name;sel.value='custom'}$('#sgAudio').hidden=!SONG.audio;updSongUI();showScore();msg(name+' جاهزة. اضغط تشغيل.')}
-function loadDemo(id){const d=DEMOS[id];if(!d)return;const sb=60/d.bpm;setSong(d.n.map(([m,t,dur,h,f])=>({m,t:t*sb+1,d:dur*sb*.95,h,f,v:.7})),d.name);const o=$('#stSong option[value="custom"]');if(o)o.remove();$('#stSong').value='demo:'+id}
+function setSong(notes,name,audio){SONG.meas=SONG._meas||[];SONG._meas=null;SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
+  $('#songBar').hidden=false;$('#stPlay').disabled=false;{const sel=$('#stSong');let o=$('option[value="custom"]',sel);if(!o){o=document.createElement('option');o.value='custom';sel.insertBefore(o,sel.children[1])}o.textContent='أغنيتك: '+name;sel.value='custom'}$('#sgAudio').hidden=!SONG.audio;try{updMeasUI()}catch(e){}updSongUI();showScore();msg(name+' جاهزة. اضغط تشغيل.')}
+Object.values(DEMOS).forEach(d=>{if(!d.meas){const L=Math.max(...d.n.map(n=>n[1]+n[2]));d.meas=[...Array(Math.ceil(L/4))].map((_,i)=>i*4)}});
+/* full two-hand scores from public-domain encodings (scores.js, loaded on demand) */
+const SCORE_META=[["minuet", "مينويت صول (بيتزولد)"], ["canon", "كانون باخلبل (مبسطة)"], ["elise", "من أجل إليزه"], ["bach", "مقدمة باخ في C، BWV 846"], ["gymno", "جيمنوبيدي رقم 1 (ساتي)"], ["moon1", "سوناتا ضوء القمر، الحركة الأولى"], ["chopin4", "مقدمة شوبان في E الصغير، Op. 28 No. 4"], ["waltzam", "فالس شوبان في A الصغير، B. 150"], ["k545", "سوناتا موتسارت K. 545، الحركة الأولى"], ["arab1", "أرابيسك رقم 1 (ديبوسي)"], ["clair", "ضوء القمر (ديبوسي)"], ["noct92", "نوكتورن شوبان Op. 9 No. 2"], ["turca", "روندو ألا توركا (موتسارت)"], ["moon3", "سوناتا ضوء القمر، الحركة الثالثة"], ["gnoss1", "نوسيين رقم 1 (ساتي)"], ["enter", "The Entertainer (جوبلن)"], ["maple", "Maple Leaf Rag (جوبلن)"], ["nocsharp", "نوكتورن شوبان في C# الصغير (بعد وفاته)"], ["pathe2", "الباثيتيك، الحركة الثانية (بيتهوفن)"], ["liebes", "حلم الحب رقم 3 (ليست)"], ["greens", "Greensleeves (مبسطة)"], ["bwv847", "مقدمة باخ في C الصغير، BWV 847"], ["airg", "آريا على وتر صول (باخ)"], ["ode", "نشيد الفرح (بيتهوفن)"]];
+let SCORES_P=null;function regScores(){Object.entries(window.SCORES).forEach(([k,v])=>{if(!(DEMOS[k]&&DEMOS[k].full))DEMOS[k]={...v,full:1}})}
+function ensureScores(){if(window.SCORES){regScores();return Promise.resolve()}return SCORES_P||(SCORES_P=loadScript('scores.js').then(regScores))}
+async function loadDemo(id){if(SCORE_META.some(x=>x[0]===id)&&!(DEMOS[id]&&DEMOS[id].full)){msg('أجهّز النوتات…');try{await ensureScores()}catch(e){msg('ما قدرت أحمّل النوتات');return}}
+  const d=DEMOS[id];if(!d)return;const sb=60/d.bpm;SONG._meas=(d.meas||[]).map(b=>b*sb+1);SONG.beat=sb;setSong(d.n.map(([m,t,dur,h,f])=>({m,t:t*sb+1,d:dur*sb*.95,h,f,v:.7})),d.name);const o=$('#stSong option[value="custom"]');if(o)o.remove();$('#stSong').value='demo:'+id}
 window.loadDemo=loadDemo;
 function updSongUI(){$('#sgCoach').innerHTML=SONG.log.length>=6?'<a href="#coach" data-coach="song" style="color:#9fe1cb">خلّ المدرب يحلل عزفك</a>':'';$('#sgAudio').classList.toggle('sel',SONG.audioOn);$('#stPlay').textContent=SONG.playing?'⏸ إيقاف مؤقت':'▶ تشغيل';$('#sgWait').classList.toggle('sel',SONG.wait);$$('[data-hand]').forEach(b=>b.classList.toggle('sel',b.dataset.hand===SONG.hand));
   $('#sgLoop').classList.toggle('sel',SONG.loop);$('#sgA').textContent=SONG.A!=null?'A '+SONG.A.toFixed(1):'A';$('#sgB').textContent=SONG.B!=null?'B '+SONG.B.toFixed(1):'B'}
@@ -290,7 +296,7 @@ $('#stBgClr').onclick=()=>{S.bgImg=false;saveS();bgImg=null;if(bgVid){bgVid.paus
 rng('#stDim','dim',v=>v+'%',()=>bgCache=null);rng('#stBlur','blur',v=>v+'px',()=>bgCache=null);
 if(S.bgImg)IDB.get('bg').then(f=>{if(f)useBgBlob(f);else{S.bgImg=false;saveS()}});
 /* sound */
-$('#stInst').innerHTML=[['grand','بيانو حقيقي'],['piano','بيانو مركّب'],['epiano','بيانو كهربائي'],['organ','أورغ'],['pad','باد']].map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');
+$('#stInst').innerHTML=[['grand','بيانو كونسرت'],['felt','بيانو فِلت (هادي)'],['piano','بيانو مركّب'],['epiano','بيانو كهربائي'],['celesta','سيليستا'],['strings','وتريات'],['organ','أورغ'],['pad','باد']].map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');
 const updInst=()=>$$('#stInst button').forEach(b=>b.classList.toggle('sel',b.dataset.v===settingsSound.inst));updInst();
 $('#stInst').onclick=e=>{const b=e.target.closest('button');if(!b)return;settingsSound.inst=b.dataset.v;if(ENG)ENG.inst=settingsSound.inst;store.set('sound',settingsSound);updInst()};
 $('#stVol').value=Math.round(settingsSound.vol*100);$('#stVolV').textContent=$('#stVol').value+'%';$('#stVol').oninput=e=>{settingsSound.vol=e.target.value/100;$('#stVolV').textContent=e.target.value+'%';if(ENG)ENG.out.gain.value=settingsSound.vol;store.set('sound',settingsSound)};
@@ -319,7 +325,7 @@ const updHandsBtn=()=>{$('#stHands').classList.toggle('sel',!!S.hands);const ck=
 $('#stStaff').onclick=e=>{$('#staffBox').classList.toggle('show');e.target.classList.toggle('sel');staffDirty=true};
 $('#stPanic').onclick=()=>{[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'silent'));live.clear();if(ENG)ENG.allOff();MIDI.panic();SONG.playing=false;songAllOff();playTim.forEach(clearTimeout);updSongUI()};
 /* song selector */
-$('#stSong').innerHTML='<option value="">النوتات الطالعة (عزف حر)</option><optgroup label="تعلّم أغنية">'+Object.entries(DEMOS).map(([k,d])=>`<option value="demo:${k}">${d.name}</option>`).join('')+'</optgroup><option value="file">افتح ملف MIDI…</option>';
+$('#stSong').innerHTML='<option value="">النوتات الطالعة (عزف حر)</option><optgroup label="تعلّم أغنية">'+[['ode',DEMOS.ode.name],['twinkle',DEMOS.twinkle.name],...SCORE_META].map(([k,n])=>`<option value="demo:${k}">${n}</option>`).join('')+'</optgroup><option value="file">افتح ملف MIDI أو MusicXML…</option>';
 $('#stSong').onchange=e=>{const v=e.target.value;if(v==='custom')return;if(v.startsWith('demo:'))loadDemo(v.slice(5));else if(v==='file'){$('#stMidFile').click();e.target.value=''}else{SONG.notes=[];if(SONG.audio)SONG.audio.pause();SONG.audio=null;SONG.playing=false;songAllOff();$('#songBar').hidden=true;$('#stPlay').disabled=true}};
 $('#stImport').onclick=()=>$('#stMidFile').click();
 $('#stMidFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(/\.json$/i.test(f.name)){try{const d=JSON.parse(await f.text());if(d.type!=='piano-recording')throw 0;if(!RECS.some(x=>x.id===d.rec.id)){d.rec.hasVid=false;d.rec.hasWav=false;RECS.unshift(d.rec);saveRecs();renderRecs()}toast('انضاف التسجيل ✓')}catch(err){toast('الملف مو نسخة تسجيل')}e.target.value='';return}try{const notes=parseMidi(await f.arrayBuffer());if(!notes.length)throw new Error('ما فيه نوتات');setSong(notes,f.name.replace(/\.midi?$/i,''));location.hash='#studio'}catch(err){msg('ما قدرنا نقرا الملف: '+err.message,5000)}e.target.value=''};
@@ -503,3 +509,50 @@ $('#hudStop').onclick=async()=>{await stopRec();hudSync()};
 setInterval(()=>{if(REC.on)$('#hudT').textContent=$('#stRecT').textContent},250);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('recmode'))recModeOff()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&stage.classList.contains('recmode')&&!REC.on){}});
+
+/* practice by bars, and speed that climbs when a loop goes clean */
+function measAt(t){const M=SONG.meas||[];let i=0;while(i+1<M.length&&M[i+1]<=t+1e-4)i++;return i}
+function updMeasUI(){const has=(SONG.meas||[]).length>1;$('#sgMeas').hidden=!has;if(has){$('#sgM1').max=$('#sgM2').max=SONG.meas.length;if(+$('#sgM2').value>SONG.meas.length)$('#sgM2').value=Math.min(4,SONG.meas.length)}}
+function setMeasLoop(){const M=SONG.meas||[];if(M.length<2)return;let a=Math.max(1,Math.min(M.length,+$('#sgM1').value||1)),b=Math.max(a,Math.min(M.length,+$('#sgM2').value||a));$('#sgM1').value=a;$('#sgM2').value=b;
+  SONG.A=Math.max(0,M[a-1]-.6);SONG.B=b<M.length?M[b]:SONG.end+.1;SONG.loop=true;SONG.lp=null;songReset(SONG.A);SONG.playing=true;updSongUI();msg(`تكرار المازورات ${a} إلى ${b}`+(SONG.climb?` · السرعة تزيد لما تخلّصها نظيفة`:''))}
+function loopPass(){const c={h:SONG.hits,m:SONG.miss,w:SONG.wrong},p=SONG.lp||{h:0,m:0,w:0};SONG.lp=c;const h=c.h-p.h,bad=(c.m-p.m)+(c.w-p.w),tot=h+bad;if(!tot)return;const acc=h/tot;
+  SONG.passes=(SONG.passes||0)+1;
+  if(SONG.climb&&acc>=.9&&SONG.rate<1){SONG.rate=Math.min(1,Math.round((SONG.rate+.05)*100)/100);$('#sgSpeed').value=Math.round(SONG.rate*100);$('#sgSpeedV').textContent=Math.round(SONG.rate*100)+'%';msg(`نظيفة ${Math.round(acc*100)}% · رفعت السرعة إلى ${Math.round(SONG.rate*100)}%`)}
+  else if(SONG.climb&&acc<.7&&SONG.rate>.4){SONG.rate=Math.max(.4,Math.round((SONG.rate-.05)*100)/100);$('#sgSpeed').value=Math.round(SONG.rate*100);$('#sgSpeedV').textContent=Math.round(SONG.rate*100)+'%';msg(`الدقة ${Math.round(acc*100)}% · نزّلت السرعة شوي`)}
+  else msg(`الدقة في هالمرة ${Math.round(acc*100)}%`)}
+$('#sgMGo').onclick=setMeasLoop;
+$('#sgClimb').onclick=()=>{SONG.climb=!SONG.climb;$('#sgClimb').classList.toggle('sel',SONG.climb);if(SONG.climb&&SONG.rate>.7){SONG.rate=.6;$('#sgSpeed').value=60;$('#sgSpeedV').textContent='60%'}msg(SONG.climb?'السرعة تبدأ 60% وتزيد 5% كل ما تخلّص التكرار بدقة 90% أو أكثر':'السرعة ثابتة')};
+
+/* MusicXML (.musicxml / .xml / .mxl) import: practise any score you own with the same tools */
+async function unzipFirstScore(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<=0)throw new Error('ملف mxl تالف');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files=[];
+  for(let i=0;i<n;i++){const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));files.push({name,meth,csz,off});p+=46+nl+xl+cl}
+  const read=async f=>{const lnl=dv.getUint16(f.off+26,true),lxl=dv.getUint16(f.off+28,true),st=f.off+30+lnl+lxl,data=u.subarray(st,st+f.csz);if(f.meth===0)return new TextDecoder().decode(data);
+    const ds=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(ds).text()};
+  let target=null;const cont=files.find(f=>f.name==='META-INF/container.xml');if(cont){const m=(await read(cont)).match(/full-path="([^"]+)"/);if(m)target=files.find(f=>f.name===m[1])}
+  target=target||files.find(f=>/\.(musicxml|xml)$/i.test(f.name)&&!f.name.startsWith('META-INF'));if(!target)throw new Error('ما لقيت نوتة داخل الملف');return read(target)}
+function parseMusicXML(txt){const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.querySelector('parsererror'))throw new Error('الملف مو MusicXML صحيح');
+  const parts=[...doc.querySelectorAll('part')];if(!parts.length)throw new Error('ما فيه أجزاء');const STEP={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  let tempo=+(doc.querySelector('sound[tempo]')?.getAttribute('tempo')||0)||100;const notes=[],measQ=[];let twoStaff=false;
+  parts.slice(0,2).forEach((part,pi)=>{let div=1,mStart=0;const ties=new Map();
+    [...part.querySelectorAll(':scope>measure')].forEach((meas,mi)=>{let cur=0,maxc=0,lastStart=0;if(pi===0)measQ.push(mStart);
+      for(const el of meas.children){const tg=el.tagName;
+        if(tg==='attributes'){const d=el.querySelector('divisions');if(d)div=+d.textContent||div;const sv=el.querySelector('staves');if(sv&&+sv.textContent>1)twoStaff=true}
+        else if(tg==='backup'){cur-=+el.querySelector('duration').textContent}
+        else if(tg==='forward'){cur+=+el.querySelector('duration').textContent;maxc=Math.max(maxc,cur)}
+        else if(tg==='note'){if(el.querySelector('grace'))continue;const dur=+(el.querySelector(':scope>duration')?.textContent||0),isCh=!!el.querySelector(':scope>chord');const st=isCh?lastStart:cur;if(!isCh){lastStart=cur;cur+=dur;maxc=Math.max(maxc,cur)}
+          const pt=el.querySelector(':scope>pitch');if(!pt)continue;const m=12*(+pt.querySelector('octave').textContent+1)+STEP[pt.querySelector('step').textContent.trim()]+(+(pt.querySelector('alter')?.textContent||0));
+          const staff=+(el.querySelector(':scope>staff')?.textContent||1),h=parts.length>1&&!twoStaff?(pi?'L':'R'):(staff>=2?'L':'R');
+          const tq=(mStart+st/div),dq=dur/div,tieT=[...el.querySelectorAll(':scope>tie')].map(t=>t.getAttribute('type')),fg=+(el.querySelector('fingering')?.textContent||0)||undefined;
+          const k=m+h;if(tieT.includes('stop')&&ties.has(k)){const prev=ties.get(k);prev.dq+=dq;if(!tieT.includes('start'))ties.delete(k);continue}
+          const n={m,tq,dq,h,f:fg&&fg<=5?fg:undefined};notes.push(n);if(tieT.includes('start'))ties.set(k,n)}
+        else if(tg==='direction'){const s=el.querySelector('sound[tempo]');if(s&&mi===0&&pi===0)tempo=+s.getAttribute('tempo')||tempo}}
+      mStart+=Math.max(maxc,0)/div})});
+  if(!notes.length)throw new Error('ما لقيت نوتات');
+  if(!notes.some(n=>n.h==='L')){notes.forEach(n=>n.h=n.m<60?'L':'R')}
+  const sb=60/tempo;const name=(doc.querySelector('work-title')||doc.querySelector('movement-title'))?.textContent?.trim();
+  return {notes:notes.map(n=>({m:n.m,t:n.tq*sb+1,d:Math.max(.05,n.dq*sb*.95),h:n.h,f:n.f,v:.7})),meas:measQ.map(q=>q*sb+1),name,tempo}}
+{const inp=$('#stMidFile');inp.accept='.mid,.midi,audio/midi,.json,.mxl,.musicxml,.xml';const prev=inp.onchange;
+ inp.onchange=async e=>{const f=e.target.files[0];if(!f||!/\.(mxl|musicxml|xml)$/i.test(f.name))return prev.call(inp,e);
+   try{const txt=/\.mxl$/i.test(f.name)?await unzipFirstScore(await f.arrayBuffer()):await f.text();const r=parseMusicXML(txt);SONG._meas=r.meas;setSong(r.notes,r.name||f.name.replace(/\.(mxl|musicxml|xml)$/i,''));location.hash='#studio';msg(`انفتحت النوتة · ${r.notes.length} نوتة · ${r.meas.length} مازورة`,4000)}catch(err){msg('ما قدرت أقرا النوتة: '+err.message,5000)}e.target.value=''}}
