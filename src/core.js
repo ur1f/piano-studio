@@ -30,10 +30,10 @@ class Engine{
   constructor(ctx,opt={}){this.ctx=ctx;this.inst=opt.inst||'piano';this.voices=new Map();this.sus=false;this.pend=new Set();
     this.out=ctx.createGain();this.out.gain.value=opt.vol??.8;
     const dry=ctx.createGain(),wet=ctx.createGain(),conv=ctx.createConvolver();conv.buffer=impulse(ctx);this.wet=wet;wet.gain.value=opt.rev??.22;
-    this.comp=ctx.createDynamicsCompressor();this.comp.threshold.value=-14;this.comp.ratio.value=3;this.comp.attack.value=.004;this.comp.release.value=.2;
+    this.comp=ctx.createDynamicsCompressor();this.comp.threshold.value=-4;this.comp.knee.value=4;this.comp.ratio.value=16;this.comp.attack.value=.002;this.comp.release.value=.15;
     this.bus=ctx.createGain();this.bus.gain.value=.55;
     this.pre=ctx.createGain();this.bus.connect(this.pre);this.pre.connect(dry);this.pre.connect(conv);conv.connect(wet);this.rack=null;this.tone=opt.tone||{bright:1,rel:1,hard:1};const sym=ctx.createConvolver();sym.buffer=resonanceIR(ctx);this.symG=ctx.createGain();this.symG.gain.value=0;const symHp=ctx.createBiquadFilter();symHp.type='highpass';symHp.frequency.value=180;this.pre.connect(symHp);symHp.connect(sym);sym.connect(this.symG);this.symG.connect(this.comp);
-    const body=ctx.createBiquadFilter();body.type='lowshelf';body.frequency.value=140;body.gain.value=2.2;const air=ctx.createBiquadFilter();air.type='highshelf';air.frequency.value=7500;air.gain.value=1.5;const mud=ctx.createBiquadFilter();mud.type='peaking';mud.frequency.value=420;mud.Q.value=.9;mud.gain.value=-1.8;
+    const body=ctx.createBiquadFilter();body.type='lowshelf';body.frequency.value=140;body.gain.value=.8;const air=ctx.createBiquadFilter();air.type='highshelf';air.frequency.value=7500;air.gain.value=.6;const mud=ctx.createBiquadFilter();mud.type='peaking';mud.frequency.value=420;mud.Q.value=.9;mud.gain.value=-.8;
     dry.connect(body);body.connect(mud);mud.connect(air);air.connect(this.comp);wet.connect(this.comp);this.comp.connect(this.out);this.out.connect(ctx.destination);
     if(ctx.createMediaStreamDestination){try{this.stream=ctx.createMediaStreamDestination();this.out.connect(this.stream)}catch(e){}}
   }
@@ -47,16 +47,16 @@ class Engine{
         const end=t+sm.b.duration/rate,relT=(K.rel||.3)*TN.rel;src.start(t);src.stop(end);
         return {m,t,end,release:(tt)=>{tt=Math.max(tt,t+.01);if(tt>=end)return;rel.gain.setValueAtTime(1,tt);rel.gain.setTargetAtTime(0,tt,relT/3);try{src.stop(tt+relT*3)}catch(e){}}}}
       inst={upright:'piano',rhodes:'epiano',harpsi:'piano',porgan:'organ',harp:'piano',vibes:'celesta'}[inst]||'piano'}
-    const sgs=(inst==='grand'||inst==='felt')?SG.get(m,inst==='felt'?Math.min(.34,v*.45):v):null;
+    const sgs=(inst==='grand'||inst==='felt')?SG.get(m,inst==='felt'?Math.min(.34,v*.45):Math.pow(v,(this.tone&&this.tone.hard)||1)):null;
     if((inst==='grand'||inst==='felt')&&(sgs||GRAND.ready)){let best;if(sgs)best=sgs;else{best=GRAND.list[0];for(const s of GRAND.list)if(Math.abs(s.m-m)<Math.abs(best.m-m))best=s}const rate=2**((m-best.m)/12),felt=inst==='felt',real=!!sgs;
       const src=c.createBufferSource();src.buffer=best.b;src.playbackRate.value=rate;const TN=this.tone;
       const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=felt?.5:.25;
       const open=felt?Math.min(5200,(700+Math.pow(v,1.2)*2600)*TN.bright):real?Math.min(20000,15000*TN.bright):Math.min(19000,(900+Math.pow(v,1.5)*16000)*TN.bright),settle=felt?Math.max(420,open*.5):real?open*.8:Math.max(1400,open*.42);
       lp.frequency.setValueAtTime(open,t);lp.frequency.setTargetAtTime(settle,t+.05,felt?.5:1.1);
       const pan=c.createStereoPanner?c.createStereoPanner():null;
-      const env=c.createGain(),rel=c.createGain();const g0=real?(felt?(.5+1.6*Math.pow(v,1.3*TN.hard))*2.4:(.42+1.05*Math.pow(v,1.15*TN.hard))*1.55):felt?.06+.8*Math.pow(v,1.9*TN.hard):.08+1.05*Math.pow(v,1.7*TN.hard);
+      const env=c.createGain(),rel=c.createGain();const g0=real?(felt?(.5+1.6*Math.pow(v,1.3*TN.hard))*2.4:Math.min(2.2,(best.g||1))*2.6):felt?.06+.8*Math.pow(v,1.9*TN.hard):.08+1.05*Math.pow(v,1.7*TN.hard);
       env.gain.setValueAtTime(felt?0:g0,t);if(felt)env.gain.linearRampToValueAtTime(g0,t+.012);
-      src.connect(lp);lp.connect(env);env.connect(rel);if(pan){pan.pan.value=Math.max(-.55,Math.min(.55,(m-64)/58*.55));rel.connect(pan);pan.connect(this.bus)}else rel.connect(this.bus);
+      src.connect(lp);lp.connect(env);env.connect(rel);if(pan){const pa=real?.2:.55;pan.pan.value=Math.max(-pa,Math.min(pa,(m-64)/58*pa));rel.connect(pan);pan.connect(this.bus)}else rel.connect(this.bus);
       if(felt&&v>.15){const nb=GRAND.noise||(GRAND.noise=(()=>{const L=Math.floor(c.sampleRate*.06),b=c.createBuffer(1,L,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,4);return b})());
         const ns=c.createBufferSource();ns.buffer=nb;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=Math.min(4000,f*2.5);nf.Q.value=1.2;const ng=c.createGain();ng.gain.value=.05*v;ns.connect(nf);nf.connect(ng);ng.connect(this.bus);ns.start(t)}
       const end=t+best.b.duration/rate,relT=(m<48?.55:m<60?.38:m<84?.24:.12)*TN.rel*(felt?1.4:1);src.start(t);src.stop(end);
@@ -84,7 +84,7 @@ class Engine{
     let n=0;this.voices.forEach(a=>n+=a.length);if(n>72){const k=this.voices.keys().next().value;this.voices.get(k).forEach(v=>v.release(t));this.voices.delete(k)}
     this.voices.set(m,[this.voice(m,vel,t)]);this.pend.delete(m)}
   noteOff(m,t){t=t??this.now();if(this.sus){this.pend.add(m);return}const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}}
-  pedal(on,t){t=t??this.now();if(on!==this.sus&&(this.inst==='grand'||this.inst==='felt')){const pb=SG.pedalBuf(on);if(pb){try{const ps=this.ctx.createBufferSource();ps.buffer=pb;const pg=this.ctx.createGain();pg.gain.value=.09;ps.connect(pg);pg.connect(this.bus);ps.start(t)}catch(e){}}}this.sus=on;try{this.symG.gain.setTargetAtTime(on&&(this.inst==='grand'||this.inst==='felt'||this.inst==='piano')?.16:0,t,on?.08:.25)}catch(e){}if(!on){this.pend.forEach(m=>{const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}});this.pend.clear()}}
+  pedal(on,t){t=t??this.now();if(on!==this.sus&&(this.inst==='grand'||this.inst==='felt')){const pb=SG.pedalBuf(on);if(pb){try{const ps=this.ctx.createBufferSource();ps.buffer=pb;const pg=this.ctx.createGain();pg.gain.value=.09;ps.connect(pg);pg.connect(this.bus);ps.start(t)}catch(e){}}}this.sus=on;try{this.symG.gain.setTargetAtTime(on&&(this.inst==='grand'||this.inst==='felt'||this.inst==='piano')?.07:0,t,on?.08:.25)}catch(e){}if(!on){this.pend.forEach(m=>{const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}});this.pend.clear()}}
   allOff(){const t=this.now();this.voices.forEach(a=>a.forEach(v=>v.release(t)));this.voices.clear();this.pend.clear();this.sus=false}
 }
 let AC=null,ENG=null;
@@ -98,22 +98,25 @@ const GRAND={ready:false,list:[],p:null,load(){if(this.p)return this.p;return th
 setTimeout(()=>GRAND.load(),1200);
 /* Salamander Grand, all 16 velocity layers (CC-BY 3.0, Alexander Holm), mono Opus, decoded on demand with a memory cap */
 const SG={REG:[['A0',21],['C1',24],['Ds1',27],['Fs1',30],['A1',33],['C2',36],['Ds2',39],['Fs2',42],['A2',45],['C3',48],['Ds3',51],['Fs3',54],['A3',57],['C4',60],['Ds4',63],['Fs4',66],['A4',69],['C5',72],['Ds5',75],['Fs5',78],['A5',81],['C6',84],['Ds6',87],['Fs6',90],['A6',93],['C7',96],['Ds7',99],['Fs7',102],['A7',105],['C8',108]],
-  HV:[26,34,36,43,46,50,56,64,72,80,88,96,104,112,120,127],buf:new Map(),xbuf:new Map(),pend:new Set(),lay:{},ORDER:[8,11,5,13,7,10,3,15,6,9,12,4,14,2,16,1],any:false,started:false,max:210,
-  dc:null,ctx(){return this.dc||(this.dc=new OfflineAudioContext(1,1,48000))},
+  HV:[26,34,36,43,46,50,56,64,72,80,88,96,104,112,120,127],buf:new Map(),xbuf:new Map(),pend:new Set(),lay:{},ORDER:[8,11,5,13,7,10,3,15,9,6,12,4,14,2,16,1],any:false,started:false,max:260,
+  dc:null,ctx(){return this.dc||(this.dc=new OfflineAudioContext(2,1,44100))},
   b2a(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer},
   async layer(v){if(this.lay[v])return this.lay[v];return this.lay[v]=loadScript('sgv'+String(v).padStart(2,'0')+'.js').then(()=>window.SGP['v'+v]).catch(e=>{this.lay[v]=null;throw e})},
   async dec(r,v){const k=r+'v'+v;if(this.buf.has(k)||this.pend.has(k))return;const L=window.SGP&&window.SGP['v'+v];if(!L||!L[r])return;this.pend.add(k);
     try{const b=await this.ctx().decodeAudioData(this.b2a(L[r]));this.buf.set(k,b);this.any=true;if(this.buf.size>this.max){const first=this.buf.keys().next().value;this.buf.delete(first)}}catch(e){}finally{this.pend.delete(k)}},
   reg(m){let i=0,best=0;for(;i<this.REG.length;i++)if(Math.abs(this.REG[i][1]-m)<Math.abs(this.REG[best][1]-m))best=i;return this.REG[best]},
-  get(m,v){if(!this.started)this.start();const [r,kc]=this.reg(m),vel=Math.max(1,Math.min(127,Math.round(v*127)));let L=this.HV.findIndex(h=>vel<=h)+1;
-    const hit=this.buf.get(r+'v'+L);if(hit){this.buf.delete(r+'v'+L);this.buf.set(r+'v'+L,hit);return {m:kc,b:hit}}
+  lv(r,L){const R=window.SGP&&SGP.x&&SGP.x._rms;return R?R[r+'v'+L]||.1:[.033,.053,.067,.082,.096,.103,.116,.124,.133,.162,.189,.206,.218,.26,.26,.26][L-1]},
+  target(r,vel){/* loudness the player asked for: interpolate between the centres of neighbouring layers */const lo=[1,27,35,37,44,47,51,57,65,73,81,89,97,105,113,121];let i=this.HV.findIndex(h=>vel<=h);const c=k=>(lo[k]+this.HV[k])/2;
+    if(vel<=c(i)&&i>0){const t=(vel-c(i-1))/(c(i)-c(i-1));return this.lv(r,i)*(1-t)+this.lv(r,i+1)*t}if(i<15){const t=(vel-c(i))/(c(i+1)-c(i));return this.lv(r,i+1)*(1-t)+this.lv(r,i+2)*t}return this.lv(r,16)*(.9+.1*(vel-c(15))/6)},
+  get(m,v){if(!this.started)this.start();const [r,kc]=this.reg(m),vel=Math.max(1,Math.min(127,Math.round(v*127)));let L=this.HV.findIndex(h=>vel<=h)+1;const want=this.target(r,vel);
+    const hit=this.buf.get(r+'v'+L);if(hit){this.buf.delete(r+'v'+L);this.buf.set(r+'v'+L,hit);return {m:kc,b:hit,g:want/this.lv(r,L)}}
     if(this.lay[L]&&window.SGP&&window.SGP['v'+L])this.dec(r,L);else this.layer(L).then(()=>this.dec(r,L)).catch(()=>{});
-    for(let d=1;d<16;d++)for(const x of [L-d,L+d]){if(x<1||x>16)continue;const b=this.buf.get(r+'v'+x);if(b)return {m:kc,b}}return null},
+    for(let d=1;d<16;d++)for(const x of [L-d,L+d]){if(x<1||x>16)continue;const b=this.buf.get(r+'v'+x);if(b)return {m:kc,b,g:want/this.lv(r,x)}}return null},
   rel(m){const k='rel'+(m-20);if(this.xbuf.has(k))return this.xbuf.get(k);this.decX(k);return null},
   pedalBuf(on){const k=on?'pedalD1':'pedalU1';if(this.xbuf.has(k))return this.xbuf.get(k);this.decX(k);return null},
   async decX(k){if(this.pend.has(k)||!window.SGP||!SGP.x||!SGP.x[k])return;this.pend.add(k);try{this.xbuf.set(k,await this.ctx().decodeAudioData(this.b2a(SGP.x[k])))}catch(e){}finally{this.pend.delete(k)}},
   async start(){if(this.started)return;this.started=true;try{loadScript('sgx.js').then(()=>{for(let i=1;i<=88;i+=1)this.decX('rel'+i);['pedalD1','pedalU1'].forEach(k=>this.decX(k))}).catch(()=>{});
-      for(const v of this.ORDER){await this.layer(v);if([8,11,5,13,3].includes(v)){for(const [r] of this.REG){await this.dec(r,v)}document.dispatchEvent(new Event('grand'))}await new Promise(r=>setTimeout(r,60))}}catch(e){console.warn('SG',e)}}};
+      for(const v of this.ORDER){await this.layer(v);if(this.buf.size<this.max-30){for(const [r] of this.REG){await this.dec(r,v)}document.dispatchEvent(new Event('grand'))}await new Promise(r=>setTimeout(r,60))}}catch(e){console.warn('SG',e)}}};
 setTimeout(()=>SG.start(),1500);
 /* more real instruments from free sample libraries (Rhodes: jlearman CC BY-NC, the rest VCSL CC0) */
 const SMP={KIND:{upright:{g:2.3,vt:.45,rel:.32,lp:16000},rhodes:{g:.55,vt:.7,rel:.35,lp:12000},harpsi:{g:5.5,vt:.15,rel:.22,lp:18000},porgan:{g:1.45,vt:.1,rel:.25,atk:.03,lp:12000},harp:{g:9,vt:.5,rel:1.6,lp:16000},vibes:{g:3.6,vt:.5,rel:1.4,lp:14000}},
