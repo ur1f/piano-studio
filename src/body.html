@@ -416,8 +416,17 @@
       <p class="note">مع الأغاني: اليد توريك وين تحط كل إصبع على النوتة الجاية، والأرقام تطلع على النوتات النازلة. بالعزف الحر: توريك أصابع الكورد اللي ضاغطه.</p>
       <div class="fld"><label for="stSplit">نقطة الفصل بين اليدين</label><output id="stSplitV" class="ltr"></output><input type="range" id="stSplit" min="36" max="84"></div>
     </div>
+    <div class="box tabp" data-p="look" hidden style="grid-column:1/-1">
+      <h3>نماذج جاهزة</h3>
+      <p class="note" style="margin:0 0 10px">كل نموذج يغيّر شكل النوتات وألوانها والخلفية وتأثير الضرب مع بعض. بعدين عدّل اللي تبيه تحت.</p>
+      <div class="kbstyles nstyles" id="stPresets"></div>
+    </div>
+    <div class="box tabp" data-p="look" hidden style="grid-column:1/-1">
+      <h3>شكل النوتة</h3>
+      <div class="kbstyles nstyles" id="stNStyles"></div>
+    </div>
     <div class="box tabp" data-p="look" hidden>
-      <h3>الثيم</h3>
+      <h3>الألوان</h3>
       <div class="sw" id="stThemes"></div>
       <div class="fld"><label>تلوين النوتات</label><div class="sw" id="stColorMode"></div></div>
       <div class="row" style="margin:6px 0"><label class="note">اليمين / الأساسي</label><input type="color" id="stC1"><label class="note">اليسار</label><input type="color" id="stC2"></div>
@@ -425,8 +434,14 @@
     <div class="box tabp" data-p="look" hidden>
       <h3>النوتات والتأثيرات</h3>
       <div class="fld"><label for="stSpeed">سرعة النوتات</label><output id="stSpeedV"></output><input type="range" id="stSpeed" min="40" max="400"></div>
+      <div class="sw" id="stSpeedP" style="margin:-4px 0 8px"><button data-sp="90">هادية</button><button data-sp="170">عادية</button><button data-sp="260">سريعة</button><button data-sp="380">سريعة جدًا</button></div>
+      <div class="fld"><label for="stNoteW">عرض النوتة</label><output id="stNoteWV"></output><input type="range" id="stNoteW" min="40" max="100"></div>
       <div class="fld"><label for="stRound">استدارة النوتات</label><output id="stRoundV"></output><input type="range" id="stRound" min="0" max="20"></div>
+      <div class="fld"><label for="stNoteA">الشفافية</label><output id="stNoteAV"></output><input type="range" id="stNoteA" min="30" max="100"></div>
       <div class="tog"><label for="stGlow">توهج</label><input type="checkbox" id="stGlow"></div>
+      <div class="fld"><label for="stGlowI">قوة التوهج</label><output id="stGlowIV"></output><input type="range" id="stGlowI" min="0" max="100"></div>
+      <div class="fld"><label>تأثير لما توصل النوتة للمفتاح</label><div class="sw" id="stHitFx"></div></div>
+      <div class="tog"><label for="stFadeTop">النوتات تبهت فوق وتوضح تحت</label><input type="checkbox" id="stFadeTop"></div>
       <div class="tog"><label for="stParts">شرار عند الضغط</label><input type="checkbox" id="stParts"></div>
       <div class="tog"><label for="stChord">اسم الكورد على الشاشة</label><input type="checkbox" id="stChord"></div>
       <div class="tog"><label for="stGrid">خطوط الأوكتاف</label><input type="checkbox" id="stGrid"></div>

@@ -400,6 +400,7 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
 
 .midiDot.hit i{background:var(--gold);box-shadow:0 0 0 4px var(--goldA)}
 .midiDot.busy{color:#ffb4a8;border-color:#7a2a22}.midiDot.busy i{background:var(--recr)}
+.nstyles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.nstyles button canvas{height:86px}
 
 </style>
 </head>
@@ -822,8 +823,17 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
       <p class="note">مع الأغاني: اليد توريك وين تحط كل إصبع على النوتة الجاية، والأرقام تطلع على النوتات النازلة. بالعزف الحر: توريك أصابع الكورد اللي ضاغطه.</p>
       <div class="fld"><label for="stSplit">نقطة الفصل بين اليدين</label><output id="stSplitV" class="ltr"></output><input type="range" id="stSplit" min="36" max="84"></div>
     </div>
+    <div class="box tabp" data-p="look" hidden style="grid-column:1/-1">
+      <h3>نماذج جاهزة</h3>
+      <p class="note" style="margin:0 0 10px">كل نموذج يغيّر شكل النوتات وألوانها والخلفية وتأثير الضرب مع بعض. بعدين عدّل اللي تبيه تحت.</p>
+      <div class="kbstyles nstyles" id="stPresets"></div>
+    </div>
+    <div class="box tabp" data-p="look" hidden style="grid-column:1/-1">
+      <h3>شكل النوتة</h3>
+      <div class="kbstyles nstyles" id="stNStyles"></div>
+    </div>
     <div class="box tabp" data-p="look" hidden>
-      <h3>الثيم</h3>
+      <h3>الألوان</h3>
       <div class="sw" id="stThemes"></div>
       <div class="fld"><label>تلوين النوتات</label><div class="sw" id="stColorMode"></div></div>
       <div class="row" style="margin:6px 0"><label class="note">اليمين / الأساسي</label><input type="color" id="stC1"><label class="note">اليسار</label><input type="color" id="stC2"></div>
@@ -831,8 +841,14 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
     <div class="box tabp" data-p="look" hidden>
       <h3>النوتات والتأثيرات</h3>
       <div class="fld"><label for="stSpeed">سرعة النوتات</label><output id="stSpeedV"></output><input type="range" id="stSpeed" min="40" max="400"></div>
+      <div class="sw" id="stSpeedP" style="margin:-4px 0 8px"><button data-sp="90">هادية</button><button data-sp="170">عادية</button><button data-sp="260">سريعة</button><button data-sp="380">سريعة جدًا</button></div>
+      <div class="fld"><label for="stNoteW">عرض النوتة</label><output id="stNoteWV"></output><input type="range" id="stNoteW" min="40" max="100"></div>
       <div class="fld"><label for="stRound">استدارة النوتات</label><output id="stRoundV"></output><input type="range" id="stRound" min="0" max="20"></div>
+      <div class="fld"><label for="stNoteA">الشفافية</label><output id="stNoteAV"></output><input type="range" id="stNoteA" min="30" max="100"></div>
       <div class="tog"><label for="stGlow">توهج</label><input type="checkbox" id="stGlow"></div>
+      <div class="fld"><label for="stGlowI">قوة التوهج</label><output id="stGlowIV"></output><input type="range" id="stGlowI" min="0" max="100"></div>
+      <div class="fld"><label>تأثير لما توصل النوتة للمفتاح</label><div class="sw" id="stHitFx"></div></div>
+      <div class="tog"><label for="stFadeTop">النوتات تبهت فوق وتوضح تحت</label><input type="checkbox" id="stFadeTop"></div>
       <div class="tog"><label for="stParts">شرار عند الضغط</label><input type="checkbox" id="stParts"></div>
       <div class="tog"><label for="stChord">اسم الكورد على الشاشة</label><input type="checkbox" id="stChord"></div>
       <div class="tog"><label for="stGrid">خطوط الأوكتاف</label><input type="checkbox" id="stGrid"></div>
@@ -1704,11 +1720,11 @@ const IDB={db:null,async open(){if(this.db)return this.db;return this.db=await n
   async get(k){try{const db=await this.open();return await new Promise((res)=>{const t=db.transaction('blobs').objectStore('blobs').get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>res(null)})}catch(e){return null}},
   async del(k){try{const db=await this.open();db.transaction('blobs','readwrite').objectStore('blobs').delete(k)}catch(e){}}};
 
-const DEF={theme:'night',colorMode:'hands',c1:'#3fcf9f',c2:'#8f7dff',split:60,speed:170,range:(innerWidth<700?49:88),names:'none',glow:true,parts:true,chord:true,grid:true,round:6,
+const DEF={theme:'lacquer',colorMode:'hands',c1:'#d4ad62',c2:'#efe3c8',split:60,speed:170,range:(innerWidth<700?49:88),names:'none',glow:true,parts:true,chord:true,grid:true,round:6,noteStyle:'crystal',noteW:84,noteA:100,glowI:55,hitFx:'beam',fadeTop:false,preset:'lacquer',
   bg:'lacquer',bgC:'#101018',bgC2:'#2a1f4a',bgImg:false,dim:35,blur:0,aSrc:'internal',dev:'',mon:false,lat:0,aspect:'auto',res:1080,fps:60,vid:true,hands:false,kbStyle:'grand',kbSize:100,q:'high',fpsShow:false,title:'',titleOn:false,mbps:0};
 const S=Object.assign({},DEF,store.get('studio',{}));const saveS=()=>store.set('studio',S);
-const THEMES={night:{c1:'#3fcf9f',c2:'#8f7dff',bg:'lacquer'},neon:{c1:'#00e5ff',c2:'#ff4fd8',bg:'black'},sunset:{c1:'#ffb347',c2:'#ff5f6d',bg:'sunset'},ocean:{c1:'#7ee8fa',c2:'#4a90e2',bg:'ocean'},gold:{c1:'#f5d76e',c2:'#e8a33d',bg:'black'},paper:{c1:'#1f6f5c',c2:'#5a4bd6',bg:'paper'},space:{c1:'#a0e9ff',c2:'#cdb4ff',bg:'space'},aurora:{c1:'#6dfdc1',c2:'#7aa2ff',bg:'aurora'}};
-const THN={night:'ليل',neon:'نيون',sunset:'غروب',ocean:'محيط',gold:'ذهبي',paper:'ورق',space:'فضاء',aurora:'شفق'};
+const THEMES={lacquer:{c1:'#d4ad62',c2:'#efe3c8',bg:'lacquer'},rose:{c1:'#ff8fab',c2:'#c77dff',bg:'night'},fire:{c1:'#ffb000',c2:'#ff4b3e',bg:'black'},ice:{c1:'#bde0fe',c2:'#6fa8ff',bg:'ocean'},mint:{c1:'#8ef6c5',c2:'#ffd166',bg:'black'},mono:{c1:'#f5f5f5',c2:'#9aa0a6',bg:'black'},night:{c1:'#3fcf9f',c2:'#8f7dff',bg:'lacquer'},neon:{c1:'#00e5ff',c2:'#ff4fd8',bg:'black'},sunset:{c1:'#ffb347',c2:'#ff5f6d',bg:'sunset'},ocean:{c1:'#7ee8fa',c2:'#4a90e2',bg:'ocean'},gold:{c1:'#f5d76e',c2:'#e8a33d',bg:'black'},paper:{c1:'#1f6f5c',c2:'#5a4bd6',bg:'paper'},space:{c1:'#a0e9ff',c2:'#cdb4ff',bg:'space'},aurora:{c1:'#6dfdc1',c2:'#7aa2ff',bg:'aurora'}};
+const THN={lacquer:'ورنيش',rose:'وردي',fire:'نار',ice:'ثلج',mint:'نعناع',mono:'أبيض وأسود',night:'ليل',neon:'نيون',sunset:'غروب',ocean:'محيط',gold:'ذهبي',paper:'ورق',space:'فضاء',aurora:'شفق'};
 const BGS={lacquer:['ورنيش','linear-gradient(#161412,#0d0c0b)'],night:['ليل','linear-gradient(#0b0b14,#1d1736)'],space:['فضاء ونجوم','radial-gradient(#1b1f3a,#05060d)'],aurora:['شفق','linear-gradient(135deg,#04121c,#0e3b3a,#1c1744)'],sunset:['غروب','linear-gradient(#1d1238,#a23b5b,#f3a35c)'],ocean:['محيط','linear-gradient(#021622,#0b4f6c)'],black:['أسود','#000'],paper:['ورق','#f4f1ea'],green:['كروما','#00ff00'],custom:['مخصص','linear-gradient(#333,#111)']};
 
 const cv=$('#cv'),stage=$('#stage'),ctx=cv.getContext('2d',{alpha:false,desynchronized:true});let CW=0,CH=0,DPR=1;
@@ -1734,8 +1750,11 @@ function geom(){const [lo,hi]=RANGES[S.range];let whites=[];for(let m=lo;m<=hi;m
 /* colours */
 const hexA=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`};
 const shade=(h,f)=>{const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=f<0?0:255,p=Math.abs(f);r=Math.round((t-r)*p+r);g=Math.round((t-g)*p+g);b=Math.round((t-b)*p+b);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)};
-function colOf(m,vel,hand){switch(S.colorMode){case 'one':return S.c1;case 'rainbow':return `hsl(${(m%12)*30},85%,62%)`;
-  case 'vel':return `hsl(${170-vel*170},85%,${45+vel*20}%)`;default:{const L=hand?hand==='L':m<S.split;return L?S.c2:S.c1}}}
+function hsl2hex(h,sa,l){sa/=100;l/=100;const k=n=>(n+h/30)%12,a=sa*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return '#'+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')}
+const mix=(a,b,t)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=s=>Math.round(((A>>s)&255)*(1-t)+((B>>s)&255)*t);return '#'+((1<<24)+(f(16)<<16)+(f(8)<<8)+f(0)).toString(16).slice(1)};
+function colOf(m,vel,hand){switch(S.colorMode){case 'one':return S.c1;case 'rainbow':return hsl2hex((m%12)*30,85,62);case 'pastel':return hsl2hex((m%12)*30,70,78);case 'octave':return hsl2hex(((Math.floor(m/12)-1)*47+200)%360,75,64);
+  case 'pitch':return mix(S.c2,S.c1,Math.max(0,Math.min(1,(m-28)/72)));case 'grad':return S.c1;
+  case 'vel':return hsl2hex(170-vel*170,85,45+vel*20);default:{const L=hand?hand==='L':m<S.split;return L?S.c2:S.c1}}}
 
 /* background */
 function drawBg(t){let c=ctx;const kind=S.bgImg&&(bgImg||bgVid)?'img':S.bg;
@@ -1847,10 +1866,10 @@ function frame(){requestAnimationFrame(frame);if(!$('#studio.show')&&!REC.on&&!E
   if(S.grid){c.strokeStyle=light?'rgba(0,0,0,.08)':'rgba(255,255,255,.07)';c.lineWidth=1;for(let m=G.lo;m<=G.hi;m++)if(m%12===0||m%12===5){c.beginPath();c.moveTo(x[m]+.5,0);c.lineTo(x[m]+.5,kbTop);c.stroke()}}
   c.save();c.beginPath();c.rect(0,0,CW,kbTop);c.clip();
   const songMode=SONG.notes.length>0;
-  const drawBar=(m,yTop,yBot,col,vel,f,lab)=>{if(m<G.lo||m>G.hi||yBot<0||yTop>kbTop)return;const bx=x[m]+(isBlack(m)?0:ww*.08),bw=isBlack(m)?w[m]:ww*.84,h=Math.max(4,yBot-yTop);
-    if(S.glow){c.globalAlpha=.22;c.fillStyle=col;rr(c,bx-3*sc*1.4,yTop-3*sc*1.4,bw+6*sc*1.4,h+6*sc*1.4,S.round*sc*1.5+4);c.fill();c.globalAlpha=.12;rr(c,bx-7*sc*1.4,yTop-7*sc*1.4,bw+14*sc*1.4,h+14*sc*1.4,S.round*sc*1.5+8);c.fill();c.globalAlpha=1}const g=c.createLinearGradient(0,yTop,0,yBot);g.addColorStop(0,typeof col==='string'&&col[0]==='#'?shade(col,.25):col);g.addColorStop(1,col);c.fillStyle=g;
-    rr(c,bx,yTop,bw,h,S.round*sc*1.5);c.fill();c.shadowBlur=0;
-    if(f||lab){const fs=Math.min(bw*.62,18*sc*1.6);if(h>fs*1.3){c.font=`700 ${fs}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(0,0,0,.55)';c.fillText(f||lab,bx+bw/2,yBot-fs*.75)}}};
+  const drawBar=(m,yTop,yBot,col,vel,f,lab)=>{if(m<G.lo||m>G.hi||yBot<0||yTop>kbTop)return;const blk=isBlack(m),kw=blk?w[m]:ww,cx=x[m]+kw/2,bw=blk?Math.min(ww*.95,w[m]*Math.max(.7,S.noteW/84)):ww*S.noteW/100,bx=cx-bw/2,h=Math.max(4,yBot-yTop);
+    let a=S.noteA/100;if(S.fadeTop)a*=Math.max(.08,Math.min(1,yBot/(kbTop*.45)));
+    noteShape(c,S.noteStyle,bx,yTop,bw,h,col,{r:S.round*sc*1.5,sc:sc*1.4,glow:S.glow?S.glowI/100:0,a,c2:S.colorMode==='grad'?S.c2:null,light});
+    if(f||lab){const fs=Math.min(bw*.62,18*sc*1.6);if(h>fs*1.3){c.font=`700 ${fs}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=(S.noteStyle==='neon'||S.noteStyle==='ribbon')?'rgba(255,255,255,.92)':'rgba(0,0,0,.55)';c.fillText(f||lab,cx,yBot-fs*.75)}}};
   const label=m=>S.names==='letters'?N[m%12]:S.names==='sol'?SOL[m%12]:'';
   if(songMode){const st=SONG.time;for(const n of SONG.notes){if(n.t-st>kbTop/spd)break;if(n.t+n.d<st-.05)continue;const yb=kbTop-(n.t-st)*spd,yt=yb-n.d*spd;
       const mine=userHand(n.h);let col=colOf(n.m,n.v||.7,n.h);if(n.hit)col=shade(col,.35);drawBar(n.m,yt,yb,col,n.v,n.f,label(n.m));
@@ -1859,6 +1878,12 @@ function frame(){requestAnimationFrame(frame);if(!$('#studio.show')&&!REC.on&&!E
     live.forEach(n=>drawBar(n.m,kbTop-(now-n.t0)*spd,kbTop,n.col,n.vel,0,label(n.m)))}
   if(S.parts){c.globalCompositeOperation=light?'source-over':'lighter';for(let i=parts.length-1;i>=0;i--){const p=parts[i];const k=dt*60;p.x+=p.vx*sc*1.6*k;p.y+=p.vy*sc*1.6*k;p.vy+=.02*k;p.l-=.018*k;if(p.l<=0){parts.splice(i,1);continue}c.globalAlpha=p.l;c.fillStyle=p.col;c.beginPath();c.arc(p.x,p.y,p.r*sc*1.6,0,6.283);c.fill()}c.globalAlpha=1;c.globalCompositeOperation='source-over';
     if((frameN+=dt*60)>=3){frameN=0;live.forEach(n=>{if(n.m>=G.lo&&n.m<=G.hi)burst(n.m,n.col,1)})}}
+  if(S.hitFx!=='none'){const cols=[];live.forEach(n=>{if(n.m>=G.lo&&n.m<=G.hi)cols.push(n)});if(songMode)SONG.sounding.forEach((e,m)=>{if(!live.has(m)&&m>=G.lo&&m<=G.hi)cols.push({m,col:colOf(m,.7),t0:now})});
+    c.globalCompositeOperation=light?'source-over':'lighter';cols.forEach(n=>{const cx=x[n.m]+(isBlack(n.m)?w[n.m]:ww)/2,age=Math.min(1,(now-(n.t0||now))/0.35),col=n.col&&n.col[0]==='#'?n.col:S.c1;
+      if(S.hitFx==='beam'){const H=kbTop*.55,g=c.createLinearGradient(0,kbTop,0,kbTop-H);g.addColorStop(0,hexA(col,.42));g.addColorStop(1,hexA(col,0));c.fillStyle=g;const bw=ww*1.1;c.fillRect(cx-bw/2,kbTop-H,bw,H)}
+      else if(S.hitFx==='flash'){const r=ww*2.2,g=c.createRadialGradient(cx,kbTop,0,cx,kbTop,r);g.addColorStop(0,hexA(col,.75));g.addColorStop(.35,hexA(col,.25));g.addColorStop(1,hexA(col,0));c.fillStyle=g;c.fillRect(cx-r,kbTop-r,r*2,r)}
+      else if(S.hitFx==='ring'){const r=ww*(.6+age*2.4);c.strokeStyle=hexA(col,.85*(1-age)+.1);c.lineWidth=2.5*sc*1.4;c.beginPath();c.ellipse(cx,kbTop,r,r*.38,0,Math.PI,2*Math.PI);c.stroke()}});
+    c.globalCompositeOperation='source-over'}
   /* glow line */
   const hl=c.createLinearGradient(0,kbTop-14*sc,0,kbTop);hl.addColorStop(0,'rgba(255,255,255,0)');hl.addColorStop(1,light?'rgba(0,0,0,.12)':'rgba(255,255,255,.18)');c.fillStyle=hl;c.fillRect(0,kbTop-14*sc,CW,14*sc);
   /* chord */
@@ -1979,7 +2004,7 @@ const rng=(id,key,fmt,cb)=>{const el=$(id),o=$(id+'V');el.value=S[key];const f=(
 const chk=(id,key,cb)=>{const el=$(id);el.checked=!!S[key];el.onchange=()=>{S[key]=el.checked;saveS();cb&&cb()}};
 let updTheme;
 updTheme=sw('#stThemes',Object.keys(THEMES).map(k=>[k,THN[k]]),'theme',()=>{const t=THEMES[S.theme];S.c1=t.c1;S.c2=t.c2;S.bg=t.bg;S.bgImg=false;saveS();$('#stC1').value=S.c1;$('#stC2').value=S.c2;drawBgBtns();bgCache=null});
-sw('#stColorMode',[['hands','حسب اليد'],['one','لون واحد'],['rainbow','قوس قزح'],['vel','حسب القوة']],'colorMode');
+const updCM=sw('#stColorMode',[['hands','حسب اليد'],['one','لون واحد'],['grad','تدرّج بين لونين'],['pitch','حسب علو النوتة'],['rainbow','قوس قزح'],['pastel','باستيل'],['octave','كل أوكتاف بلون'],['vel','حسب القوة']],'colorMode',()=>{S.preset='';drawNoteUI()});
 $('#stC1').value=S.c1;$('#stC2').value=S.c2;$('#stC1').oninput=e=>{S.c1=e.target.value;saveS()};$('#stC2').oninput=e=>{S.c2=e.target.value;saveS()};
 rng('#stSplit','split',v=>nn(v));rng('#stSpeed','speed',v=>Math.round(v/1.7)+'%');rng('#stRound','round',v=>v);
 sw('#stRange',[[88,'88'],[76,'76'],[61,'61'],[49,'49'],[37,'37']],'range',geom);
@@ -2256,6 +2281,67 @@ function parseMusicXML(txt){const doc=new DOMParser().parseFromString(txt,'appli
 {const inp=$('#stMidFile');inp.accept='.mid,.midi,audio/midi,.json,.mxl,.musicxml,.xml';const prev=inp.onchange;
  inp.onchange=async e=>{const f=e.target.files[0];if(!f||!/\.(mxl|musicxml|xml)$/i.test(f.name))return prev.call(inp,e);
    try{const txt=/\.mxl$/i.test(f.name)?await unzipFirstScore(await f.arrayBuffer()):await f.text();const r=parseMusicXML(txt);SONG._meas=r.meas;setSong(r.notes,r.name||f.name.replace(/\.(mxl|musicxml|xml)$/i,''));location.hash='#studio';msg(`انفتحت النوتة · ${r.notes.length} نوتة · ${r.meas.length} مازورة`,4000)}catch(err){msg('ما قدرت أقرا النوتة: '+err.message,5000)}e.target.value=''}}
+
+/* ---------- falling-note styles ---------- */
+function noteShape(c,st,bx,y,bw,h,col,o){if(!col||col[0]!=='#')col=S.c1;const r=Math.min(o.r,bw/2),k=o.sc,G0=o.glow,A=o.a??1,lt=o.light;
+  const glow=(blur,alpha,grow)=>{if(G0<=0)return;c.globalAlpha=alpha*G0*A;c.fillStyle=col;const g=grow*k;rr(c,bx-g,y-g,bw+2*g,h+2*g,r+g);c.fill();c.globalAlpha=1};
+  c.globalAlpha=A;
+  switch(st){
+  case 'glass':{glow(0,.35,4);glow(0,.18,9);const g=c.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,hexA(col,.55));g.addColorStop(.5,hexA(col,.22));g.addColorStop(1,hexA(col,.5));c.globalAlpha=A;c.fillStyle=g;rr(c,bx,y,bw,h,r);c.fill();
+    c.strokeStyle=hexA(shade(col,.45),.95);c.lineWidth=1.4*k;c.stroke();c.fillStyle='rgba(255,255,255,.38)';rr(c,bx+bw*.16,y+2*k,bw*.18,Math.max(0,h-4*k),bw*.09);c.fill();break}
+  case 'neon':{c.save();c.shadowColor=col;c.shadowBlur=(8+22*G0)*k;c.strokeStyle=col;c.lineWidth=2.4*k;rr(c,bx+1.2*k,y+1.2*k,bw-2.4*k,h-2.4*k,r);c.stroke();c.restore();
+    c.fillStyle=hexA(col,.13);c.fill();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=.9*k;rr(c,bx+1.2*k,y+1.2*k,bw-2.4*k,h-2.4*k,r);c.stroke();break}
+  case 'flat':{glow(0,.25,4);c.globalAlpha=A;c.fillStyle=col;rr(c,bx,y,bw,h,r);c.fill();c.fillStyle=hexA(shade(col,-.3),.9);c.fillRect(bx+r*.3,y+h-3*k,bw-r*.6,3*k);break}
+  case 'crystal':{glow(0,.28,4);glow(0,.12,10);const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,shade(col,.55));g.addColorStop(.25,shade(col,.12));g.addColorStop(1,shade(col,-.18));c.globalAlpha=A;c.fillStyle=g;rr(c,bx,y,bw,h,r);c.fill();
+    const s2=c.createLinearGradient(bx,0,bx+bw,0);s2.addColorStop(0,'rgba(255,255,255,0)');s2.addColorStop(.22,'rgba(255,255,255,.42)');s2.addColorStop(.38,'rgba(255,255,255,0)');c.fillStyle=s2;rr(c,bx,y,bw,h,r);c.fill();
+    c.strokeStyle=hexA(shade(col,.6),.7);c.lineWidth=1*k;c.stroke();break}
+  case 'capsule':{glow(0,.25,5);const R=bw/2,g=c.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,shade(col,-.3));g.addColorStop(.42,shade(col,.3));g.addColorStop(1,shade(col,-.35));c.globalAlpha=A;c.fillStyle=g;rr(c,bx,y,bw,Math.max(h,bw),R);c.fill();break}
+  case 'ribbon':{c.globalCompositeOperation=lt?'source-over':'lighter';const g=c.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,hexA(col,0));g.addColorStop(.5,hexA(col,.55+.35*G0));g.addColorStop(1,hexA(col,0));c.fillStyle=g;c.globalAlpha=A;c.fillRect(bx-bw*.4,y,bw*1.8,h);
+    c.fillStyle=lt?shade(col,-.2):shade(col,.75);rr(c,bx+bw*.38,y,bw*.24,h,bw*.12);c.fill();c.globalCompositeOperation='source-over';break}
+  case 'block':{const d=Math.min(6*k,bw*.22);c.fillStyle=shade(col,-.45);c.beginPath();c.moveTo(bx+bw,y);c.lineTo(bx+bw+d,y-d);c.lineTo(bx+bw+d,y+h-d);c.lineTo(bx+bw,y+h);c.closePath();c.fill();
+    c.fillStyle=shade(col,.4);c.beginPath();c.moveTo(bx,y);c.lineTo(bx+d,y-d);c.lineTo(bx+bw+d,y-d);c.lineTo(bx+bw,y);c.closePath();c.fill();c.fillStyle=col;c.fillRect(bx,y,bw,h);c.fillStyle='rgba(255,255,255,.12)';c.fillRect(bx,y,bw,Math.min(h,3*k));break}
+  case 'ink':{c.fillStyle=hexA(col,.92);rr(c,bx,y,bw,h,r);c.fill();c.strokeStyle=lt?'#141210':shade(col,-.55);c.lineWidth=1.6*k;c.stroke();break}
+  default:{glow(0,.22,4);glow(0,.12,9);c.globalAlpha=A;const g=c.createLinearGradient(0,y,0,y+h);if(o.c2){g.addColorStop(0,o.c2);g.addColorStop(1,col)}else{g.addColorStop(0,shade(col,.25));g.addColorStop(1,col)}c.fillStyle=g;rr(c,bx,y,bw,h,r);c.fill()}}
+  if(o.c2&&st!=='bar'){c.globalCompositeOperation='source-atop';const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,hexA(o.c2,.55));g.addColorStop(1,hexA(o.c2,0));c.fillStyle=g;c.fillRect(bx-2,y-2,bw+4,h+4);c.globalCompositeOperation='source-over'}
+  c.globalAlpha=1}
+const NSTYLES={crystal:'كريستال',bar:'كلاسيك',glass:'زجاج',neon:'نيون',ribbon:'شرائط ضوء',capsule:'كبسولة',block:'مكعبات',flat:'مسطّح',ink:'حبر'};
+const NPRESETS={
+ lacquer:{n:'ورنيش وذهب',noteStyle:'crystal',c1:'#d4ad62',c2:'#efe3c8',colorMode:'hands',bg:'lacquer',glow:true,glowI:45,hitFx:'beam',parts:false,round:5,noteW:80,fadeTop:false},
+ neon:{n:'نيون الليل',noteStyle:'neon',c1:'#00e5ff',c2:'#ff4fd8',colorMode:'hands',bg:'black',glow:true,glowI:90,hitFx:'ring',parts:true,round:7,noteW:78,fadeTop:false},
+ glass:{n:'زجاج الشفق',noteStyle:'glass',c1:'#9be7ff',c2:'#c3a6ff',colorMode:'hands',bg:'aurora',glow:true,glowI:55,hitFx:'flash',parts:false,round:9,noteW:84,fadeTop:true},
+ ribbon:{n:'شرائط ضوء',noteStyle:'ribbon',c1:'#a0e9ff',c2:'#cdb4ff',colorMode:'rainbow',bg:'space',glow:true,glowI:80,hitFx:'beam',parts:true,round:6,noteW:70,fadeTop:true},
+ candy:{n:'كبسولات باستيل',noteStyle:'capsule',c1:'#ffd6a5',c2:'#bdb2ff',colorMode:'pastel',bg:'night',glow:true,glowI:30,hitFx:'flash',parts:false,round:20,noteW:72,fadeTop:false},
+ blocks:{n:'مكعبات الغروب',noteStyle:'block',c1:'#ffb347',c2:'#ff5f6d',colorMode:'hands',bg:'sunset',glow:false,glowI:20,hitFx:'flash',parts:true,round:0,noteW:80,fadeTop:false},
+ fire:{n:'نار',noteStyle:'crystal',c1:'#ffb000',c2:'#ff4b3e',colorMode:'grad',bg:'black',glow:true,glowI:75,hitFx:'beam',parts:true,round:4,noteW:82,fadeTop:true},
+ ocean:{n:'عمق المحيط',noteStyle:'glass',c1:'#7ee8fa',c2:'#4a90e2',colorMode:'pitch',bg:'ocean',glow:true,glowI:50,hitFx:'ring',parts:false,round:12,noteW:80,fadeTop:true},
+ paper:{n:'ورق وحبر',noteStyle:'ink',c1:'#1f6f5c',c2:'#b3261e',colorMode:'hands',bg:'paper',glow:false,glowI:0,hitFx:'none',parts:false,round:3,noteW:80,fadeTop:false},
+ classic:{n:'كلاسيك أخضر وبنفسجي',noteStyle:'bar',c1:'#3fcf9f',c2:'#8f7dff',colorMode:'hands',bg:'night',glow:true,glowI:60,hitFx:'flash',parts:true,round:6,noteW:84,fadeTop:false},
+ mono:{n:'أبيض نقي',noteStyle:'flat',c1:'#f5f5f5',c2:'#8d939a',colorMode:'hands',bg:'black',glow:true,glowI:35,hitFx:'beam',parts:false,round:2,noteW:76,fadeTop:true},
+ octaves:{n:'ألوان الأوكتافات',noteStyle:'capsule',c1:'#ffffff',c2:'#ffffff',colorMode:'octave',bg:'lacquer',glow:true,glowI:40,hitFx:'ring',parts:false,round:20,noteW:70,fadeTop:false}};
+function previewNotes(cv,cfg){const d=devicePixelRatio||1,W=cv.clientWidth||150,H=cv.clientHeight||86;cv.width=W*d;cv.height=H*d;const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);
+  const bg=BGS[cfg.bg]?BGS[cfg.bg][1]:'#000';const lt=cfg.bg==='paper';
+  if(bg.startsWith('#')){c.fillStyle=bg}else{const cols=bg.match(/#[0-9a-f]{3,6}/gi)||['#111','#000'];const g=c.createLinearGradient(0,0,0,H);cols.forEach((x,i)=>g.addColorStop(i/(Math.max(1,cols.length-1)),x));c.fillStyle=g}c.fillRect(0,0,W,H);
+  const kbY=H-14;c.fillStyle='#f4f1e8';c.fillRect(0,kbY,W,14);for(let i=1;i<10;i++){c.fillStyle='#0003';c.fillRect(i*W/10,kbY,1,14)}
+  const keep={...S};Object.assign(S,cfg);const notes=[[0,.55,52,'L'],[1,.35,59,'L'],[3,.7,64,'R'],[4.5,.45,67,'R'],[6,.62,71,'R'],[7.6,.38,74,'R'],[2.2,.25,55,'L'],[8.6,.5,79,'R']];
+  const ww=W/10;notes.forEach(([i,hh,m,hd],k)=>{const yb=kbY-(k%3)*6,yt=yb-hh*(kbY-8),bw=ww*cfg.noteW/100,bx=i*ww+(ww-bw)/2;let col=colOf(m,.5+k*.06,hd);let a=1;if(cfg.fadeTop)a=1;
+    noteShape(c,cfg.noteStyle,bx,yt,bw,yb-yt,col,{r:cfg.round*.9,sc:.55,glow:cfg.glow?cfg.glowI/100:0,a,c2:cfg.colorMode==='grad'?cfg.c2:null,light:lt})});
+  if(cfg.hitFx==='beam'){c.globalCompositeOperation=lt?'source-over':'lighter';const g=c.createLinearGradient(0,kbY,0,kbY-40);g.addColorStop(0,hexA(cfg.c1,.45));g.addColorStop(1,hexA(cfg.c1,0));c.fillStyle=g;c.fillRect(3*ww-2,kbY-40,ww+4,40);c.globalCompositeOperation='source-over'}
+  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,keep)}
+function drawNoteUI(){const pr=$('#stPresets'),ns=$('#stNStyles');if(!pr||!ns)return;
+  pr.innerHTML=Object.entries(NPRESETS).map(([k,p])=>`<button data-np="${k}" class="${S.preset===k?'sel':''}"><canvas></canvas><span>${p.n}</span></button>`).join('');$$('#stPresets button').forEach(b=>previewNotes($('canvas',b),NPRESETS[b.dataset.np]));
+  ns.innerHTML=Object.entries(NSTYLES).map(([k,l])=>`<button data-ns="${k}" class="${S.noteStyle===k?'sel':''}"><canvas></canvas><span>${l}</span></button>`).join('');$$('#stNStyles button').forEach(b=>previewNotes($('canvas',b),{...S,noteStyle:b.dataset.ns}))}
+function applyPreset(k){const p=NPRESETS[k];if(!p)return;const {n,...cfg}=p;Object.assign(S,cfg,{preset:k,bgImg:false});saveS();bgCache=null;syncLookUI();drawNoteUI();msg('النموذج: '+n)}
+function syncLookUI(){$('#stC1').value=S.c1;$('#stC2').value=S.c2;['noteW','noteA','glowI','round','speed'].forEach(k=>{const el=$('#st'+k[0].toUpperCase()+k.slice(1));if(el){el.value=S[k];el.dispatchEvent(new Event('sync'))}});
+  $('#stGlow').checked=S.glow;$('#stParts').checked=S.parts;$('#stFadeTop').checked=S.fadeTop;try{updCM();updHit();updTheme();drawBgBtns()}catch(e){}}
+$('#stPresets').onclick=e=>{const b=e.target.closest('[data-np]');if(b)applyPreset(b.dataset.np)};
+$('#stNStyles').onclick=e=>{const b=e.target.closest('[data-ns]');if(!b)return;S.noteStyle=b.dataset.ns;S.preset='';saveS();$$('#stNStyles button').forEach(x=>x.classList.toggle('sel',x===b));$$('#stPresets button').forEach(x=>x.classList.remove('sel'))};
+const updHit=sw('#stHitFx',[['beam','عمود ضوء'],['flash','وميض'],['ring','حلقة'],['none','بدون']],'hitFx');
+rng('#stNoteW','noteW',v=>v+'%');rng('#stNoteA','noteA',v=>v+'%');rng('#stGlowI','glowI',v=>v+'%');chk('#stFadeTop','fadeTop');
+$$('#stSpeedP button').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.sp;saveS();$('#stSpeed').value=S.speed;$('#stSpeedV').textContent=Math.round(S.speed/1.7)+'%'});
+['#stNoteW','#stNoteA','#stGlowI','#stRound','#stSpeed'].forEach(id=>{const el=$(id);el.addEventListener('sync',()=>{const o=$(id+'V');if(o)o.textContent=id==='#stSpeed'?Math.round(S.speed/1.7)+'%':id==='#stRound'?S.round:el.value+'%'})});
+['#stC1','#stC2'].forEach(id=>$(id).addEventListener('change',()=>{S.preset='';drawNoteUI()}));
+document.addEventListener('page',e=>{if(e.detail==='studio')setTimeout(drawNoteUI,80)});
+$$('[data-tab="look"]').forEach(b=>b.addEventListener('click',()=>setTimeout(drawNoteUI,30)));
 
 /* ================= SONG ANALYSIS ================= */
 makeKb('kbSong',36,29);
