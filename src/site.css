@@ -375,3 +375,6 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
 .lk i{display:block}.lk .r{background:var(--a)}.lk .g{background:var(--b);position:relative}
 .lk .g::before{content:"";position:absolute;inset:0 0 auto;height:44%;background:var(--h)}
 .lk .g::after{content:"";position:absolute;inset-inline-end:12%;top:56%;width:38%;height:12px;border-radius:4px;background:var(--c)}
+
+.midiDot.hit i{background:var(--gold);box-shadow:0 0 0 4px var(--goldA)}
+.midiDot.busy{color:#ffb4a8;border-color:#7a2a22}.midiDot.busy i{background:var(--recr)}

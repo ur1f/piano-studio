@@ -398,6 +398,9 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
 .lk .g::before{content:"";position:absolute;inset:0 0 auto;height:44%;background:var(--h)}
 .lk .g::after{content:"";position:absolute;inset-inline-end:12%;top:56%;width:38%;height:12px;border-radius:4px;background:var(--c)}
 
+.midiDot.hit i{background:var(--gold);box-shadow:0 0 0 4px var(--goldA)}
+.midiDot.busy{color:#ffb4a8;border-color:#7a2a22}.midiDot.busy i{background:var(--recr)}
+
 </style>
 </head>
 <body>
@@ -1282,14 +1285,14 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
   async connect(){if(!navigator.requestMIDIAccess){this.state='unsupported';this.upd();return false}
     try{this.access=await navigator.requestMIDIAccess({sysex:false});this.state='ok';this.access.onstatechange=()=>this.scan();this.scan();return true}
     catch(e){this.state='denied';this.err=String(e&&e.message||e);this.upd();return false}},
-  scan(){this.inputs=[...this.access.inputs.values()];this.outputs=[...this.access.outputs.values()];this.inputs.forEach(i=>{i.onmidimessage=ev=>this.msg(ev,i)});this.upd()},
+  scan(){this.inputs=[...this.access.inputs.values()];this.outputs=[...this.access.outputs.values()];this.busy=this.busy||new Set();this.inputs.forEach(i=>{i.onmidimessage=ev=>this.msg(ev,i);if(i.open)i.open().then(()=>{this.busy.delete(i.id);this.upd()}).catch(()=>{this.busy.add(i.id);this.upd()})});this.upd()},
   out(){return this.outSel&&this.access?this.access.outputs.get(this.outSel):null},
   send(bytes){const o=this.out();if(o){try{o.send(bytes)}catch(e){}}},
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);for(let m=21;m<=108;m++)o.send([0x80,m,0])}catch(e){}},
-  msg(ev,inp){if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;
+  msg(ev,inp){this.lastMsg=performance.now();const dd=document.getElementById('midiDot');if(dd&&(ev.data[0]&0xf0)===0x90){dd.classList.add('hit');clearTimeout(this._ht);this._ht=setTimeout(()=>dd.classList.remove('hit'),120)}if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;
     if(cmd===0x90&&d2>0)BUS.emit('on',d1,d2/127,'midi');else if(cmd===0x80||(cmd===0x90&&d2===0))BUS.emit('off',d1,0,'midi');
     else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,0,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
-  upd(){const d=$('#midiDot');if(d){const n=this.inputs.length;d.classList.toggle('on',n>0);$('span',d).textContent=n?(n===1?this.inputs[0].name:n+' أجهزة ميدي'):'وصّل الميدي'}this.listeners.forEach(f=>f())}};
+  upd(){const d=$('#midiDot');if(d){const n=this.inputs.length,busy=this.busy&&this.inputs.length&&this.inputs.every(i=>this.busy.has(i.id));d.classList.toggle('on',n>0&&!busy);d.classList.toggle('busy',!!busy);$('span',d).textContent=busy?'الميدي مستخدم في برنامج ثاني':n?(n===1?this.inputs[0].name:n+' أجهزة ميدي'):'وصّل الميدي';d.title=busy?'سكّر البرنامج الثاني اللي ماسك البيانو (مثل النسخة القديمة أو برنامج الصوت)، وبعدين اضغط هنا':'توصيل الميدي'}this.listeners.forEach(f=>f())}};
 BUS.on((type,a,b,src)=>{if(src==='silent'||!MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
   if(type==='on')MIDI.send([0x90,a,Math.max(1,Math.round(b*127))]);else if(type==='off')MIDI.send([0x80,a,0]);else if(type==='pedal')MIDI.send([0xb0,64,a?127:0])});
 /* computer keyboard → notes (layout independent via e.code) */
