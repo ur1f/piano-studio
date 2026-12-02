@@ -18,3 +18,7 @@
 - ASAP dataset, Foscarin et al. (CC BY-NC-SA 4.0)
 - music21 corpus: Bach chorales, Scottish airs, Essen folksongs
 Built with tools/lib_build.py then tools/build_catalog.py → web/libcat.js + web/libpNN.js (loaded on demand).
+
+## الأصوات (v2.6)
+- Salamander Grand Piano V3, Alexander Holm (CC-BY 3.0): كل الطبقات الـ16 + أصوات رفع المفاتيح والبيدال → web/sgv01..16.js, web/sgx.js
+- jRhodes3d, Jeff Learman (CC BY-NC) و VCSL (CC0): بيانو ياماها، هاربسيكورد، أورغن، هارب، فايبرافون → web/smp_*.js

@@ -344,9 +344,9 @@ $('#stBgClr').onclick=()=>{S.bgImg=false;saveS();bgImg=null;if(bgVid){bgVid.paus
 rng('#stDim','dim',v=>v+'%',()=>bgCache=null);rng('#stBlur','blur',v=>v+'px',()=>bgCache=null);
 if(S.bgImg)IDB.get('bg').then(f=>{if(f)useBgBlob(f);else{S.bgImg=false;saveS()}});
 /* sound */
-$('#stInst').innerHTML=[['grand','بيانو كونسرت'],['felt','بيانو فِلت (هادي)'],['piano','بيانو مركّب'],['epiano','بيانو كهربائي'],['celesta','سيليستا'],['strings','وتريات'],['organ','أورغ'],['pad','باد']].map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');
+$('#stInst').innerHTML=[['grand','بيانو كونسرت (16 طبقة)'],['upright','بيانو بيت (ياماها)'],['felt','بيانو فِلت (هادي)'],['rhodes','رودز كهربائي'],['harpsi','هاربسيكورد'],['porgan','أورغن كنيسة'],['harp','هارب'],['vibes','فايبرافون'],['celesta','سيليستا'],['strings','وتريات'],['epiano','بيانو كهربائي مركّب'],['organ','أورغ كهربائي'],['piano','بيانو مركّب'],['pad','باد']].map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');
 const updInst=()=>$$('#stInst button').forEach(b=>b.classList.toggle('sel',b.dataset.v===settingsSound.inst));updInst();
-$('#stInst').onclick=e=>{const b=e.target.closest('button');if(!b)return;settingsSound.inst=b.dataset.v;if(ENG)ENG.inst=settingsSound.inst;store.set('sound',settingsSound);updInst()};
+$('#stInst').onclick=e=>{const b=e.target.closest('button');if(!b)return;settingsSound.inst=b.dataset.v;if(SMP.KIND[b.dataset.v])SMP.load(b.dataset.v);if(ENG)ENG.inst=settingsSound.inst;store.set('sound',settingsSound);updInst()};
 $('#stVol').value=Math.round(settingsSound.vol*100);$('#stVolV').textContent=$('#stVol').value+'%';$('#stVol').oninput=e=>{settingsSound.vol=e.target.value/100;$('#stVolV').textContent=e.target.value+'%';if(ENG)ENG.out.gain.value=settingsSound.vol;store.set('sound',settingsSound)};
 $('#stRev').value=Math.round(settingsSound.rev*100);$('#stRevV').textContent=$('#stRev').value+'%';$('#stRev').oninput=e=>{settingsSound.rev=e.target.value/100;$('#stRevV').textContent=e.target.value+'%';if(ENG)ENG.wet.gain.value=settingsSound.rev;store.set('sound',settingsSound)};
 $('#stSnd').checked=settingsSound.on;$('#stSnd').onchange=e=>{settingsSound.on=e.target.checked;store.set('sound',settingsSound)};
