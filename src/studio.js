@@ -31,7 +31,7 @@ const CAM={l:null,n:null,tl:0,tn:0,hold:0};
 function geom(){const [lo0,hi0]=RANGES[S.range];let lo=lo0,hi=hi0,ww,camL=null;
   if(S.cam==='follow'&&CAM.n){ww=CW/CAM.n;camL=CAM.l;lo=WH88[Math.max(0,Math.floor(CAM.l))];hi=Math.min(108,WH88[Math.min(WH88.length-1,Math.ceil(CAM.l+CAM.n))]+1)}
   else{let n=0;for(let m=lo;m<=hi;m++)if(!isBlack(m))n++;ww=CW/n}
-  const bw=ww*.6,refH=S.reflect?CH*.2:0,kbH=Math.min(CH*(S.kbTall?.3:.2),ww*(S.kbTall?5:6.2))*(S.kbSize/100),handH=S.hands?Math.min(CH*.2,kbH*(S.kbTall?.75:.95)):0,kbTop=CH-refH-kbH-handH,x={},w={};
+  const U_=(S.under??50)/50,bw=ww*.6,refH=S.reflect?CH*.07*U_:0,kbH=Math.min(CH*(S.kbTall?.22:.2),ww*(S.kbTall?5:6.2))*(S.kbSize/100),handH=S.hands?Math.min(CH*.2,kbH*(S.handStyle==='cartoon'?.36:.95))*Math.max(.4,U_):0,kbTop=CH-refH-kbH-handH,x={},w={};
   let wi=camL!=null?-camL:0;const from=camL!=null?21:lo,to=camL!=null?108:hi;
   for(let m=from;m<=to;m++){if(isBlack(m)){x[m]=wi*ww-bw/2;w[m]=bw}else{x[m]=wi*ww;w[m]=ww;wi++}}
   G={lo,hi,ww,bw,kbH,kbTop,handH,refH,x,w,sc:CH/900,camL}}
@@ -753,3 +753,4 @@ function skBlack(c,m,col,need){const {kbTop:T0,kbH:H,x,w,sc}=G,X=x[m],W=w[m],BH=
   c.strokeStyle='#08080a';c.lineWidth=Math.max(1,W*.08);c.stroke();
   if(!col){c.fillStyle='rgba(255,255,255,.13)';c.fillRect(X+W*.2,T0+BH*.05,W*.16,BH*.82);c.fillStyle='rgba(255,255,255,.07)';c.fillRect(X+W*.12,T0+BH*.88,W*.76,BH*.06)}
   if(need){c.fillStyle='rgba(255,215,80,.7)';c.fillRect(X,T0,W,BH)}}
+rng('#stUnder','under',v=>v+'%',()=>{geom()});if(S.under==null){S.under=50}
