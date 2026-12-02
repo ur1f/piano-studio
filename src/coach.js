@@ -54,7 +54,16 @@ function analyze(p){const ns=p.notes,M={};M.notes=ns.length;M.dur=ns.length?+(ns
 const SCN={rhythm:'الإيقاع',dynamics:'تساوي القوة',sync:'تزامن الكوردات',flow:'السلاسة',pedal:'البيدال',accuracy:'الدقة'};
 async function runCoach(p,name){if(!p.notes.length&&!(p.song&&p.song.log.length)){toast('ما فيه نوتات أحللها');return}CO.perf=p;const M=analyze(p);CO.metrics=M;CO.name=name;CO.chat=[];
   $('#coOut').hidden=false;$('#coInfo').textContent=`حلّلت: ${name} · ${M.notes} نوتة خلال ${M.dur} ثانية${p.midi?'':' (من الصوت، القوة تقريبية)'}`;
-  $('#coScores').innerHTML=Object.entries(M.scores).filter(([k,v])=>v!=null).map(([k,v])=>`<div><b style="color:${v>=80?'var(--maj)':v>=60?'var(--warn)':'var(--bad)'}">${Math.round(v)}</b><span>${SCN[k]}</span></div>`).join('');
+  /* every score says what it measured, in plain words, and whether that's good */
+  const G=v=>v>=85?['ممتاز','var(--maj)']:v>=70?['زين','var(--maj)']:v>=55?['يحتاج شغل','var(--warn)']:['ضعيف','var(--bad)'];
+  const why={rhythm:M.song&&M.song.timingMs?`ضرباتك تبعد عن وقتها الصحيح ${Math.abs(M.song.timingMs.avg)}ms بالمتوسط وتتذبذب ${M.song.timingMs.sd}ms`:`المسافة بين نوتاتك تختلف ${M.timing.unevenPct}% بين ضربة واللي بعدها${M.timing.drift?` و${M.timing.drift>0?'سرّعت':'بطّأت'} ${Math.abs(M.timing.drift)}% مع الوقت`:''}`,
+    dynamics:`قوة الضغط تتغير ${M.vel.jump} درجة (من 127) بين نوتة واللي بعدها${M.vel.loudPct>15?`، و${M.vel.loudPct}% من النوتات قوية جدًا`:''}`,
+    sync:`النوتات اللي المفروض تنضرب مع بعض بينها ${M.chords.spreadMs}ms`,flow:M.hesitations.count?`وقفت أو تلعثمت ${M.hesitations.count} مرة (عند ${M.hesitations.at.join('، ')} ث)`:'ما وقفت ولا مرة في النص',
+    pedal:M.pedal?`نزّلت البيدال ${M.pedal.presses} مرة${M.pedal.muddy?`، و${M.pedal.muddy} مرة خلط الصوت (نوتات كثيرة تحت بيدال واحد)`:'، وما خلط الصوت'}`:'',accuracy:M.song?`صح ${M.song.hits}، فاتتك ${M.song.missed}، غلط ${M.song.wrong}`:''};
+  const show=Object.entries(M.scores).filter(([k,v])=>v!=null&&!(k==='sync'&&M.chords.count<4)&&!(k==='pedal'&&(!M.pedal||M.pedal.presses<2)));
+  $('#coScores').innerHTML=show.map(([k,v])=>{const [g,col]=G(v);return `<div class="sc"><span class="sct">${SCN[k]}</span><b style="color:${col}">${Math.round(v)}<small>/100</small></b><em style="color:${col}">${g}</em><p>${esc(why[k]||'')}</p></div>`}).join('');
+  const good=show.filter(([k,v])=>v>=80).map(([k])=>SCN[k]),bad=show.filter(([k,v])=>v<65).sort((a,b)=>a[1]-b[1]).map(([k])=>SCN[k]);
+  $('#coSum').innerHTML=`<b>الخلاصة:</b> ${good.length?`زين في ${good.join(' و')}`:'ما فيه جانب قوي واضح بهالمرة'}${bad.length?`، وركّز على ${bad.join(' و')}`:'، وما فيه شي ضعيف'}.${M.notes<30?' <span class="note">(العينة قصيرة، الأرقام تقريبية. اعزف دقيقة على الأقل لنتيجة أدق)</span>':''}`;
   const rows=[['عدد النوتات',M.notes],['المدة',M.dur+' ث'],['متوسط القوة (من 127)',M.vel.avg],['القوة: اليمين / اليسار',M.vel.rh+' / '+M.vel.lh],['نوتات قوية جدًا',M.vel.loudPct+'%'],['تغيّر القوة بين نوتة ونوتة',M.vel.jump],['عدم انتظام الإيقاع',M.timing.unevenPct+'%'],['تسارع/تباطؤ',(M.timing.drift||0)+'%'],['توقفات',M.hesitations.count+(M.hesitations.at.length?' عند '+M.hesitations.at.join('، ')+' ث':'')],['تفرّق نوتات الكورد',M.chords.spreadMs+' ms'],['تقطّع (غير متصل)',M.legato.choppyPct+'%']];
   if(M.pedal)rows.push(['البيدال نازل',M.pedal.downPct+'%'],['بيدال مخربط',M.pedal.muddy]);if(M.song){rows.push(['الدقة',M.song.accuracy+'%'],['صح / فاتك / غلط',`${M.song.hits} / ${M.song.missed} / ${M.song.wrong}`]);if(M.song.timingMs)rows.push(['متوسط التوقيت',M.song.timingMs.avg+' ms (سالب = مبكر)'],['تذبذب التوقيت',M.song.timingMs.sd+' ms'])}
   $('#coTable').innerHTML=rows.map(r=>`<tr><td data-l="المقياس">${r[0]}</td><td data-l="القيمة" class="ltr" style="text-align:start">${esc(r[1])}</td></tr>`).join('');
@@ -63,14 +72,18 @@ function coCanvas(id){const cv=$(id),r=cv.parentElement.getBoundingClientRect(),
 function drawCoCharts(){const p=CO.perf,M=CO.metrics;if(!p)return;const ink=getComputedStyle(document.body).color,line=getComputedStyle(document.documentElement).getPropertyValue('--line');
   {const {c,W,H}=coCanvas('#coVel');const ns=p.notes;if(ns.length){const t0=ns[0].t,t1=ns[ns.length-1].t+.01;c.strokeStyle=line;c.beginPath();[32,64,96,127].forEach(v=>{const y=H-14-(v/127)*(H-24);c.moveTo(28,y);c.lineTo(W,y)});c.stroke();
     c.fillStyle=ink;c.font='11px sans-serif';c.textAlign='right';[64,127].forEach(v=>c.fillText(v,24,H-10-(v/127)*(H-24)));
-    ns.forEach(n=>{const x=28+(n.t-t0)/(t1-t0)*(W-34),y=H-14-n.v*(H-24);c.fillStyle=n.h==='L'?'#8f7dff':'#18a77c';c.globalAlpha=.8;c.beginPath();c.arc(x,y,3,0,6.283);c.fill()});c.globalAlpha=1}
-    $('#coVelN').textContent='بنفسجي = اليسار، أخضر = اليمين. كل ما كانت النقاط أقرب لبعض، كانت قوتك أثبت.'}
+    const yv=v=>H-14-v*(H-24);const avg=mean(ns.map(n=>n.v)),dev=sd(ns.map(n=>n.v));c.fillStyle='rgba(24,167,124,.10)';c.fillRect(28,yv(Math.min(1,avg+dev)),W-28,yv(Math.max(0,avg-dev))-yv(Math.min(1,avg+dev)));
+    c.strokeStyle='rgba(24,167,124,.6)';c.setLineDash([4,4]);c.beginPath();c.moveTo(28,yv(avg));c.lineTo(W,yv(avg));c.stroke();c.setLineDash([]);
+    c.fillStyle=ink;c.globalAlpha=.6;c.font='11px "IBM Plex Sans Arabic",sans-serif';c.textAlign='left';c.fillText('قوي',2,yv(.95)+4);c.fillText('خفيف',2,yv(.12)+4);c.textAlign='right';c.fillText('الوقت ←',W-4,H-2);c.globalAlpha=1;
+    ns.forEach(n=>{const x=28+(n.t-t0)/(t1-t0)*(W-34),y=yv(n.v);c.fillStyle=n.h==='L'?'#8f7dff':'#18a77c';c.globalAlpha=.85;c.beginPath();c.arc(x,y,3,0,6.283);c.fill()});c.globalAlpha=1}
+    $('#coVelN').textContent=`كل نقطة نوتة: فوق = ضغطتها قوي، تحت = خفيف. أخضر = اليمين، بنفسجي = اليسار. الخط المتقطع = متوسط قوتك، والشريط حوله = مدى تذبذبك. الأحسن: نقاط اللحن (اليمين) فوق اليسار شوي، وما تكون مبعثرة.`}
   {const {c,W,H}=coCanvas('#coTim');const mid=H/2;c.fillStyle='rgba(63,207,159,.15)';
     if(M.song&&M.song.timingMs){const L=p.song.log.filter(l=>l.ok&&l.dt!=null),sc=(H/2-10)/200;c.fillRect(0,mid-50*sc,W,100*sc);L.forEach((l,i)=>{const x=6+i/(Math.max(1,L.length-1))*(W-12),y=mid-Math.max(-200,Math.min(200,l.dt*1000))*sc;c.fillStyle=Math.abs(l.dt)<.05?'#18a77c':l.dt<0?'#e0a030':'#e25c50';c.beginPath();c.arc(x,y,3,0,6.283);c.fill()});
-      $('#coTimN').textContent='الشريط الأخضر = ضمن 50ms. فوق = مبكر، تحت = متأخر.'}
+      $('#coTimN').textContent='كل نقطة نوتة من الأغنية: داخل الشريط الأخضر = في وقتها (أقل من 50ms فرق). فوق = ضغطت بدري، تحت = ضغطت متأخر.'}
     else{const cl=[];p.notes.forEach(n=>{const l=cl[cl.length-1];if(l&&n.t-l<.06)return;cl.push(n.t)});const ioi=cl.slice(1).map((t,i)=>t-cl[i]);const dev=ioi.map((v,i)=>{const loc=med(ioi.slice(Math.max(0,i-5),i+5));return loc?(v/loc-1):0});
       c.fillRect(0,mid-(H/2-10)*.15,W,(H/2-10)*.3);dev.forEach((d,i)=>{const x=6+i/(Math.max(1,dev.length-1))*(W-12),y=mid-Math.max(-1,Math.min(1,d))*(H/2-10);c.fillStyle=Math.abs(d)<.15?'#18a77c':'#e0a030';c.beginPath();c.arc(x,y,3,0,6.283);c.fill()});
-      $('#coTimN').textContent='كل نقطة = المسافة بين نوتة واللي بعدها مقارنة باللي حولها. الشريط = ثابت. النقاط البعيدة = تسريع أو تبطيء مفاجئ.'}
+      c.fillStyle=getComputedStyle(document.body).color;c.globalAlpha=.6;c.font='11px "IBM Plex Sans Arabic",sans-serif';c.textAlign='left';c.fillText('تأخرت',2,14);c.fillText('استعجلت',2,H-4);c.textAlign='right';c.fillText('الوقت ←',W-4,mid-4);c.globalAlpha=1;
+      $('#coTimN').textContent='كل نقطة ضربة: إذا جات داخل الشريط الأخضر فهي في وقتها بالنسبة للنبض اللي حولها. فوق الشريط = ضربة جات متأخرة (وقفة)، تحت = جات بدري (استعجال). الأحسن: كل النقاط داخل الشريط.'}
     c.strokeStyle=ink;c.globalAlpha=.3;c.beginPath();c.moveTo(0,mid);c.lineTo(W,mid);c.stroke();c.globalAlpha=1}}
 addEventListener('resize',()=>{if(CO.perf&&$('#coach.show'))drawCoCharts()});
 function sampleNotes(p){const cl=[];p.notes.forEach(n=>{const l=cl[cl.length-1];if(l&&n.t-l.t<.06){l.n.push(n)}else cl.push({t:n.t,n:[n]})});return cl.slice(0,140).map(c=>`${c.t.toFixed(2)}:${c.n.map(n=>nn(n.m)+'('+n.h+Math.round(n.v*127)+')').join('+')}`).join(' ')}

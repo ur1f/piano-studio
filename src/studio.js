@@ -31,7 +31,7 @@ const CAM={l:null,n:null,tl:0,tn:0,hold:0};
 function geom(){const [lo0,hi0]=RANGES[S.range];let lo=lo0,hi=hi0,ww,camL=null;
   if(S.cam==='follow'&&CAM.n){ww=CW/CAM.n;camL=CAM.l;lo=WH88[Math.max(0,Math.floor(CAM.l))];hi=Math.min(108,WH88[Math.min(WH88.length-1,Math.ceil(CAM.l+CAM.n))]+1)}
   else{let n=0;for(let m=lo;m<=hi;m++)if(!isBlack(m))n++;ww=CW/n}
-  const bw=ww*.6,refH=S.reflect?CH*.2:0,kbH=Math.min(CH*.2,ww*6.2)*(S.kbSize/100),handH=S.hands?Math.min(CH*.2,kbH*.95):0,kbTop=CH-refH-kbH-handH,x={},w={};
+  const bw=ww*.6,refH=S.reflect?CH*.2:0,kbH=Math.min(CH*(S.kbTall?.3:.2),ww*(S.kbTall?5:6.2))*(S.kbSize/100),handH=S.hands?Math.min(CH*.2,kbH*(S.kbTall?.75:.95)):0,kbTop=CH-refH-kbH-handH,x={},w={};
   let wi=camL!=null?-camL:0;const from=camL!=null?21:lo,to=camL!=null?108:hi;
   for(let m=from;m<=to;m++){if(isBlack(m)){x[m]=wi*ww-bw/2;w[m]=bw}else{x[m]=wi*ww;w[m]=ww;wi++}}
   G={lo,hi,ww,bw,kbH,kbTop,handH,refH,x,w,sc:CH/900,camL}}
@@ -41,6 +41,7 @@ function camStep(dt,now){if(S.cam!=='follow'){if(CAM.n){CAM.n=null;geom()}return
   let lo=999,hi=-1;const add=m=>{if(m<lo)lo=m;if(m>hi)hi=m};
   if(SONG.notes.length){const view=Math.max(2,(G.kbTop||CH*.7)/(S.speed*(G.sc||1)))+.3;for(const n of SONG.notes){if(n.t>SONG.time+view)break;if(n.t+n.d>SONG.time-.2)add(n.m)}}
   live.forEach((n,m)=>add(m));RECENT.forEach(([t,m])=>{if(now-t<3)add(m)});
+  if(S.hands&&S.handStyle==='cartoon')['L','R'].forEach(hd=>{const L=TOON.last[hd];if(L)for(let f=1;f<=5;f++)add(L.tg[f].m);else(hd==='R'?[60,67]:[48,55]).forEach(add)});
   const minN=Math.min(52,Math.max(14,S.camMin||22));
   if(hi>=0){let a=WIDX(lo)-2,b=WIDX(hi)+2;let n=b-a+1;if(n<minN){const c0=(a+b)/2;a=c0-minN/2;n=minN}
     a=Math.max(0,Math.min(WH88.length-n,a));n=Math.min(n,WH88.length);
@@ -633,7 +634,7 @@ function noteShape(c,st,bx,y,bw,h,col,o){if(!col||col[0]!=='#')col=S.c1;const r=
   c.globalAlpha=1}
 const NSTYLES={soft:'ناعم (مثل الفيديو)',crystal:'كريستال',bar:'كلاسيك',glass:'زجاج',neon:'نيون',ribbon:'شرائط ضوء',capsule:'كبسولة',block:'مكعبات',flat:'مسطّح',ink:'حبر'};
 const NPRESETS={
- keyflow:{n:'سماء الليل (مثل الفيديو)',noteStyle:'soft',noteLabel:'name',chord:false,c1:'#b39ddb',c2:'#7e93c9',colorMode:'hands',bg:'clouds',glow:false,glowI:0,hitFx:'spark',parts:false,round:3,noteW:62,fadeTop:false,names:'letters',cam:'follow',reflect:true,hands:true,handStyle:'cartoon',chordTags:true,kbStyle:'sketch',grid:false},
+ keyflow:{n:'سماء الليل (مثل الفيديو)',noteStyle:'soft',noteLabel:'name',chord:false,c1:'#b39ddb',c2:'#7e93c9',colorMode:'hands',bg:'clouds',glow:false,glowI:0,hitFx:'spark',parts:false,round:3,noteW:62,fadeTop:false,names:'letters',cam:'follow',reflect:true,hands:true,handStyle:'cartoon',chordTags:true,kbStyle:'sketch',grid:false,kbTall:true},
  lacquer:{n:'ورنيش وذهب',noteStyle:'crystal',c1:'#d4ad62',c2:'#efe3c8',colorMode:'hands',bg:'lacquer',glow:true,glowI:45,hitFx:'beam',parts:false,round:5,noteW:80,fadeTop:false},
  neon:{n:'نيون الليل',noteStyle:'neon',c1:'#00e5ff',c2:'#ff4fd8',colorMode:'hands',bg:'black',glow:true,glowI:90,hitFx:'ring',parts:true,round:7,noteW:78,fadeTop:false},
  glass:{n:'زجاج الشفق',noteStyle:'glass',c1:'#9be7ff',c2:'#c3a6ff',colorMode:'hands',bg:'aurora',glow:true,glowI:55,hitFx:'flash',parts:false,round:9,noteW:84,fadeTop:true},
@@ -658,7 +659,7 @@ function previewNotes(cv,cfg){const d=devicePixelRatio||1,W=cv.clientWidth||150,
 function drawNoteUI(){const pr=$('#stPresets'),ns=$('#stNStyles');if(!pr||!ns)return;
   pr.innerHTML=Object.entries(NPRESETS).map(([k,p])=>`<button data-np="${k}" class="${S.preset===k?'sel':''}"><canvas></canvas><span>${p.n}</span></button>`).join('');$$('#stPresets button').forEach(b=>previewNotes($('canvas',b),NPRESETS[b.dataset.np]));
   ns.innerHTML=Object.entries(NSTYLES).map(([k,l])=>`<button data-ns="${k}" class="${S.noteStyle===k?'sel':''}"><canvas></canvas><span>${l}</span></button>`).join('');$$('#stNStyles button').forEach(b=>previewNotes($('canvas',b),{...S,noteStyle:b.dataset.ns}))}
-function applyPreset(k){const p=NPRESETS[k];if(!p)return;const {n,...cfg}=p;Object.assign(S,{cam:'fixed',reflect:false,handStyle:'real',chordTags:false,noteLabel:'finger'},cfg,{preset:k,bgImg:false});saveS();bgCache=null;geom();try{updHandsBtn();drawKbStyles&&drawKbStyles();updNames&&updNames()}catch(e){}syncLookUI();drawNoteUI();msg('النموذج: '+n)}
+function applyPreset(k){const p=NPRESETS[k];if(!p)return;const {n,...cfg}=p;Object.assign(S,{cam:'fixed',reflect:false,handStyle:'real',chordTags:false,noteLabel:'finger',kbTall:false},cfg,{preset:k,bgImg:false});saveS();bgCache=null;geom();try{updHandsBtn();drawKbStyles&&drawKbStyles();updNames&&updNames()}catch(e){}syncLookUI();drawNoteUI();msg('النموذج: '+n)}
 function syncLookUI(){$('#stC1').value=S.c1;$('#stC2').value=S.c2;['noteW','noteA','glowI','round','speed'].forEach(k=>{const el=$('#st'+k[0].toUpperCase()+k.slice(1));if(el){el.value=S[k];el.dispatchEvent(new Event('sync'))}});
   $('#stGlow').checked=S.glow;$('#stParts').checked=S.parts;$('#stFadeTop').checked=S.fadeTop;try{updCM();updHit();updTheme();drawBgBtns()}catch(e){}}
 $('#stPresets').onclick=e=>{const b=e.target.closest('[data-np]');if(b)applyPreset(b.dataset.np)};
@@ -687,57 +688,49 @@ const updNL=sw('#stNoteLabel',[['finger','رقم الإصبع'],['name','اسم 
 const TOON={s:{L:null,R:null},last:{L:null,R:null},cv:null};
 const SKN={fill:'#f3d6ae',shade:'#e2b98c',deep:'#cf9f72',line:'#7a5638',crease:'rgba(122,86,56,.38)',hi:'rgba(255,246,226,.55)'};
 function spring(o,tx,ty,k,d,dt){const ax=(tx-o.x)*k-o.vx*d,ay=(ty-o.y)*k-o.vy*d;o.vx+=ax*dt;o.vy+=ay*dt;o.x+=o.vx*dt;o.y+=o.vy*dt}
-function toonTargets(hand){let st=currentHand(hand);if(st){TOON.last[hand]={tg:st.tg,t:T()};return st}const L=TOON.last[hand];if(!L)return null;
-  const tg={};for(let f=1;f<=5;f++)tg[f]={m:L.tg[f].m,on:false};return {tg,hot:false,rest:true}}
+function toonTargets(hand){let st=currentHand(hand);if(st){TOON.last[hand]={tg:st.tg,t:T()};return st}const L=TOON.last[hand];
+  const rest=hand==='R'?[0,60,62,64,65,67]:[0,55,53,52,50,48];const tg={};for(let f=1;f<=5;f++)tg[f]={m:L?L.tg[f].m:rest[f],on:false};return {tg,hot:false,rest:true}}
 function capsule(c,x0,y0,x1,y1,w0,w1){const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,a=Math.atan2(dy,dx);
   c.moveTo(x0+nx*w0/2,y0+ny*w0/2);c.lineTo(x1+nx*w1/2,y1+ny*w1/2);c.arc(x1,y1,w1/2,a+Math.PI/2,a-Math.PI/2,true);c.lineTo(x0-nx*w0/2,y0-ny*w0/2);c.arc(x0,y0,w0/2,a-Math.PI/2,a+Math.PI/2,true);c.closePath()}
-function drawToonHands(c,dt){const {kbTop,kbH,ww,sc}=G;if(!TOON.cv)TOON.cv=document.createElement('canvas');const o=TOON.cv;if(o.width!==CW||o.height!==CH){o.width=CW;o.height=CH}
-  const oc=o.getContext('2d');oc.clearRect(0,0,CW,CH);let any=false;const fadeTop=kbTop+kbH*1.18,fadeBot=Math.min(CH-(G.refH||0),kbTop+kbH*1.75);
-  ['L','R'].forEach(hand=>{const st=toonTargets(hand);if(!st){TOON.s[hand]=null;return}any=true;const dir=hand==='R'?1:-1;
-    /* fingertip targets */
-    const tip={};for(let f=1;f<=5;f++){const m=st.tg[f].m,blk=isBlack(m),on=st.tg[f].on&&st.hot;let x=keyCx(m),y=blk?kbTop+kbH*.30:kbTop+kbH*.52;if(f===1)y+=kbH*.1;tip[f]={x,y,on}}
-    /* keep fingers in order and at believable spread */
-    const ord=dir>0?[1,2,3,4,5]:[5,4,3,2,1];for(let i=1;i<5;i++){const a=tip[ord[i-1]],b=tip[ord[i]];const gap=ww*((ord[i]===1||ord[i-1]===1)?.6:.8);if(b.x<a.x+gap)b.x=a.x+gap}
-    const mid=(tip[2].x+tip[3].x+tip[4].x)/3;for(let f=1;f<=5;f++){const lim=ww*(f===1?2.9:f===5?2.6:2.0);tip[f].x=Math.max(mid-lim,Math.min(mid+lim,tip[f].x))}
-    let S0=TOON.s[hand];if(!S0){S0={f:{},palm:{x:mid,y:0,vx:0,vy:0},tilt:0};for(let f=1;f<=5;f++)S0.f[f]={x:tip[f].x,y:tip[f].y,vx:0,vy:0,p:0,pv:0};TOON.s[hand]=S0}
-    const h=Math.min(dt||.016,.04);
-    for(let f=1;f<=5;f++){const F=S0.f[f],t=tip[f];spring(F,t.x,t.y,st.rest?60:170,st.rest?14:24,h);const pt=t.on?1:0,k=pt>F.p?900:260;F.pv+=((pt-F.p)*k-F.pv*(pt>F.p?55:30))*h;F.p=Math.max(-.15,Math.min(1.2,F.p+F.pv*h))}
-    const fm=(S0.f[2].x+S0.f[3].x+S0.f[4].x)/3+dir*ww*.15;const P=S0.palm,pvx=P.vx;spring(P,fm,0,70,16,h);S0.tilt+=((Math.max(-1,Math.min(1,-pvx/(ww*12))))*.12-S0.tilt)*Math.min(1,h*8);
-    /* skeleton */
-    const knY=kbTop+kbH*.9,cx=P.x,tilt=S0.tilt,rot=(x,y)=>{const dx=x-cx,dy=y-knY;return {x:cx+dx*Math.cos(tilt)-dy*Math.sin(tilt),y:knY+dx*Math.sin(tilt)+dy*Math.cos(tilt)}};
-    const KX={2:-1.25,3:-.42,4:.42,5:1.2};const KY={2:.03,3:0,4:.02,5:.09};
-    const kn={};[2,3,4,5].forEach(f=>{const bx=cx+dir*KX[f]*ww*.92,lean=(S0.f[f].x-bx)*.22;kn[f]=rot(bx+lean,knY+KY[f]*kbH)});
-    kn[1]=rot(cx-dir*ww*1.95,knY+kbH*.34);
-    const W=[.86,.8,.82,.78,.68];const fw=f=>ww*W[f-1]*1.02;
-    const fing={};for(let f=1;f<=5;f++){const F=S0.f[f],k=kn[f];const bend=Math.max(0,F.p);let tx=F.x,ty=F.y+bend*kbH*.07;const L=Math.hypot(tx-k.x,ty-k.y),maxL=kbH*(f===1?.62:f===5?.52:f===3?.68:.62);
-      if(L>maxL){tx=k.x+(tx-k.x)*maxL/L;ty=k.y+(ty-k.y)*maxL/L}fing[f]={k,t:{x:tx,y:ty},w0:fw(f)*1.04,w1:fw(f)*.9,bend}}
-    const wristW=ww*2.55,wTop=rot(cx,knY+kbH*.62),wBot={x:wTop.x+tilt*kbH*.6,y:fadeBot+kbH*.2};
-    const palmPath=pc=>{const e5=kn[5],e2=kn[2],e1=kn[1];pc.moveTo(e2.x-dir*fw(2)*.5,e2.y);pc.quadraticCurveTo(cx,knY-kbH*.05,e5.x+dir*fw(5)*.48,e5.y);
-      pc.quadraticCurveTo(e5.x+dir*ww*.55,e5.y+kbH*.4,wTop.x+dir*wristW*.5,wTop.y+kbH*.08);pc.lineTo(wBot.x+dir*wristW*.48,wBot.y);pc.lineTo(wBot.x-dir*wristW*.5,wBot.y);
-      pc.lineTo(wTop.x-dir*wristW*.52,wTop.y+kbH*.1);pc.quadraticCurveTo(e1.x-dir*ww*.25,e1.y+kbH*.2,e1.x,e1.y);pc.quadraticCurveTo(e1.x+dir*ww*.2,e2.y+kbH*.12,e2.x-dir*fw(2)*.5,e2.y);pc.closePath()};
-    const parts=[pc=>palmPath(pc)];[1,5,4,3,2].forEach(f=>{const q=fing[f];parts.push(pc=>capsule(pc,q.k.x,q.k.y,q.t.x,q.t.y,q.w0,q.w1))});
-    const shapes=pc=>{pc.beginPath();parts.forEach(fn=>fn(pc))};
-    const strokeAll=(pc,lw2)=>{parts.forEach(fn=>{pc.beginPath();fn(pc);pc.lineWidth=lw2;pc.stroke()})},fillAll=pc=>{parts.forEach(fn=>{pc.beginPath();fn(pc);pc.fill()})};
-    /* soft contact shadow on the keys */
-    oc.save();oc.fillStyle='rgba(20,14,30,.22)';oc.filter=`blur(${Math.max(2,ww*.35)}px)`;oc.beginPath();oc.ellipse(cx+ww*.25,knY+kbH*.12,ww*2.9,kbH*.42,tilt,0,6.283);oc.fill();oc.restore();
-    /* ink outline: stroke everything wide, then fill everything */
-    const lw=Math.max(1.6,ww*.085);oc.save();oc.lineJoin='round';oc.strokeStyle=SKN.line;strokeAll(oc,lw*2);oc.fillStyle=SKN.fill;fillAll(oc);
-    /* cel shading clipped to the hand */
-    oc.save();oc.beginPath();parts.forEach(fn=>{fn(oc)});oc.clip('nonzero');
-    oc.globalAlpha=.55;oc.fillStyle=SKN.shade;oc.beginPath();oc.ellipse(kn[1].x+dir*ww*.55,kn[1].y+kbH*.22,ww*.95,kbH*.32,dir*.5,0,6.283);oc.fill();
-    oc.beginPath();oc.ellipse(cx+dir*ww*2.15,knY+kbH*.5,ww*.45,kbH*.55,0,0,6.283);oc.fill();oc.globalAlpha=1;
-    for(let f=2;f<=5;f++){const q=fing[f];if(q.bend>.05){oc.globalAlpha=Math.min(1,q.bend)*.28;oc.fillStyle=SKN.deep;oc.beginPath();capsule(oc,q.k.x+(q.t.x-q.k.x)*.72,q.k.y+(q.t.y-q.k.y)*.72,q.t.x,q.t.y,q.w1*.9,q.w1*.85);oc.fill();oc.globalAlpha=1}}
-    oc.globalAlpha=.3;oc.fillStyle=SKN.hi;oc.beginPath();oc.ellipse(cx-dir*ww*.2,knY+kbH*.16,ww*.8,kbH*.08,tilt,0,6.283);oc.fill();oc.globalAlpha=1;
-    oc.restore();
-    /* finger outlines between neighbours, creases, palm line */
-    oc.lineCap='round';
-    for(let f=1;f<=5;f++){const q=fing[f],dx=q.t.x-q.k.x,dy=q.t.y-q.k.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
-      oc.strokeStyle=SKN.line;oc.lineWidth=lw*.9;oc.beginPath();const s0=f===1?.5:.42;oc.moveTo(q.k.x+dx*s0+nx*q.w0*.5*-dir,q.k.y+dy*s0+ny*q.w0*.5*-dir);oc.lineTo(q.t.x+nx*q.w1*.5*-dir-dx/L*q.w1*.2,q.t.y+ny*q.w1*.5*-dir-dy/L*q.w1*.2);if(f!==1&&f!==(dir>0?2:5))oc.stroke();
-      oc.strokeStyle=SKN.crease;oc.lineWidth=lw*.7;[f===1?.6:.62].forEach(r=>{const px=q.k.x+dx*r,py=q.k.y+dy*r,ww2=(q.w0+(q.w1-q.w0)*r)*.28;oc.beginPath();oc.moveTo(px+nx*ww2,py+ny*ww2);oc.quadraticCurveTo(px-dx/L*ww2*.5,py-dy/L*ww2*.5,px-nx*ww2,py-ny*ww2);oc.stroke()})}
-    oc.strokeStyle=SKN.crease;oc.lineWidth=lw*.8;oc.beginPath();oc.moveTo(kn[1].x+dir*ww*.35,kn[1].y-kbH*.02);oc.quadraticCurveTo(cx-dir*ww*.2,knY+kbH*.28,cx+dir*ww*.6,knY+kbH*.46);oc.stroke();
+/* proportions in white-key widths (U): a real hand spans about five white keys */
+const HANDP={len:{1:2.15,2:2.75,3:3.05,4:2.85,5:2.3},w0:{1:.92,2:.8,3:.82,4:.78,5:.68},w1:{1:.74,2:.66,3:.68,4:.64,5:.56},kx:{2:-1.28,3:-.42,4:.44,5:1.24},ky:{2:.08,3:0,4:.1,5:.42}};
+function drawToonHands(c,dt){const {kbTop,kbH,ww:U,sc}=G;if(!TOON.cv)TOON.cv=document.createElement('canvas');const o=TOON.cv;if(o.width!==CW||o.height!==CH){o.width=CW;o.height=CH}
+  const oc=o.getContext('2d');oc.clearRect(0,0,CW,CH);const yW=kbTop+kbH*.5,yB=kbTop+kbH*.3,knY0=kbTop+kbH*.98,LS=(knY0-yW)/3.05,floor=CH-(G.refH||0),fadeTop=Math.min(floor-U*.6,knY0+LS*1.6),fadeBot=Math.min(floor,knY0+LS*3.4);
+  const h=Math.min(dt||.016,.04);
+  ['L','R'].forEach(hand=>{const st=toonTargets(hand);const dir=hand==='R'?1:-1;
+    const tip={};for(let f=1;f<=5;f++){const m=st.tg[f].m;tip[f]={x:keyCx(m),y:(isBlack(m)?yB:yW)+(f===1?LS*.55:0),on:st.tg[f].on&&st.hot}}
+    /* fingers stay in order with room between them */
+    const ord=dir>0?[1,2,3,4,5]:[5,4,3,2,1];for(let i=1;i<5;i++){const a=tip[ord[i-1]],b=tip[ord[i]],gap=U*((ord[i]===1||ord[i-1]===1)?.75:.86);if(b.x<a.x+gap)b.x=a.x+gap}
+    let S0=TOON.s[hand];const mid=(tip[2].x+tip[3].x+tip[4].x)/3+dir*U*.05;
+    if(!S0){S0={f:{},palm:{x:mid,y:0,vx:0,vy:0},tilt:0};for(let f=1;f<=5;f++)S0.f[f]={x:tip[f].x,y:tip[f].y,vx:0,vy:0,p:0,pv:0};TOON.s[hand]=S0}
+    for(let f=1;f<=5;f++){const F=S0.f[f],t=tip[f];spring(F,t.x,t.y,st.rest?55:190,st.rest?13:26,h);const pt=t.on?1:0;F.pv+=((pt-F.p)*(pt>F.p?1100:300)-F.pv*(pt>F.p?60:32))*h;F.p=Math.max(-.1,Math.min(1.15,F.p+F.pv*h))}
+    const P=S0.palm,pvx=P.vx;spring(P,mid,0,60,15,h);S0.tilt+=(Math.max(-.14,Math.min(.14,-pvx/(U*60)))-S0.tilt)*Math.min(1,h*7);
+    const cx=P.x,knY=knY0,tilt=S0.tilt,rot=(x,y)=>{const dx=x-cx,dy=y-knY;return {x:cx+dx*Math.cos(tilt)-dy*Math.sin(tilt),y:knY+dx*Math.sin(tilt)+dy*Math.cos(tilt)}};
+    const kn={};[2,3,4,5].forEach(f=>{const bx=cx+dir*HANDP.kx[f]*U;kn[f]=rot(bx+Math.max(-U*1.1,Math.min(U*1.1,(S0.f[f].x-bx)*.4)),knY+HANDP.ky[f]*U)});
+    kn[1]=rot(cx-dir*U*1.45+Math.max(-U*1.2,Math.min(U*1.2,(S0.f[1].x-(cx-dir*U*1.45))*.3)),knY+LS*1.6);
+    const fing={};for(let f=1;f<=5;f++){const F=S0.f[f],k=kn[f],L0=HANDP.len[f]*LS;let tx=F.x,ty=F.y+Math.max(0,F.p)*LS*.4;let L=Math.hypot(tx-k.x,ty-k.y);
+      const maxL=L0*1.55,minL=L0*.62;if(L>maxL){tx=k.x+(tx-k.x)*maxL/L;ty=k.y+(ty-k.y)*maxL/L}else if(L<minL){tx=k.x+(tx-k.x)*minL/L;ty=k.y+(ty-k.y)*minL/L}
+      fing[f]={k,t:{x:tx,y:ty},w0:HANDP.w0[f]*U,w1:HANDP.w1[f]*U*(1-Math.max(0,F.p)*.06),bend:Math.max(0,F.p)}}
+    const wTopY=knY+LS*2.7,wristW=U*2.5,wx=cx+dir*U*.05+tilt*U*1.5;
+    const palm=pc=>{const e2=kn[2],e5=kn[5];pc.moveTo(e2.x-dir*fing[2].w0*.5,e2.y);pc.quadraticCurveTo(cx-dir*U*.4,knY-U*.28,cx+dir*U*.4,knY-U*.22);pc.quadraticCurveTo(e5.x,e5.y-U*.32,e5.x+dir*fing[5].w0*.5,e5.y);
+      pc.bezierCurveTo(e5.x+dir*U*.55,e5.y+LS*1.1,wx+dir*wristW*.62,wTopY-LS*.7,wx+dir*wristW*.5,wTopY);pc.lineTo(wx+dir*wristW*.5,fadeBot+U);pc.lineTo(wx-dir*wristW*.5,fadeBot+U);pc.lineTo(wx-dir*wristW*.5,wTopY);
+      pc.bezierCurveTo(wx-dir*wristW*.62,wTopY-LS*.6,kn[1].x-dir*U*.35,kn[1].y+LS*.75,kn[1].x-dir*U*.42,kn[1].y);pc.quadraticCurveTo(kn[1].x,kn[1].y-LS*.9,e2.x-dir*fing[2].w0*.5,e2.y);pc.closePath()};
+    const parts=[palm,...[1,5,4,3,2].map(f=>pc=>{const q=fing[f];capsule(pc,q.k.x,q.k.y,q.t.x,q.t.y,q.w0,q.w1)})];
+    /* contact shadow */
+    oc.save();oc.fillStyle='rgba(20,14,30,.2)';oc.filter=`blur(${Math.max(3,U*.4)}px)`;oc.beginPath();oc.ellipse(cx+U*.3,knY-LS*.6,U*2.8,LS*1.2,0,0,6.283);oc.fill();oc.restore();
+    const lw=Math.max(1.4,U*.075);oc.save();oc.lineJoin='round';oc.lineCap='round';oc.strokeStyle=SKN.line;parts.forEach(fn=>{oc.beginPath();fn(oc);oc.lineWidth=lw*2;oc.stroke()});oc.fillStyle=SKN.fill;parts.forEach(fn=>{oc.beginPath();fn(oc);oc.fill()});
+    /* soft cel shading inside the silhouette */
+    oc.save();oc.beginPath();parts.forEach(fn=>fn(oc));oc.clip();
+    oc.globalAlpha=.5;oc.fillStyle=SKN.shade;oc.beginPath();oc.ellipse(kn[1].x+dir*U*.25,kn[1].y+LS*.55,U*.75,LS*1.05,dir*.35,0,6.283);oc.fill();
+    oc.beginPath();oc.ellipse(wx+dir*wristW*.58,wTopY-LS*.9,U*.35,LS*1.4,0,0,6.283);oc.fill();
+    for(let f=1;f<=5;f++){const q=fing[f];if(q.bend>.05){oc.globalAlpha=q.bend*.25;oc.fillStyle=SKN.deep;oc.beginPath();capsule(oc,q.k.x+(q.t.x-q.k.x)*.7,q.k.y+(q.t.y-q.k.y)*.7,q.t.x,q.t.y,q.w1*.95,q.w1*.9);oc.fill()}}
+    oc.globalAlpha=1;oc.restore();
+    /* lines between neighbouring fingers, one knuckle crease each, the thumb crease */
+    for(let f=1;f<=5;f++){const q=fing[f],dx=q.t.x-q.k.x,dy=q.t.y-q.k.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy*-dir,ny=ux*-dir;
+      if(f>=3||f===1){const side=f===1?-1:1,w=q.w0*.5;oc.strokeStyle=SKN.line;oc.lineWidth=lw;oc.beginPath();oc.moveTo(q.k.x+dx*.42+nx*w*side*-1,q.k.y+dy*.42+ny*w*side*-1);oc.lineTo(q.t.x-ux*q.w1*.15+nx*q.w1*.5*side*-1,q.t.y-uy*q.w1*.15+ny*q.w1*.5*side*-1);if(f!==1)oc.stroke()}
+      oc.strokeStyle=SKN.crease;oc.lineWidth=lw*.75;const r=.62,px=q.k.x+dx*r,py=q.k.y+dy*r,w2=(q.w0+(q.w1-q.w0)*r)*.26;oc.beginPath();oc.moveTo(px-uy*w2,py+ux*w2);oc.quadraticCurveTo(px+ux*w2*.5,py+uy*w2*.5,px+uy*w2,py-ux*w2);oc.stroke()}
+    oc.strokeStyle=SKN.crease;oc.lineWidth=lw*.85;oc.beginPath();oc.moveTo(kn[1].x+dir*U*.55,kn[1].y-LS*.55);oc.quadraticCurveTo(cx-dir*U*.15,knY+LS*1.25,cx+dir*U*.35,knY+LS*2.1);oc.stroke();
     oc.restore()});
-  if(!any)return;
-  /* wrist fades into the floor */
   oc.save();oc.globalCompositeOperation='destination-in';const g=oc.createLinearGradient(0,0,0,CH);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(Math.max(0,Math.min(1,fadeTop/CH)),'rgba(0,0,0,1)');g.addColorStop(Math.max(0,Math.min(1,fadeBot/CH)),'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,0)');oc.fillStyle=g;oc.fillRect(0,0,CW,CH);oc.restore();
   c.drawImage(o,0,0)}
 /* little ink sparks where a key is struck */

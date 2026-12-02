@@ -705,10 +705,10 @@
       <p class="note" id="coInfo">اعزف على البيانو بالميدي وسجّل، أو اختر تسجيل من الاستوديو، أو اعزف أغنية في الاستوديو والمدرب يقارن بالنوتات الصحيحة.</p>
     </div>
     <div id="coOut" hidden>
-      <div class="stats" id="coScores" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:20px"></div>
+      <p id="coSum" style="margin:18px 0 0;font-size:17px"></p><div class="coscores" id="coScores"></div>
       <div class="grid2">
-        <div class="card"><h4>قوة الضغط (Velocity) خلال العزف</h4><div class="fig" style="min-height:190px"><canvas id="coVel"></canvas></div><p class="note" id="coVelN"></p></div>
-        <div class="card"><h4>الإيقاع: مبكر أو متأخر</h4><div class="fig" style="min-height:190px"><canvas id="coTim"></canvas></div><p class="note" id="coTimN"></p></div>
+        <div class="card"><h4>قوة ضغطك على المفاتيح</h4><div class="fig" style="min-height:190px"><canvas id="coVel"></canvas></div><p class="note" id="coVelN"></p></div>
+        <div class="card"><h4>هل ضرباتك في وقتها؟</h4><div class="fig" style="min-height:190px"><canvas id="coTim"></canvas></div><p class="note" id="coTimN"></p></div>
       </div>
       <div class="card" style="margin-top:20px" id="cmpBox" hidden><h3>مقارنة مع الأغنية الأصلية</h3>
         <div class="row"><select id="cmpRef" aria-label="الأغنية الأصلية"><option value="auto">تعرّف تلقائي</option></select><button class="pri" id="cmpGo">قارن</button><input type="file" id="cmpFile" accept=".mid,.midi" hidden><button id="cmpUp">الأصلية من ملف MIDI</button></div>

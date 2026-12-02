@@ -7,13 +7,33 @@ function alignSeq(P,R,sub){const n=P.length,m=R.length,INS=.75,DEL=.75,W=m+1;con
   let j=m;if(sub){let best=D[n*W+m];for(let x=1;x<=m;x++)if(D[n*W+x]<best){best=D[n*W+x];j=x}}const cost=D[n*W+j];
   const path=[];let i=n;while(i>0||j>0){if(sub&&i===0)break;const k=i===0?2:j===0?1:B[i*W+j];if(k===0){path.push([i-1,j-1]);i--;j--}else if(k===1){path.push([i-1,-1]);i--}else{path.push([-1,j-1]);j--}}path.reverse();return {cost,path,norm:cost/Math.max(1,n)}}
 async function coachRefs(excludeId){try{await ensureScores()}catch(e){}const refs=[];const add=(id,name,notes,kind)=>{if(notes&&notes.length>=6)refs.push({id,name,kind,notes:notes.map(n=>({m:n.m,t:n.t,d:n.d||.3,v:n.v??.7}))})};
-  Object.entries(DEMOS).forEach(([k,d])=>{const sb=60/d.bpm;add('demo:'+k,d.name,d.n.map(([m,t,dur])=>({m,t:t*sb,d:dur*sb})),'أغنية تعليمية')});
+  Object.entries(DEMOS).forEach(([k,d])=>{const sb=60/d.bpm;add('demo:'+k,d.name,d.n.map(([m,t,dur])=>({m,t:t*sb,d:dur*sb})),d.lib?'من المكتبة':'أغنية تعليمية')});
   if(SONG.notes.length)add('studio',SONG.name||'أغنية الاستوديو',SONG.notes,'الاستوديو');
   if(CO.refFile)add('file',CO.refFile.name,CO.refFile.notes,'ملف MIDI');
   for(const s of SONGS){const d=await IDB.get('songdata:'+s.id);if(d&&d.notes)add('song:'+s.id,s.name,d.notes.filter(n=>n.v>.25),'أغنية حللتها')}
   RECS.forEach(r=>{if(r.id!==excludeId)add('rec:'+r.id,r.name,perfFromEv(r.ev).notes,'تسجيل')});return refs}
-async function identify(perfNotes,excludeId){const P=groupsOf(perfNotes).slice(0,400),refs=await coachRefs(excludeId);const res=[];
-  for(const r of refs){const R=groupsOf(r.notes).slice(0,1500);const a=alignSeq(P,R,true);res.push({r,score:Math.max(0,1-a.norm)})}res.sort((a,b)=>b.score-a.score);return res}
+/* recognition, step 1: melodic fingerprints (transposition-proof interval 4-grams, weighted by rarity) over the whole library
+   step 2: strict note-by-note alignment on the best dozen; final confidence blends both */
+const FP={idx:null,df:null,N:0,p:null};
+function topLine(notes){const g=new Map();notes.forEach(n=>{const k=Math.round(n.t*20);const c=g.get(k);if(!c||n.m>c.m)g.set(k,n)});return [...g.values()].sort((a,b)=>a.t-b.t).map(n=>n.m)}
+function grams(ms){const out=[];for(let i=0;i+4<ms.length;i++){const iv=[];let ok=true;for(let k=0;k<4;k++){const d=ms[i+k+1]-ms[i+k];if(d===0){ok=false;break}iv.push(Math.max(-12,Math.min(12,d)))}if(ok)out.push(iv.join(','))}return out}
+async function fpBuild(prog){if(FP.idx)return;if(FP.p)return FP.p;return FP.p=(async()=>{await libLoad();const n=LIBCAT.packs;for(let i=0;i<n;i++){await libPack(i);prog&&prog(i+1,n)}
+  const idx=[],df=new Map();for(const it of LIBX.items){if(it.lib!==1||it.gen)continue;const b=LIBP[it.id];if(!b)continue;const q=LIBCAT.tpq,e=b.e,ns=[];let t=0;for(let i=0;i<e.length&&ns.length<2400;i+=4){t+=e[i];ns.push({m:e[i+2],t:t/q*60/it.bpm,d:e[i+1]/q*60/it.bpm,h:e[i+3]>=8?'L':'R'})}
+    const set=new Set(grams(topLine(ns.filter(n=>n.h==='R').length>ns.length*.25?ns.filter(n=>n.h==='R'):ns)));const set2=new Set(grams(topLine(ns)));set2.forEach(x=>set.add(x));set.forEach(x=>df.set(x,(df.get(x)||0)+1));idx.push({it,set,ns})}
+  FP.idx=idx;FP.df=df;FP.N=idx.length})()}
+function fpScore(qg,set){let hit=0,tot=0;const seen=new Set();for(const g of qg){if(seen.has(g))continue;seen.add(g);const w=Math.log(1+FP.N/(1+(FP.df.get(g)||0)));tot+=w;if(set.has(g))hit+=w}return tot?hit/tot:0}
+function strictCost(a,b){let hit=0;a.ps.forEach(m=>{if(b.ps.includes(m))hit+=1});const u=a.ps.length+b.ps.length-hit;return 1-hit/Math.max(1,u)}
+async function identify(perfNotes,excludeId){const prog=(i,n)=>{const el=$('#cmpRes');if(el&&i%4===0)el.textContent=`أدوّر في المكتبة كاملة… ${Math.round(i/n*100)}%`};
+  try{await fpBuild(prog)}catch(e){}
+  const P=groupsOf(perfNotes).slice(0,400),qg=grams(topLine(perfNotes)),others=await coachRefs(excludeId);const cand=[];
+  if(FP.idx&&qg.length>=3){const sc=FP.idx.map(x=>({x,f:fpScore(qg,x.set)})).sort((a,b)=>b.f-a.f).slice(0,14);
+    for(const {x,f} of sc){if(f<.12)continue;const id='demo:'+x.it.id;if(others.some(r=>r.id===id))continue;cand.push({r:{id,name:x.it.ar&&x.it.ar!==x.it.t?`${x.it.t} (${x.it.ar})`:x.it.t,kind:(x.it.by||'المكتبة'),notes:x.ns,lib:x.it.id},f})}}
+  others.forEach(r=>{const rg=grams(topLine(r.notes));const set=new Set(rg);let hit=0;const uq=[...new Set(qg)];uq.forEach(g=>{if(set.has(g))hit++});cand.push({r,f:uq.length?hit/uq.length:0})});
+  const res=[];for(const c of cand){const R=groupsOf(c.r.notes).slice(0,1600);const a=alignSeq(P,R,true);let ok=0;a.path.forEach(([i,j])=>{if(i>=0&&j>=0&&strictCost(P[i],R[j])<.5)ok++});const cov=ok/Math.max(1,P.length);
+    const d=Math.max(0,1-a.norm);const score=Math.max(0,Math.min(1,Math.pow(c.f,.75)*(.35+.45*cov+.2*d)));res.push({r:c.r,score,f:c.f,cov})}
+  res.sort((a,b)=>b.score-a.score);return res}
+async function libRefFor(id){const r=await libNotes(id);const it=LIBX.byId[id];DEMOS[id]={name:it.ar||it.t,bpm:r.bpm,n:r.notes.map(n=>[n.m,n.t,n.d,n.h,n.f]),meas:r.meas,lib:1};const sb=60/r.bpm;
+  return {id:'demo:'+id,name:it.ar||it.t,kind:it.by||'المكتبة',notes:r.notes.map(n=>({m:n.m,t:n.t*sb,d:n.d*sb,v:.7}))}}
 function compare(perfNotes,refNotes,bpm){const P=groupsOf(perfNotes),R=groupsOf(refNotes);const al=alignSeq(P,R,true);const out={ok:0,wrong:[],missing:[],extra:[],pairs:[],segs:[],P,R,path:al.path};
   al.path.forEach(([i,j])=>{if(i>=0&&j>=0){const p=P[i],r=R[j];const good=p.ps.filter(m=>r.ps.includes(m)),bad=p.ps.filter(m=>!r.ps.includes(m)),miss=r.ps.filter(m=>!p.ps.includes(m));out.ok+=good.length;out.pairs.push([p.t,r.t]);
       bad.forEach(m=>{const near=miss.length?miss.map(x=>x).sort((a,b)=>Math.abs(a-m)-Math.abs(b-m))[0]:null;out.wrong.push({t:p.t,rt:r.t,m,want:near,d:near!=null?m-near:null})});miss.filter(x=>!out.wrong.some(w=>w.rt===r.t&&w.want===x)).forEach(m=>out.missing.push({rt:r.t,m}));
@@ -30,11 +50,17 @@ const DESC=d=>d==null?'':Math.abs(d)===12?'(نفس النوتة بس أوكتا�
 async function runCompare(){const p=CO.perf;if(!p||p.notes.length<6)return;$('#cmpBox').hidden=false;$('#cmpRes').textContent='أدوّر على الأغنية في مكتبتك…';
   let ref=null,score=0;const pick=$('#cmpRef').value;const refs=await coachRefs(CO.recId);fillCmpRefs(refs);
   if(pick&&pick!=='auto'){ref=refs.find(r=>r.id===pick);if(ref)score=1-alignSeq(groupsOf(p.notes).slice(0,400),groupsOf(ref.notes).slice(0,1500),true).norm;if(ref)return doCompare(ref,score)}
-  const ids=(await identify(p.notes,CO.recId)).filter(x=>x.score>=.3).slice(0,4);CO.cands=ids;
-  if(!ids.length){$('#cmpRes').innerHTML='ما عرفت الأغنية من مكتبتك. وش اسمها؟ ارفع الأصلية كملف MIDI (زر "الأصلية من ملف MIDI")، أو حللها في صفحة "حلّل أغنية" وارجع، أو اخترها من القائمة فوق.';CO.cmp=null;return}
-  const top=ids[0];$('#cmpRes').innerHTML=`<div class="ask"><p style="margin:0 0 8px;font-size:18px">شكلك عزفت: <b>${esc(top.r.name)}</b> <span class="note">(${top.r.kind} · تشابه ${Math.round(top.score*100)}%)</span></p><p class="note" style="margin:0 0 10px">صح؟ أقارن عزفك فيها؟</p>
-    <div class="row"><button class="pri" data-cand="0">إيه، هي</button>${ids.slice(1).map((c,k)=>`<button data-cand="${k+1}">لا، هي ${esc(c.r.name)}</button>`).join('')}<button data-cand="none">لا، ولا وحدة منها</button></div></div>`;
-  $('#cmpRes').onclick=e=>{const b=e.target.closest('[data-cand]');if(!b)return;if(b.dataset.cand==='none'){$('#cmpRes').innerHTML='وش اسم الأغنية؟ اخترها من القائمة فوق، أو ارفع الأصلية كملف MIDI، أو حللها في "حلّل أغنية" وارجع.';return}const c=CO.cands[+b.dataset.cand];$('#cmpRef').value=c.r.id;doCompare(c.r,c.score)};CO.cmp=null}
+  const all=await identify(p.notes,CO.recId);const ids=all.filter(x=>x.score>=.28).slice(0,5);CO.cands=ids;
+  const top=ids[0],sure=top&&top.score>=.55&&(!ids[1]||top.score-ids[1].score>=.08);
+  const pct=x=>Math.round(x.score*100);
+  $('#cmpRes').innerHTML=`<div class="ask">${top?`<p style="margin:0 0 8px;font-size:18px">${sure?'شكلك عزفت':'يمكن عزفت'}: <b>${esc(top.r.name)}</b> <span class="note">(${esc(top.r.kind)} · ثقة ${pct(top)}%)</span></p>
+      <p class="note" style="margin:0 0 10px">${sure?'صح؟ أقارن عزفك فيها؟':'مو متأكد. اختار الصح من القائمة أو دوّرها بنفسك.'}</p>`:'<p style="margin:0 0 8px;font-size:18px">ما عرفت المعزوفة</p><p class="note" style="margin:0 0 10px">دوّرها بالاسم تحت وأقارن عزفك فيها.</p>'}
+    <div class="cands">${ids.map((c,k)=>`<button class="${k===0&&sure?'pri':''}" data-cand="${k}"><b>${esc(c.r.name)}</b><span>${esc(c.r.kind)}</span><i style="--p:${pct(c)}%"></i><em>${pct(c)}%</em></button>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><input type="search" id="candQ" placeholder="مو موجودة؟ اكتب اسمها: إليزه، Moonlight، Chopin…" style="flex:1 1 240px"></div><div class="cands" id="candHits"></div></div>`;
+  const qIn=$('#candQ');qIn.oninput=async()=>{await libLoad().catch(()=>{});const q=qIn.value.trim().toLowerCase();if(q.length<2){$('#candHits').innerHTML='';return}
+    const hits=LIBX.items.filter(it=>it.lib===1&&!it.gen&&(it.t+' '+(it.ar||'')+' '+(it.by||'')).toLowerCase().includes(q)).slice(0,8);$('#candHits').innerHTML=hits.map(it=>`<button data-lib="${esc(it.id)}"><b>${esc(it.t)}</b><span>${esc((it.ar&&it.ar!==it.t?it.ar+' · ':'')+(it.by||''))}</span></button>`).join('')||'<p class="note">ما لقيت شي بهالاسم في المكتبة. ارفع الأصلية كملف MIDI من الزر فوق.</p>'};
+  $('#cmpRes').onclick=async e=>{const b=e.target.closest('[data-cand],[data-lib]');if(!b)return;if(b.dataset.lib){$('#cmpRes').textContent='أجهّز النوتات…';try{const ref=await libRefFor(b.dataset.lib);const sc=1-alignSeq(groupsOf(p.notes).slice(0,400),groupsOf(ref.notes).slice(0,1600),true).norm;doCompare(ref,sc)}catch(err){$('#cmpRes').textContent='ما قدرت أحمّل النوتات'}return}
+    const c=CO.cands[+b.dataset.cand];if(c.r.lib){try{const ref=await libRefFor(c.r.lib);doCompare(ref,c.score)}catch(err){doCompare(c.r,c.score)}return}doCompare(c.r,c.score)};CO.cmp=null}
 async function doCompare(ref,score){const p=CO.perf;$('#cmpRes').onclick=null;
   const bpm=ref.id.startsWith('demo:')?DEMOS[ref.id.slice(5)].bpm:null;let rn=ref.notes,handNote='';const lo=Math.min(...p.notes.map(n=>n.m)),hi=Math.max(...p.notes.map(n=>n.m));
   const below=rn.filter(n=>n.m<lo-4).length/rn.length,above=rn.filter(n=>n.m>hi+4).length/rn.length;if(lo>=S.split-2&&below>.12){rn=rn.filter(n=>n.m>=lo-4);handNote='قارنت باليد اليمين بس، لأنك عزفتها لحالها.'}else if(hi<S.split+2&&above>.12){rn=rn.filter(n=>n.m<=hi+4);handNote='قارنت باليد اليسار بس، لأنك عزفتها لحالها.'}

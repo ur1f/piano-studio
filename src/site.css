@@ -398,3 +398,13 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
 .pnum{font:700 30px/1 var(--disp);color:var(--goldd);text-align:center}.pprog{height:5px;border-radius:3px;background:var(--soft);overflow:hidden}.pprog i{display:block;height:100%;background:var(--maj)}
 .punit{margin:6px 0 22px;padding-inline-start:60px}.punit h4{margin:10px 0 0;font-size:16px;color:var(--mute)}
 @media(max-width:700px){.plevel>summary{grid-template-columns:36px minmax(0,1fr) 60px}.plevel>summary .ltr{display:none}.punit{padding-inline-start:0}.plist li{grid-template-columns:24px minmax(0,1fr)}.pact{grid-column:2;justify-content:flex-start}}
+
+.cands{display:grid;gap:8px;margin-top:6px}.cands button{display:grid;grid-template-columns:minmax(0,1fr) 70px 48px;align-items:center;gap:4px 12px;text-align:start;justify-content:stretch;min-height:52px;padding:8px 14px}
+.cands button b{font-weight:600}.cands button span{grid-row:2;color:var(--mute);font-size:13px}.cands button.pri span{color:inherit;opacity:.75}
+.cands button i{grid-row:1/3;grid-column:2;height:6px;border-radius:3px;background:linear-gradient(to left,var(--maj) var(--p),var(--line) var(--p))}.cands button em{grid-row:1/3;grid-column:3;font-style:normal;font-weight:600;direction:ltr}
+#candHits button{grid-template-columns:minmax(0,1fr)}
+
+.coscores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:14px}
+.coscores .sc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card);display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline}
+.coscores .sct{font-weight:600}.coscores b{font:700 30px/1 var(--ui);direction:ltr;grid-row:1/3;grid-column:2}.coscores b small{font-size:13px;font-weight:500;opacity:.6}
+.coscores em{font-style:normal;font-size:14px;font-weight:600}.coscores p{grid-column:1/-1;margin:8px 0 0;font-size:14px;color:var(--mute);line-height:1.6}
