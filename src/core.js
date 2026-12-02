@@ -1,3 +1,4 @@
+(()=>{const raf0=window.requestAnimationFrame.bind(window),MIN=1000/250;window.requestAnimationFrame=cb=>{const req=performance.now();const w=t=>{if(performance.now()-req<MIN-.5)return raf0(w);cb(t)};return raf0(w)}})();
 const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const NF=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const SOL=['دو','دو#','ري','ري#','مي','فا','فا#','صول','صول#','لا','لا#','سي'];
