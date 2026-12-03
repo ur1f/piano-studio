@@ -1470,10 +1470,12 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
   out(){return this.outSel&&this.access?this.access.outputs.get(this.outSel):null},
   send(bytes){const o=this.out();if(o){try{o.send(bytes)}catch(e){}}},
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);for(let m=21;m<=108;m++)o.send([0x80,m,0])}catch(e){}},
-  msg(ev,inp){this.lastMsg=performance.now();const dd=document.getElementById('midiDot');if(dd&&(ev.data[0]&0xf0)===0x90){dd.classList.add('hit');clearTimeout(this._ht);this._ht=setTimeout(()=>dd.classList.remove('hit'),120)}if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;
+  /* never listen to a port we send to: loopMIDI hands our own notes straight back and they would loop forever */
+  isLoop(inp){const n=inp&&inp.name;if(!n)return false;const outs=[];if(typeof EXT!=='undefined'&&EXT.on){const o=EXT.out();outs.push(o?o.name:'');if(EXT.port){const p=this.outputs.find(x=>x.id===EXT.port);if(p)outs.push(p.name)}}const so=this.out();if(so)outs.push(so.name);return outs.some(x=>x&&x===n)||(typeof EXT!=='undefined'&&EXT.on&&/loopmidi|loopbe|virtual/i.test(n))},
+  msg(ev,inp){if(this.isLoop(inp))return;this.lastMsg=performance.now();const dd=document.getElementById('midiDot');if(dd&&(ev.data[0]&0xf0)===0x90){dd.classList.add('hit');clearTimeout(this._ht);this._ht=setTimeout(()=>dd.classList.remove('hit'),120)}if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;
     if(cmd===0x90&&d2>0)BUS.emit('on',d1,d2/127,'midi');else if(cmd===0x80||(cmd===0x90&&d2===0))BUS.emit('off',d1,0,'midi');
     else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,0,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
-  upd(){const d=$('#midiDot');if(d){const n=this.inputs.length,busy=this.busy&&this.inputs.length&&this.inputs.every(i=>this.busy.has(i.id));d.classList.toggle('on',n>0&&!busy);d.classList.toggle('busy',!!busy);$('span',d).textContent=busy?'الميدي مستخدم في برنامج ثاني':n?(n===1?this.inputs[0].name:n+' أجهزة ميدي'):'وصّل الميدي';d.title=busy?'سكّر البرنامج الثاني اللي ماسك البيانو (مثل النسخة القديمة أو برنامج الصوت)، وبعدين اضغط هنا':'توصيل الميدي'}this.listeners.forEach(f=>f())}};
+  upd(){const d=$('#midiDot');if(d){const real=this.inputs.filter(i=>!this.isLoop(i)),n=real.length,busy=this.busy&&this.inputs.length&&this.inputs.every(i=>this.busy.has(i.id));d.classList.toggle('on',n>0&&!busy);d.classList.toggle('busy',!!busy);$('span',d).textContent=busy?'الميدي مستخدم في برنامج ثاني':n?(n===1?real[0].name:n+' أجهزة ميدي'):'وصّل الميدي';d.title=busy?'سكّر البرنامج الثاني اللي ماسك البيانو (مثل النسخة القديمة أو برنامج الصوت)، وبعدين اضغط هنا':'توصيل الميدي'}this.listeners.forEach(f=>f())}};
 BUS.on((type,a,b,src)=>{if(src==='silent'||!MIDI.outSel)return;if(EXT.on&&EXT.port===MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
   if(type==='on')MIDI.send([0x90,a,Math.max(1,Math.round(b*127))]);else if(type==='off')MIDI.send([0x80,a,0]);else if(type==='pedal')MIDI.send([0xb0,64,a?127:0])});
 /* external sound: Noire (or any Kontakt / VST library) through a virtual MIDI cable; every note the app makes goes there with sample-accurate timestamps */
@@ -1484,7 +1486,7 @@ const EXT={on:store.get('extOn',false),port:store.get('extPort',''),
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);o.send([0xb0,120,0])}catch(e){}},
   pick(){const ins=new Set(MIDI.inputs.map(i=>i.name)),outs=MIDI.outputs.filter(o=>!/wavetable|microsoft gs/i.test(o.name));
     return outs.find(o=>/loopmidi|loopbe|virtual|kontakt|noire|ext/i.test(o.name))||outs.find(o=>!ins.has(o.name))||null},
-  set(on,port){if(this.on&&!on)this.panic();this.on=on;if(port!==undefined)this.port=port;store.set('extOn',this.on);store.set('extPort',this.port);if(this.on&&MIDI.outSel===this.port){}this.listeners.forEach(f=>f())},
+  set(on,port){if(this.on&&!on)this.panic();try{[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'silent'))}catch(e){}this.on=on;if(port!==undefined)this.port=port;store.set('extOn',this.on);store.set('extPort',this.port);if(this.on&&MIDI.outSel===this.port){}this.listeners.forEach(f=>f())},
   listeners:[]};
 /* computer keyboard → notes (layout independent via e.code) */
 const KEYMAP={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14,KeyP:15,Semicolon:16,Quote:17};
