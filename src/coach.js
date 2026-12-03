@@ -9,7 +9,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-coach="song"]')
 const perfFromEv=ev=>{const open=new Map(),notes=[],ped=[];ev.forEach(([t,k,a,v])=>{const s=t/1000;if(k===1){if(open.has(a)){const n=open.get(a);n.d=Math.max(.03,s-n.t);notes.push(n)}open.set(a,{m:a,t:s,v:v/127})}else if(k===0&&open.has(a)){const n=open.get(a);n.d=Math.max(.03,s-n.t);notes.push(n);open.delete(a)}else if(k===2)ped.push([s,!!a])});
   open.forEach(n=>{n.d=.3;notes.push(n)});notes.forEach(n=>n.h=n.m<S.split?'L':'R');return {notes:notes.sort((a,b)=>a.t-b.t),ped,midi:true}};
 const perfFromRec=r=>perfFromEv(r.ev);
-function perfFromSong(){const played=SONG.log.filter(l=>l.ok).map(l=>({m:l.m,t:l.exp+(l.dt||0),d:.2,v:l.v,h:l.h}));return {notes:played,ped:[],midi:true,song:{name:SONG.name,log:SONG.log.slice(),wait:SONG.wait,hand:SONG.hand}}}
+function perfFromSong(){const played=SONG.log.filter(l=>l.ok).map(l=>({m:l.m,t:l.exp+(l.dt||0),d:.2,v:l.v,h:l.h}));return {notes:played,ped:SONG.log.filter(l=>l.ped!=null).map(l=>[l.at,!!l.ped]),midi:true,song:{name:SONG.name,log:SONG.log.slice(),wait:SONG.wait,hand:SONG.hand}}}
 $('#coUp').onclick=()=>$('#coFile').click();
 $('#coFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#coInfo').textContent='أقرا الملف…';
   try{if(/\.midi?$/i.test(f.name)){const ns=parseMidi(await f.arrayBuffer()).map(n=>({...n,t:n.t-1}));runCoach({notes:ns,ped:[],midi:true},f.name);return}

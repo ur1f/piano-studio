@@ -15,7 +15,7 @@ function libPack(i){const n='libp'+String(i).padStart(2,'0')+'.js';return LIBX.p
 async function libNotes(id){await libLoad();const it=LIBX.byId[id];if(!it)throw new Error('ما لقيت المعزوفة');
   if(it.gen)return it.gen();
   await libPack(it.p);const b=LIBP[id],q=LIBCAT.tpq,e=b.e,notes=[];let t=0;
-  for(let i=0;i<e.length;i+=4){t+=e[i];const hf=e[i+3];notes.push({m:e[i+2],t:t/q,d:e[i+1]/q,h:hf>=8?'L':'R',f:(hf&7)||undefined})}
+  for(let i=0;i<e.length;i+=4){t+=e[i];const hf=e[i+3];notes.push({m:e[i+2],t:t/q,d:e[i+1]/q,h:hf>=8?'L':'R',f:(hf&7)||undefined,i:notes.length})}
   return {notes,meas:b.m.map(x=>x/q),bpm:it.bpm}}
 /* simpler versions made from the real score */
 function verNotes(N,meas,v){if(v==='full'||!N.some(n=>n.h==='L'))return v==='mel'?topLine(N.filter(n=>n.h==='R')):N.map(n=>({...n}));
@@ -39,15 +39,26 @@ function estLv(ns,bpm){if(!ns.length)return 1;const sp=60/bpm,on=[...new Set(ns.
   const s=.62*Math.min(nps,14)+.25*Math.min(on.length/dur,10)+2.2*ch3+(two?1.3:-1);return 1+[3.2,5.2,8.2,12.5].filter(x=>s>x).length}
 async function playLib(id,v){if(id.startsWith('demo:')){location.hash='#studio';await loadDemo(id.slice(5));SONG.lib={id,v:'full'};return}
   location.hash='#studio';msg('أجهّز النوتات…',8000);let r;try{r=await libNotes(id)}catch(e){msg('ما قدرت أحمّل النوتات. تأكد من الاتصال وجرّب مرة ثانية',5000);return}
-  const it=LIBX.byId[id];v=v||'full';const ns=verNotes(r.notes,r.meas,v);const sb=60/r.bpm;const keepRate=SONG.rate;
-  SONG._meas=r.meas.map(b=>b*sb+1);SONG._lib={id,v};setSong(ns.map(n=>({m:n.m,t:n.t*sb+1,d:Math.max(.06,n.d*sb*.95),h:n.h,f:n.f,v:.7})),(it.ar||it.t)+(v!=='full'?' · '+VERS[v]:''));
+  const it=LIBX.byId[id];v=v||'full';let ns=verNotes(r.notes,r.meas,v);if(v!=='full')ns=ns.map(n=>({...n,simp:1}));const keepRate=SONG.rate;
+  const H=await humData(it);const pm=perfMode(it,H);let E;
+  if(pm[0]==='h'&&H&&H.p[+pm.slice(1)])E=expressHuman(ns,r.meas,H.p[+pm.slice(1)],it);
+  else if(pm==='model')E=expressModel(ns,r.meas,r.bpm,it);
+  else{const sb=60/r.bpm;E={notes:ns.map(n=>({...n,t:n.t*sb,d:Math.max(.06,n.d*sb*.95),v:.7})),meas:r.meas.map(b=>b*sb),ped:[]}}
+  const t0=Math.min(...E.notes.map(n=>n.t)),off=1-Math.min(t0,E.meas[0]??t0);
+  SONG._meas=E.meas.map(b=>b+off);SONG._ped=(E.ped||[]).map(p=>({...p,t:p.t+off}));SONG._soft=(E.soft||[]).map(p=>({...p,t:p.t+off}));SONG._perf={mode:pm,human:H?H.p.map(p=>p.who):[]};SONG._lib={id,v};
+  setSong(E.notes.map(n=>({m:n.m,t:n.t+off,d:n.d,h:n.h,f:n.f,v:n.v})),(it.ar||it.t)+(v!=='full'?' · '+VERS[v]:''));
   if(SONG.lib&&SONG.lib.id===id&&keepRate)SONG.rate=keepRate;
   DEMOS[id]={name:it.ar||it.t,bpm:r.bpm,n:r.notes.map(n=>[n.m,n.t,n.d,n.h,n.f]),meas:r.meas,lib:1};
   const rec=(store.get('libRecent',[])||[]).filter(x=>x.id!==id);rec.unshift({id,n:it.ar||it.t,v,at:Date.now()});store.set('libRecent',rec.slice(0,15));fillSongSel();
   const sel=$('#stSong');let o=sel.querySelector('option[value="lib@cur"]');if(!o){o=document.createElement('option');o.value='lib@cur';sel.insertBefore(o,sel.children[1])}o.textContent='الحين: '+(it.ar||it.t)+(v!=='full'?' · '+VERS[v]:'');sel.value='lib@cur';
   updVerUI(it,r)}
 window.playLib=playLib;
-function updVerUI(it,r){const w=$('#sgVerW');if(!it||!SONG.lib){w.hidden=true;return}const two=it.h===2||(r&&r.notes.some(n=>n.h==='L'));const vs=two?['mel','easy','mid','full']:['mel','full'];
+/* how the piece is played back: a real pianist, the expression model, or flat */
+function perfMode(it,H){const all=store.get('perfMode',{});let m=all[it.id]||store.get('perfDef','auto');if(m==='auto')m=H&&H.p.length?'h0':'model';if(m[0]==='h'&&!(H&&H.p[+m.slice(1)]))m='model';return m}
+function updPerfUI(){const w=$('#sgPerfW');const P=SONG.perf;if(!SONG.lib||!P){w.hidden=true;return}w.hidden=false;
+  $('#sgPerf').innerHTML=P.human.map((who,i)=>`<option value="h${i}">عزف بشري ${P.human.length>1?(i+1)+' ':''}(${esc(who.replace(/\d+M?$/,''))})</option>`).join('')+'<option value="model">تعبيري (محسوب)</option><option value="flat">آلي (بدون تعبير)</option>';$('#sgPerf').value=P.mode}
+$('#sgPerf').onchange=e=>{if(!SONG.lib)return;const all=store.get('perfMode',{});all[SONG.lib.id]=e.target.value;store.set('perfMode',all);playLib(SONG.lib.id,SONG.lib.v)};
+function updVerUI(it,r){updPerfUI();const w=$('#sgVerW');if(!it||!SONG.lib){w.hidden=true;return}const two=it.h===2||(r&&r.notes.some(n=>n.h==='L'));const vs=two?['mel','easy','mid','full']:['mel','full'];
   w.hidden=false;$('#sgVer').innerHTML=vs.map(k=>{const lv=r?estLv(verNotes(r.notes,r.meas,k),r.bpm):'';return `<option value="${k}">${VERS[k]}${lv?' · '+LVN[k==='full'?it.lv||lv:lv]:''}</option>`}).join('');$('#sgVer').value=SONG.lib.v}
 $('#sgVer').onchange=e=>{if(SONG.lib)playLib(SONG.lib.id,e.target.value)};
 async function libCoachRefs(){await libLoad().catch(()=>{});const ids=new Set((store.get('libRecent',[])||[]).map(x=>x.id));Object.entries(store.get('libStatus',{})).forEach(([k,v])=>{if(v>0)ids.add(k)});

@@ -83,11 +83,11 @@ class Engine{
     oscs.forEach(o=>{o.start(t);o.stop(end+.05)});
     return {m,t,end,release:(tt)=>{tt=Math.max(tt,t+.01);if(tt>=end)return;rel.gain.setValueAtTime(1,tt);rel.gain.setTargetAtTime(0,tt,relT/3);oscs.forEach(o=>{try{o.stop(tt+relT*2.5)}catch(e){}})}}}
   noteOn(m,vel=.8,t){t=t??this.now();const old=this.voices.get(m);if(old){old.forEach(v=>v.release(t,true));}
-    if(EXT.live(this)){EXT.send([0x90,m,Math.max(1,Math.min(127,Math.round(vel*127)))],this,t);this.voices.set(m,[{m,t,release:tt=>EXT.send([0x80,m,0],this,tt)}]);return}
+    if(this.softPed)vel*=.8;if(EXT.live(this)){EXT.send([0x90,m,Math.max(1,Math.min(127,Math.round(vel*127)))],this,t);this.voices.set(m,[{m,t,release:tt=>EXT.send([0x80,m,0],this,tt)}]);return}
     let n=0;this.voices.forEach(a=>n+=a.length);if(n>140){const k=this.voices.keys().next().value;this.voices.get(k).forEach(v=>v.release(t));this.voices.delete(k)}
     this.voices.set(m,[this.voice(m,vel,t)]);this.pend.delete(m)}
   noteOff(m,t){t=t??this.now();if(EXT.live(this)){const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}return}if(this.sus){this.pend.add(m);return}const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}}
-  pedal(on,t){t=t??this.now();if(EXT.live(this)){EXT.send([0xb0,64,on?127:0],this,t);this.sus=on;return}if(on!==this.sus&&(this.inst==='grand'||this.inst==='felt')){const pb=SG.pedalBuf(on);if(pb){try{const ps=this.ctx.createBufferSource();ps.buffer=pb;const pg=this.ctx.createGain();pg.gain.value=.09;ps.connect(pg);pg.connect(this.bus);ps.start(t)}catch(e){}}}this.sus=on;try{this.symG.gain.setTargetAtTime(on&&(this.inst==='grand'||this.inst==='felt'||this.inst==='piano')?.07:0,t,on?.08:.25)}catch(e){}if(!on){this.pend.forEach(m=>{const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}});this.pend.clear()}}
+  pedal(on,t,val){t=t??this.now();if(EXT.live(this)){EXT.send([0xb0,64,val!=null?Math.max(0,Math.min(127,Math.round(val*127))):on?127:0],this,t);this.sus=on;return}if(on!==this.sus&&(this.inst==='grand'||this.inst==='felt')){const pb=SG.pedalBuf(on);if(pb){try{const ps=this.ctx.createBufferSource();ps.buffer=pb;const pg=this.ctx.createGain();pg.gain.value=.09;ps.connect(pg);pg.connect(this.bus);ps.start(t)}catch(e){}}}this.sus=on;try{this.symG.gain.setTargetAtTime(on&&(this.inst==='grand'||this.inst==='felt'||this.inst==='piano')?.07:0,t,on?.08:.25)}catch(e){}if(!on){this.pend.forEach(m=>{const a=this.voices.get(m);if(a){a.forEach(v=>v.release(t));this.voices.delete(m)}});this.pend.clear()}}
   allOff(){const t=this.now();if(EXT.live(this))EXT.panic();this.voices.forEach(a=>a.forEach(v=>v.release(t)));this.voices.clear();this.pend.clear();this.sus=false}
 }
 let AC=null,ENG=null;
@@ -172,7 +172,7 @@ const BUS={fns:[],held:new Map(),pedal:false,on(f){this.fns.push(f)},
   emit(type,a,b,src){if(type==='on'){this.held.set(a,b)}else if(type==='off'){this.held.delete(a)}else if(type==='pedal'){this.pedal=a}
     this.fns.forEach(f=>{try{f(type,a,b,src)}catch(e){console.error(e)}})}};
 /* sound follows bus for live sources */
-BUS.on((type,a,b,src)=>{if(src==='silent')return;if(src==='midi'&&EXT.on&&EXT.out())return;const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';if(type==='on'&&sound)eng().noteOn(a,b);else if(type==='off'&&ENG)ENG.noteOff(a);else if(type==='pedal'&&ENG)ENG.pedal(a)});
+BUS.on((type,a,b,src)=>{if(src==='silent')return;if(src==='play'&&window.__mute)return;if(src==='midi'&&EXT.on&&EXT.out())return;const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';if(type==='on'&&sound)eng().noteOn(a,b);else if(type==='off'&&ENG)ENG.noteOff(a);else if(type==='pedal'&&ENG)ENG.pedal(a,undefined,b>0?b:null)});
 const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut',''),thru:store.get('midiThru',true),state:'idle',err:'',listeners:[],
   async connect(){if(!navigator.requestMIDIAccess){this.state='unsupported';this.upd();return false}
     try{this.access=await navigator.requestMIDIAccess({sysex:false});this.state='ok';this.access.onstatechange=()=>this.scan();this.scan();return true}
@@ -185,9 +185,9 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
   isLoop(inp){const n=inp&&inp.name;if(!n)return false;const outs=[];if(typeof EXT!=='undefined'&&EXT.on){const o=EXT.out();outs.push(o?o.name:'');if(EXT.port){const p=this.outputs.find(x=>x.id===EXT.port);if(p)outs.push(p.name)}}const so=this.out();if(so&&/loopmidi|loopbe|virtual/i.test(so.name))outs.push(so.name);return outs.some(x=>x&&x===n)||(typeof EXT!=='undefined'&&EXT.on&&/loopmidi|loopbe|virtual/i.test(n))},
   msg(ev,inp){if(this.isLoop(inp))return;this.lastMsg=performance.now();const dd=document.getElementById('midiDot');if(dd&&(ev.data[0]&0xf0)===0x90){dd.classList.add('hit');clearTimeout(this._ht);this._ht=setTimeout(()=>dd.classList.remove('hit'),120)}if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;if(EXT.on&&EXT.out()&&s<0xf0)EXT.raw(ev.data);
     if(cmd===0x90&&d2>0)BUS.emit('on',d1,d2/127,'midi');else if(cmd===0x80||(cmd===0x90&&d2===0))BUS.emit('off',d1,0,'midi');
-    else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,0,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
+    else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,d2/127,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
   upd(){const d=$('#midiDot');if(d){const real=this.inputs.filter(i=>!this.isLoop(i)),n=real.length,busy=this.busy&&this.inputs.length&&this.inputs.every(i=>this.busy.has(i.id));d.classList.toggle('on',n>0&&!busy);d.classList.toggle('busy',!!busy);$('span',d).textContent=busy?'الميدي مستخدم في برنامج ثاني':n?(n===1?real[0].name:n+' أجهزة ميدي'):'وصّل الميدي';d.title=busy?'سكّر البرنامج الثاني اللي ماسك البيانو (مثل النسخة القديمة أو برنامج الصوت)، وبعدين اضغط هنا':'توصيل الميدي'}this.listeners.forEach(f=>f())}};
-BUS.on((type,a,b,src)=>{if(src==='silent'||!MIDI.outSel)return;if(EXT.on&&EXT.port===MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
+BUS.on((type,a,b,src)=>{if(src==='silent'||!MIDI.outSel)return;if(src==='play'&&window.__mute)return;if(EXT.on&&EXT.port===MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
   if(type==='on')MIDI.send([0x90,a,Math.max(1,Math.round(b*127))]);else if(type==='off')MIDI.send([0x80,a,0]);else if(type==='pedal')MIDI.send([0xb0,64,a?127:0])});
 /* external sound: Noire (or any Kontakt / VST library) through a virtual MIDI cable; every note the app makes goes there with sample-accurate timestamps */
 const EXT={on:store.get('extOn',false),port:store.get('extPort',''),pname:store.get('extName',''),
@@ -254,7 +254,7 @@ async function downloadOffline(){toast('أجهّز النسخة…');let html=''
     if(code){code=code.replace(/<\/script/gi,'<\\/script');html=html.replace(/<\/body>\s*<\/html>\s*$/i,`<script type="text/plain" data-lib="${lib}">${code}<\/script>\n</body>\n</html>\n`)}}
   return saveFile('piano-studio.html',html,'text/html')}
 /* ---------- router ---------- */
-const PAGES=['home','path','basics','lessons','pieces','studio','edit','mysong','coach','train'];
+const PAGES=['home','path','basics','lessons','pieces','studio','edit','mysong','coach','train','find','todo'];
 function route(){const h=(location.hash||'#home').slice(1);let pg=PAGES.includes(h)?h:null,el=null;
   if(!pg){el=document.getElementById(h);const p=el&&el.closest('.page');pg=p?p.id:'home'}
   $$('.page').forEach(p=>p.classList.toggle('show',p.id===pg));$$('.top a[href^="#"]').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+pg));
