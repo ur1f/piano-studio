@@ -124,3 +124,9 @@ function wishNewDlg(){let d=$('#wishNew');if(!d){d=document.createElement('dialo
     wishG='req';store.set('wishG',wishG);d.close();wishRender();if(file)await wishAttach(w,file);else toast(`انضافت «${t}». حط ملفها متى ما جهز`)};
   d.showModal()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-wish-new]')){e.preventDefault();wishNewDlg()}});
+
+/* library songs without notes: the file you add is kept, linked to that card (and to your «أغانيي» list) */
+window.libSlot=it=>{const t=(it.t||'').toLowerCase().trim();return WISH.find(x=>x.lib===it.id)||WISH.find(x=>!x.lib&&x.t.toLowerCase().trim()===t)};
+window.libAttach=id=>{const it=LIBX.byId[id];if(!it)return;let w=libSlot(it);if(!w){w={id:'w'+Date.now().toString(36),t:it.t,a:it.by||'',g:it.ty==='s'?'pop':'modern',req:1};WISH.unshift(w);const sn=store.get('wishSeen',[]);sn.push(it.t);store.set('wishSeen',sn)}w.lib=id;saveWish();
+  let inp=$('#libAttachF');if(!inp){inp=document.createElement('input');inp.type='file';inp.id='libAttachF';inp.hidden=true;inp.accept='.mid,.midi,audio/midi,.mxl,.musicxml,.xml,audio/*,video/*';document.body.appendChild(inp)}
+  inp.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;await wishAttach(w,f);try{renderLib()}catch(err){}wishRender()};inp.click()};
