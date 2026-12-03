@@ -564,7 +564,7 @@ $('#tnWidth').addEventListener('input',()=>{if(ENG)ENG.setStereo()});$('#tnFlip'
   const test=()=>{eng();[[48,.62],[55,.6],[60,.66],[64,.7],[67,.72]].forEach(([m,v],i)=>tone(m,i*.09,2.4,v))};
   const tryPick=()=>{const o=EXT.pick();if(!o)return false;if(MIDI.outSel===o.id){MIDI.outSel='';store.set('midiOut','')}if(!settingsSound.on){settingsSound.on=true;store.set('sound',settingsSound);const c=$('#stSnd');if(c)c.checked=true}
     const was=EXT.on&&EXT.port===o.id;EXT.set(true,o.id);waiting=false;ui();if(!was){toast('وصلنا بـ '+o.name+' ✓ لو سمعت الكورد من نوار يعني كل شي تمام');setTimeout(test,250)}return true};
-  MIDI.listeners.push(()=>{if(waiting||(EXT.on&&!EXT.out()))tryPick();ui()});EXT.listeners.push(ui);
+  MIDI.listeners.push(()=>{if(waiting)tryPick();ui()});EXT.listeners.push(ui);
   $('#extGo').onclick=async()=>{if(!MIDI.access){const ok=await MIDI.connect();if(!ok){$('#extState').textContent='المتصفح ما سمح بالميدي';return}}waiting=true;if(!tryPick())ui()};
   $('#extTest').onclick=test;$('#extOff').onclick=()=>{waiting=false;EXT.set(false);ui();toast('رجع صوت البرنامج')};
   if(EXT.on&&!MIDI.access)MIDI.connect().then(()=>{if(!EXT.out())tryPick();ui()});ui()})();

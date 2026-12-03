@@ -1485,7 +1485,7 @@ const EXT={on:store.get('extOn',false),port:store.get('extPort',''),pname:store.
   send(b,e,t){const o=this.out();if(!o)return;try{const ts=e&&t!=null?performance.now()+Math.max(0,t-e.ctx.currentTime)*1000:undefined;o.send(b,ts)}catch(x){}},
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);o.send([0xb0,120,0])}catch(e){}},
   pick(){const ins=new Set(MIDI.inputs.map(i=>i.name)),outs=MIDI.outputs.filter(o=>!/wavetable|microsoft gs/i.test(o.name));
-    return outs.find(o=>/loopmidi|loopbe|virtual|kontakt|noire|ext/i.test(o.name))||outs.find(o=>!ins.has(o.name))||null},
+    return outs.find(o=>/loopmidi|loopbe|virtual|kontakt|noire/i.test(o.name))||null},
   set(on,port){if(this.on&&!on)this.panic();if(on&&MIDI.outSel){MIDI.panic();MIDI.outSel='';store.set('midiOut','');const so=document.getElementById('stOut');if(so)so.value=''}try{[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'silent'))}catch(e){}this.on=on;if(port!==undefined){this.port=port;const o=MIDI.access&&MIDI.access.outputs.get(port);this.pname=o?o.name:'';store.set('extName',this.pname)}store.set('extOn',this.on);store.set('extPort',this.port);if(this.on&&MIDI.outSel===this.port){}this.listeners.forEach(f=>f())},
   listeners:[]};
 /* computer keyboard → notes (layout independent via e.code) */
@@ -2432,7 +2432,7 @@ $('#tnWidth').addEventListener('input',()=>{if(ENG)ENG.setStereo()});$('#tnFlip'
   const test=()=>{eng();[[48,.62],[55,.6],[60,.66],[64,.7],[67,.72]].forEach(([m,v],i)=>tone(m,i*.09,2.4,v))};
   const tryPick=()=>{const o=EXT.pick();if(!o)return false;if(MIDI.outSel===o.id){MIDI.outSel='';store.set('midiOut','')}if(!settingsSound.on){settingsSound.on=true;store.set('sound',settingsSound);const c=$('#stSnd');if(c)c.checked=true}
     const was=EXT.on&&EXT.port===o.id;EXT.set(true,o.id);waiting=false;ui();if(!was){toast('وصلنا بـ '+o.name+' ✓ لو سمعت الكورد من نوار يعني كل شي تمام');setTimeout(test,250)}return true};
-  MIDI.listeners.push(()=>{if(waiting||(EXT.on&&!EXT.out()))tryPick();ui()});EXT.listeners.push(ui);
+  MIDI.listeners.push(()=>{if(waiting)tryPick();ui()});EXT.listeners.push(ui);
   $('#extGo').onclick=async()=>{if(!MIDI.access){const ok=await MIDI.connect();if(!ok){$('#extState').textContent='المتصفح ما سمح بالميدي';return}}waiting=true;if(!tryPick())ui()};
   $('#extTest').onclick=test;$('#extOff').onclick=()=>{waiting=false;EXT.set(false);ui();toast('رجع صوت البرنامج')};
   if(EXT.on&&!MIDI.access)MIDI.connect().then(()=>{if(!EXT.out())tryPick();ui()});ui()})();
