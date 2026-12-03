@@ -571,6 +571,11 @@ label.tg{display:flex!important;align-items:center;gap:8px;color:var(--link)!imp
 body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 #plNewList{min-height:40px;padding:6px 12px;border-radius:10px}
 
+.wishNewB{margin-inline-start:10px;min-height:32px;padding:3px 12px;font-size:.88em}
+.wnF{display:flex;flex-direction:column;gap:10px;min-width:min(420px,86vw)}.wnF label{display:flex;flex-direction:column;gap:4px}
+.wnDrop{border:2px dashed rgba(127,127,127,.45);border-radius:12px;padding:18px;text-align:center;cursor:pointer;align-items:center}.wnDrop.on{border-color:#d4ad62;background:rgba(212,173,98,.1)}
+.wnF input:not([type=file]){min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:inherit;color:inherit;font:inherit}
+
 </style>
 </head>
 <body>
@@ -679,7 +684,7 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
   <header class="band hero"><div class="wrap"><h1>المشغّل</h1><p>اسمع المعزوفات وأغانيك. حط ♥ على اللي يعجبك، و★ للمفضلة، وسوّ قوائم تشغيل باللي تبي. المشغّل يكمّل وأنت تتنقل بين الصفحات.</p></div></header>
   <section class="band"><div class="wrap">
     <div class="row" style="gap:6px;flex-wrap:wrap" id="plTabs"></div>
-    <div class="row" style="margin:12px 0"><button class="pri" id="plPlayAll">▶ شغّل الكل</button><span id="plListTools" hidden><button id="plRen">غيّر الاسم</button> <button id="plDel" class="ghost">احذف القائمة</button></span><span style="flex:1"></span><input id="plNewList" placeholder="اسم قائمة جديدة" dir="auto" style="max-width:220px"><button id="plNewListB">+ قائمة</button></div>
+    <div class="row" style="margin:12px 0"><button class="pri" id="plPlayAll">▶ شغّل الكل</button><button data-wish-new>＋ أغنية جديدة بملفها</button><span id="plListTools" hidden><button id="plRen">غيّر الاسم</button> <button id="plDel" class="ghost">احذف القائمة</button></span><span style="flex:1"></span><input id="plNewList" placeholder="اسم قائمة جديدة" dir="auto" style="max-width:220px"><button id="plNewListB">+ قائمة</button></div>
     <div id="plList" class="plList"></div>
     <p class="note" style="margin-top:16px">تضيف من صفحة <a href="#pieces">المعزوفات</a>: كل معزوفة فيها ▶ استمع و♡ و☆ و＋ قائمة. وأغانيك اللي حطيت ملفاتها في «أغانيي» تقدر تضيفها بعد.</p>
   </div></section>
@@ -1012,7 +1017,7 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
     <p>أكثر من 650 معزوفة وتمرين بنوتات كاملة لليدين، من المبتدئ للمتقدم. كل معزوفة فيها أربع نسخ: اللحن بس، سهلة، متوسطة، والأصلية، وتتنقل بينها من الاستوديو.</p>
   </div></header>
   <section class="band"><div class="wrap">
-    <details class="panel wishBox" id="wishBox"><summary><b>أغانيي: أجيب ملفاتها</b> <span class="note" id="wishCount"></span></summary>
+    <details class="panel wishBox" id="wishBox"><summary><b>أغانيي: أجيب ملفاتها</b> <span class="note" id="wishCount"></span> <button type="button" class="pri wishNewB" data-wish-new>＋ أغنية جديدة</button></summary>
       <p class="note" style="margin-top:10px">الأغاني الحديثة حقوقها محفوظة، فما تجي مع البرنامج. حط لكل أغنية ملف MusicXML أو MIDI وتصير مثل أي معزوفة: نوتات نازلة، ووضع الانتظار، واليدين، والمدرب. وتقدر تحط ملف صوت (مثل كفر بيانو اشتريته) ويحوّله البرنامج لنوتات بالتحليل.</p>
       <div class="row" style="margin:4px 0 10px;gap:6px"><div id="wishChips" class="row" style="margin:0;gap:6px;flex:1 1 auto"></div><input id="wishQ" type="search" placeholder="دوّر في القائمة" aria-label="دوّر في القائمة" dir="auto" style="flex:0 1 200px"></div>
       <div id="wishList" class="wishList"></div>
@@ -3713,7 +3718,8 @@ async function wishPlay(w,opt){const stay=opt&&opt.stay;if(w.song&&!w.fn){locati
     else if(a==='play')wishPlay(w);
     else if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='شيل'}},3500);return}
       WISH=WISH.filter(x=>x!==w);saveWish();try{const db=await IDB.open();db.transaction('blobs','readwrite').objectStore('blobs').delete('wish:'+w.id)}catch(err){}wishRender();toast('انشالت «'+w.t+'»')}});
-  $('#wishFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const w=WISH.find(x=>x.id===wishCur);if(!f||!w)return;
+  $('#wishFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const w=WISH.find(x=>x.id===wishCur);if(!f||!w)return;await wishAttach(w,f)};
+  window.wishAttach=async(w,f)=>{
     if(!/\.(mid|midi|mxl|musicxml|xml)$/i.test(f.name)&&/midi/i.test(f.type)===false&&(/^(audio|video)\//.test(f.type))||/\.(mp3|wav|m4a|ogg|flac|aac|mp4|webm|mov)$/i.test(f.name)){window.__wishAudio=w.id;location.hash='#mysong';toast('أحلّلها لك… بعدها اضغط «استخرج النوتات» وبعدين «احفظها في أغانيي»',6000);setTimeout(()=>analyzeFile(f,w.t),150);return}
     try{const buf=await f.arrayBuffer();const r=await wishParse(f.name,buf);if(!r.notes.length)throw new Error('ما فيه نوتات');
       if(!await IDB.put('wish:'+w.id,{name:f.name,buf}))throw new Error('ما قدرت أحفظ الملف');w.n=r.notes.length;w.fn=f.name;delete w.song;saveWish();wishRender();toast(`انحفظت «${w.t}» ✓ ${r.notes.length} نوتة`)}
@@ -3726,6 +3732,24 @@ async function wishPlay(w,opt){const stay=opt&&opt.stay;if(w.song&&!w.fn){locati
 /* the song analyser calls this after «احفظها في أغانيي»: the slot that sent the audio gets linked to the saved analysis */
 window.__wishLink=(id,notes)=>{const w=WISH.find(x=>x.id===window.__wishAudio);if(!w)return;w.song=id;delete w.fn;w.n=notes||0;window.__wishAudio=null;saveWish();wishRender();toast(`ارتبطت «${w.t}» بقائمة أغانيي ✓`)};
 window.__wish={get WISH(){return WISH},wishParse,wishPlay};
+/* one step: pick the file, name it, done */
+async function wishGuessName(f){let n=f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*-\s*/g,' - ').trim();
+  try{if(WISH_X.test(f.name)){const buf=await f.arrayBuffer();const x=/\.mxl$/i.test(f.name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);const m=x.match(/<work-title>([^<]+)<\/work-title>/)||x.match(/<movement-title>([^<]+)<\/movement-title>/);if(m&&m[1].trim())n=m[1].trim()}}catch(e){}return n}
+function wishNewDlg(){let d=$('#wishNew');if(!d){d=document.createElement('dialog');d.id='wishNew';d.className='plMenu';document.body.appendChild(d)}let file=null;
+  d.innerHTML=`<form method="dialog" class="wnF"><h3 style="margin:0 0 10px">أغنية جديدة</h3>
+    <label class="wnDrop" id="wnDrop"><input type="file" id="wnFile" accept=".mid,.midi,audio/midi,.mxl,.musicxml,.xml,audio/*,video/*" hidden><b id="wnFT">اختر الملف أو اسحبه هنا</b><span class="note">MusicXML أو MIDI، أو ملف صوت يتحلّل لنوتات</span></label>
+    <label>اسم الأغنية<input id="wnT" dir="auto" required placeholder="مثلاً: Another Love"></label>
+    <label>الفنان (اختياري)<input id="wnA" dir="auto" placeholder="مثلاً: Tom Odell"></label>
+    <label>النوع<select id="wnG"><option value="">طلباتي</option><option value="pop">بوب</option><option value="film">أفلام وأنمي</option><option value="game">ألعاب</option><option value="modern">بيانو حديث</option><option value="ar">عربي</option></select></label>
+    <div class="row" style="justify-content:flex-end;margin:12px 0 0;gap:8px"><button value="x" class="ghost">إلغاء</button><button type="button" id="wnSave" class="pri">احفظها</button></div></form>`;
+  const setF=async f=>{if(!f)return;file=f;d.querySelector('#wnFT').textContent='✓ '+f.name;const t=d.querySelector('#wnT');if(!t.value.trim())t.value=await wishGuessName(f)};
+  d.querySelector('#wnFile').onchange=e=>setF(e.target.files[0]);const dz=d.querySelector('#wnDrop');
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');setF(e.dataTransfer.files[0])};
+  d.querySelector('#wnSave').onclick=async()=>{const t=d.querySelector('#wnT').value.trim();if(!t){d.querySelector('#wnT').focus();toast('اكتب اسم الأغنية');return}
+    const g=d.querySelector('#wnG').value,w={id:'w'+Date.now().toString(36),t,a:d.querySelector('#wnA').value.trim(),req:1,...(g?{g}:{})};WISH.unshift(w);const sn=store.get('wishSeen',[]);sn.push(t);store.set('wishSeen',sn);saveWish();
+    wishG='req';store.set('wishG',wishG);d.close();wishRender();if(file)await wishAttach(w,file);else toast(`انضافت «${t}». حط ملفها متى ما جهز`)};
+  d.showModal()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-wish-new]')){e.preventDefault();wishNewDlg()}});
 
 /* ================= TASTE: learns what you like so playback isn't random =================
    signals per piece: like, favourite, in a playlist, played to the end, replayed, skipped early.

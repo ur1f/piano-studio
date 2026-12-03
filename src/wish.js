@@ -92,7 +92,8 @@ async function wishPlay(w,opt){const stay=opt&&opt.stay;if(w.song&&!w.fn){locati
     else if(a==='play')wishPlay(w);
     else if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='شيل'}},3500);return}
       WISH=WISH.filter(x=>x!==w);saveWish();try{const db=await IDB.open();db.transaction('blobs','readwrite').objectStore('blobs').delete('wish:'+w.id)}catch(err){}wishRender();toast('انشالت «'+w.t+'»')}});
-  $('#wishFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const w=WISH.find(x=>x.id===wishCur);if(!f||!w)return;
+  $('#wishFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const w=WISH.find(x=>x.id===wishCur);if(!f||!w)return;await wishAttach(w,f)};
+  window.wishAttach=async(w,f)=>{
     if(!/\.(mid|midi|mxl|musicxml|xml)$/i.test(f.name)&&/midi/i.test(f.type)===false&&(/^(audio|video)\//.test(f.type))||/\.(mp3|wav|m4a|ogg|flac|aac|mp4|webm|mov)$/i.test(f.name)){window.__wishAudio=w.id;location.hash='#mysong';toast('أحلّلها لك… بعدها اضغط «استخرج النوتات» وبعدين «احفظها في أغانيي»',6000);setTimeout(()=>analyzeFile(f,w.t),150);return}
     try{const buf=await f.arrayBuffer();const r=await wishParse(f.name,buf);if(!r.notes.length)throw new Error('ما فيه نوتات');
       if(!await IDB.put('wish:'+w.id,{name:f.name,buf}))throw new Error('ما قدرت أحفظ الملف');w.n=r.notes.length;w.fn=f.name;delete w.song;saveWish();wishRender();toast(`انحفظت «${w.t}» ✓ ${r.notes.length} نوتة`)}
@@ -105,3 +106,21 @@ async function wishPlay(w,opt){const stay=opt&&opt.stay;if(w.song&&!w.fn){locati
 /* the song analyser calls this after «احفظها في أغانيي»: the slot that sent the audio gets linked to the saved analysis */
 window.__wishLink=(id,notes)=>{const w=WISH.find(x=>x.id===window.__wishAudio);if(!w)return;w.song=id;delete w.fn;w.n=notes||0;window.__wishAudio=null;saveWish();wishRender();toast(`ارتبطت «${w.t}» بقائمة أغانيي ✓`)};
 window.__wish={get WISH(){return WISH},wishParse,wishPlay};
+/* one step: pick the file, name it, done */
+async function wishGuessName(f){let n=f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*-\s*/g,' - ').trim();
+  try{if(WISH_X.test(f.name)){const buf=await f.arrayBuffer();const x=/\.mxl$/i.test(f.name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);const m=x.match(/<work-title>([^<]+)<\/work-title>/)||x.match(/<movement-title>([^<]+)<\/movement-title>/);if(m&&m[1].trim())n=m[1].trim()}}catch(e){}return n}
+function wishNewDlg(){let d=$('#wishNew');if(!d){d=document.createElement('dialog');d.id='wishNew';d.className='plMenu';document.body.appendChild(d)}let file=null;
+  d.innerHTML=`<form method="dialog" class="wnF"><h3 style="margin:0 0 10px">أغنية جديدة</h3>
+    <label class="wnDrop" id="wnDrop"><input type="file" id="wnFile" accept=".mid,.midi,audio/midi,.mxl,.musicxml,.xml,audio/*,video/*" hidden><b id="wnFT">اختر الملف أو اسحبه هنا</b><span class="note">MusicXML أو MIDI، أو ملف صوت يتحلّل لنوتات</span></label>
+    <label>اسم الأغنية<input id="wnT" dir="auto" required placeholder="مثلاً: Another Love"></label>
+    <label>الفنان (اختياري)<input id="wnA" dir="auto" placeholder="مثلاً: Tom Odell"></label>
+    <label>النوع<select id="wnG"><option value="">طلباتي</option><option value="pop">بوب</option><option value="film">أفلام وأنمي</option><option value="game">ألعاب</option><option value="modern">بيانو حديث</option><option value="ar">عربي</option></select></label>
+    <div class="row" style="justify-content:flex-end;margin:12px 0 0;gap:8px"><button value="x" class="ghost">إلغاء</button><button type="button" id="wnSave" class="pri">احفظها</button></div></form>`;
+  const setF=async f=>{if(!f)return;file=f;d.querySelector('#wnFT').textContent='✓ '+f.name;const t=d.querySelector('#wnT');if(!t.value.trim())t.value=await wishGuessName(f)};
+  d.querySelector('#wnFile').onchange=e=>setF(e.target.files[0]);const dz=d.querySelector('#wnDrop');
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('on')};dz.ondragleave=()=>dz.classList.remove('on');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('on');setF(e.dataTransfer.files[0])};
+  d.querySelector('#wnSave').onclick=async()=>{const t=d.querySelector('#wnT').value.trim();if(!t){d.querySelector('#wnT').focus();toast('اكتب اسم الأغنية');return}
+    const g=d.querySelector('#wnG').value,w={id:'w'+Date.now().toString(36),t,a:d.querySelector('#wnA').value.trim(),req:1,...(g?{g}:{})};WISH.unshift(w);const sn=store.get('wishSeen',[]);sn.push(t);store.set('wishSeen',sn);saveWish();
+    wishG='req';store.set('wishG',wishG);d.close();wishRender();if(file)await wishAttach(w,file);else toast(`انضافت «${t}». حط ملفها متى ما جهز`)};
+  d.showModal()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-wish-new]')){e.preventDefault();wishNewDlg()}});
