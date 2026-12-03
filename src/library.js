@@ -37,8 +37,8 @@ function estLv(ns,bpm){if(!ns.length)return 1;const sp=60/bpm,on=[...new Set(ns.
   const c=[];let j=0;on.forEach((t,i)=>{while(t-on[j]>4)j++;c.push(i-j+1)});c.sort((a,b)=>a-b);const nps=c[Math.floor(c.length*.8)]/4;
   const g=new Map();ns.forEach(n=>{const k=n.h+Math.round(n.t*96);g.set(k,(g.get(k)||0)+1)});const ch3=[...g.values()].filter(x=>x>=3).length/g.size;const two=ns.some(n=>n.h==='L');
   const s=.62*Math.min(nps,14)+.25*Math.min(on.length/dur,10)+2.2*ch3+(two?1.3:-1);return 1+[3.2,5.2,8.2,12.5].filter(x=>s>x).length}
-async function playLib(id,v){if(id.startsWith('demo:')){location.hash='#studio';await loadDemo(id.slice(5));SONG.lib={id,v:'full'};return}
-  location.hash='#studio';msg('أجهّز النوتات…',8000);let r;try{r=await libNotes(id)}catch(e){msg('ما قدرت أحمّل النوتات. تأكد من الاتصال وجرّب مرة ثانية',5000);return}
+async function playLib(id,v,opt){const stay=opt&&opt.stay;if(id.startsWith('demo:')){if(!stay)location.hash='#studio';await loadDemo(id.slice(5));SONG.lib={id,v:'full'};return}
+  if(!stay)location.hash='#studio';msg('أجهّز النوتات…',8000);let r;try{r=await libNotes(id)}catch(e){msg('ما قدرت أحمّل النوتات. تأكد من الاتصال وجرّب مرة ثانية',5000);return}
   const it=LIBX.byId[id];v=v||'full';const H=await humData(it);const pm=perfMode(it,H);if(pm[0]==='h'&&H&&H.own)r=ownNotes(H.own,r.bpm);
   let ns=verNotes(r.notes,r.meas,v);if(v!=='full')ns=ns.map(n=>({...n,simp:1}));const keepRate=SONG.rate;let E;
   if(pm[0]==='h'&&H&&H.p[+pm.slice(1)])E=expressHuman(ns,r.meas,H.p[+pm.slice(1)],it);
@@ -110,7 +110,7 @@ function pieceCard(it){const st=libStatus[it.id]||0,two=it.h===2;const vers=it.l
   return `<article class="pc" data-id="${esc(it.id)}"><div class="tags"><span class="lv lv${Math.min(3,Math.ceil(it.lv*3/5))}">${LVN[it.lv]||''}</span><span class="tag">${TY[it.ty]||''}</span>${it.k?`<span class="tag">${esc(it.k)}</span>`:''}${it.dur?`<span class="tag ltr">${fmtDur(it.dur)}</span>`:''}${it.lib?'<span class="tag full">نوتات للتدريب</span>':''}${it.hp!=null?`<span class="tag hum" title="تسجيل عازف حقيقي: قوة كل ضغطة والدواسة">عزف بشري${it.hn>1?' ×'+it.hn:''}</span>`:''}${it.sp!=null?'<span class="tag">شيت</span>':''}</div>
   <h3 class="${/[a-z]/i.test(it.t[0])?'ltr':''}" style="text-align:start">${esc(it.t)}</h3><div class="by">${esc(it.ar&&it.ar!==it.t?it.ar+' · ':'')}${esc(it.by||'')}</div>
   <p>${esc(it.why||it.d||'')}</p>${it.why&&it.d?`<p class="note" style="margin:0">${esc(it.d)}</p>`:''}${(it.tips||[]).length?`<details><summary>نصايح للتمرين</summary><ul>${it.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>`:''}
-  <div class="tags">${(it.sk||[]).map(s=>`<span class="tag">${SKILLS[s]||s}</span>`).join('')}</div>
+  <div class="tags">${(it.sk||[]).map(s=>`<span class="tag">${SKILLS[s]||s}</span>`).join('')}</div>${it.lib&&window.plActs?plActs('lib:'+it.id,1):''}
   ${vers.length?`<div class="vers"><span class="note">تدرّب:</span>${vers.map(v=>`<button data-play="${v}" class="${v==='full'?'pri':''}">${VERS[v]}</button>`).join('')}</div>`:`<div class="vers"><button data-mid="1">عندك ملف MIDI أو MusicXML لها؟ افتحه</button></div>`}
   <div class="acts"><button class="st s${st}" data-st="1">${['＋ أتعلمها','أتعلمها','خلصتها'][st]}</button><span class="note">شرح يوتيوب:</span><a href="${ytQ(it,'e')}" target="_blank" rel="noopener">سهل</a><a href="${ytQ(it,'m')}" target="_blank" rel="noopener">متوسط</a><a href="${ytQ(it,'a')}" target="_blank" rel="noopener">متقدم</a>${it.lic?`<span class="note" title="${esc(it.lic)}" style="margin-inline-start:auto;font-size:12px">المصدر</span>`:''}</div></article>`}
 function renderLib(more){const L=libFiltered();$('#pcCount').textContent=`${L.length} معزوفة وتمرين`;if(!more)LF.shown=30;

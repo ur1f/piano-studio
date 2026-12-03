@@ -535,3 +535,16 @@ label.tg{display:flex!important;align-items:center;gap:8px;color:var(--link)!imp
 .lvl b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvl.warn b{color:#e0a04a}.lvl.clip .lvlBar i{background:#ff5f56}
 .dlgLvl{display:flex;align-items:center;gap:10px;margin-top:10px}.dlgLvl .lvlBar{width:160px;height:10px}
 .dlgWarn{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:rgba(224,160,74,.14);color:inherit;font-size:.9em}
+
+/* player */
+.plAct{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}.plAct button{min-height:32px;padding:3px 10px;font-size:.92em}.plAct button.on{color:#e0567a;border-color:#e0567a}
+.pc .plAct{margin-top:8px}
+.plList{display:flex;flex-direction:column;gap:6px}.plRow{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:10px}.plRow.now{border-color:var(--gold,#d4ad62)}
+.plN{width:26px;text-align:center;opacity:.6;font-variant-numeric:tabular-nums}.plT{flex:1;min-width:0;display:flex;flex-direction:column}.plT b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plT span{font-size:.85em;opacity:.7}
+.plBar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#141210;color:#f3ead7;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
+.plBar button{min-height:34px;padding:3px 10px;background:transparent;color:inherit;border-color:rgba(255,255,255,.2)}.plBar button.pri{background:#d4ad62;color:#111}.plBar button.sel{border-color:#d4ad62}
+.plbProgW{height:5px;background:rgba(255,255,255,.12);cursor:pointer;position:relative;direction:ltr}.plbProgW i{position:absolute;inset:0 auto 0 0;width:0;background:#d4ad62}
+.plbIn{display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap}.plbT{display:flex;flex-direction:column;min-width:140px;max-width:280px;flex:1}.plbT b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plbT span{font-size:.8em;opacity:.7}
+.plbC{display:flex;gap:6px}.plMenu{border:0;border-radius:14px;padding:18px;min-width:300px;max-width:92vw}.plMl{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:50vh;overflow:auto}
+body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
+#plNewList{min-height:40px;padding:6px 12px;border-radius:10px}
