@@ -1471,7 +1471,7 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
   send(bytes){const o=this.out();if(o){try{o.send(bytes)}catch(e){}}},
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);for(let m=21;m<=108;m++)o.send([0x80,m,0])}catch(e){}},
   /* never listen to a port we send to: loopMIDI hands our own notes straight back and they would loop forever */
-  isLoop(inp){const n=inp&&inp.name;if(!n)return false;const outs=[];if(typeof EXT!=='undefined'&&EXT.on){const o=EXT.out();outs.push(o?o.name:'');if(EXT.port){const p=this.outputs.find(x=>x.id===EXT.port);if(p)outs.push(p.name)}}const so=this.out();if(so)outs.push(so.name);return outs.some(x=>x&&x===n)||(typeof EXT!=='undefined'&&EXT.on&&/loopmidi|loopbe|virtual/i.test(n))},
+  isLoop(inp){const n=inp&&inp.name;if(!n)return false;const outs=[];if(typeof EXT!=='undefined'&&EXT.on){const o=EXT.out();outs.push(o?o.name:'');if(EXT.port){const p=this.outputs.find(x=>x.id===EXT.port);if(p)outs.push(p.name)}}const so=this.out();if(so&&/loopmidi|loopbe|virtual/i.test(so.name))outs.push(so.name);return outs.some(x=>x&&x===n)||(typeof EXT!=='undefined'&&EXT.on&&/loopmidi|loopbe|virtual/i.test(n))},
   msg(ev,inp){if(this.isLoop(inp))return;this.lastMsg=performance.now();const dd=document.getElementById('midiDot');if(dd&&(ev.data[0]&0xf0)===0x90){dd.classList.add('hit');clearTimeout(this._ht);this._ht=setTimeout(()=>dd.classList.remove('hit'),120)}if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;
     if(cmd===0x90&&d2>0)BUS.emit('on',d1,d2/127,'midi');else if(cmd===0x80||(cmd===0x90&&d2===0))BUS.emit('off',d1,0,'midi');
     else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,0,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
@@ -1479,14 +1479,14 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
 BUS.on((type,a,b,src)=>{if(src==='silent'||!MIDI.outSel)return;if(EXT.on&&EXT.port===MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
   if(type==='on')MIDI.send([0x90,a,Math.max(1,Math.round(b*127))]);else if(type==='off')MIDI.send([0x80,a,0]);else if(type==='pedal')MIDI.send([0xb0,64,a?127:0])});
 /* external sound: Noire (or any Kontakt / VST library) through a virtual MIDI cable; every note the app makes goes there with sample-accurate timestamps */
-const EXT={on:store.get('extOn',false),port:store.get('extPort',''),
-  out(){return this.port&&MIDI.access?MIDI.access.outputs.get(this.port)||null:null},
+const EXT={on:store.get('extOn',false),port:store.get('extPort',''),pname:store.get('extName',''),
+  out(){if(!MIDI.access)return null;let o=this.port?MIDI.access.outputs.get(this.port):null;if(!o&&this.pname){o=[...MIDI.access.outputs.values()].find(x=>x.name===this.pname)||null;if(o){this.port=o.id;store.set('extPort',o.id)}}return o||null},
   live(e){return this.on&&!!ENG&&e===ENG&&!!this.out()},
   send(b,e,t){const o=this.out();if(!o)return;try{const ts=e&&t!=null?performance.now()+Math.max(0,t-e.ctx.currentTime)*1000:undefined;o.send(b,ts)}catch(x){}},
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);o.send([0xb0,120,0])}catch(e){}},
   pick(){const ins=new Set(MIDI.inputs.map(i=>i.name)),outs=MIDI.outputs.filter(o=>!/wavetable|microsoft gs/i.test(o.name));
     return outs.find(o=>/loopmidi|loopbe|virtual|kontakt|noire|ext/i.test(o.name))||outs.find(o=>!ins.has(o.name))||null},
-  set(on,port){if(this.on&&!on)this.panic();try{[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'silent'))}catch(e){}this.on=on;if(port!==undefined)this.port=port;store.set('extOn',this.on);store.set('extPort',this.port);if(this.on&&MIDI.outSel===this.port){}this.listeners.forEach(f=>f())},
+  set(on,port){if(this.on&&!on)this.panic();if(on&&MIDI.outSel){MIDI.panic();MIDI.outSel='';store.set('midiOut','');const so=document.getElementById('stOut');if(so)so.value=''}try{[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'silent'))}catch(e){}this.on=on;if(port!==undefined){this.port=port;const o=MIDI.access&&MIDI.access.outputs.get(port);this.pname=o?o.name:'';store.set('extName',this.pname)}store.set('extOn',this.on);store.set('extPort',this.port);if(this.on&&MIDI.outSel===this.port){}this.listeners.forEach(f=>f())},
   listeners:[]};
 /* computer keyboard → notes (layout independent via e.code) */
 const KEYMAP={KeyA:0,KeyW:1,KeyS:2,KeyE:3,KeyD:4,KeyF:5,KeyT:6,KeyG:7,KeyY:8,KeyH:9,KeyU:10,KeyJ:11,KeyK:12,KeyO:13,KeyL:14,KeyP:15,Semicolon:16,Quote:17};
