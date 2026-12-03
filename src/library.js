@@ -99,8 +99,11 @@ const LF={q:'',lv:0,ty:'',by:'',sk:new Set(),mine:'',notes:false,hum:false,sheet
 let libStatus=store.get('libStatus',{});
 const ytQ=(it,lvl)=>'https://www.youtube.com/results?search_query='+encodeURIComponent(it.t.replace(/\(.*?\)|«|»/g,'')+' '+(it.ty==='e'?'':'')+(lvl==='e'?' easy piano tutorial':lvl==='m'?' piano tutorial':' piano advanced sheet music'));
 function fmtDur(s){if(!s)return '';const m=Math.floor(s/60),x=Math.round(s%60);return m+':'+String(x).padStart(2,'0')}
+/* search also in English: composer names and keys ("bach g minor" finds باخ / G الصغير), every word may sit anywhere */
+const LIB_EN={'باخ':'bach','بيتهوفن':'beethoven','شوبان':'chopin','موتسارت':'mozart','غريغ':'grieg','سكارلاتي':'scarlatti','سكوت جوبلن':'scott joplin','ليست':'liszt','هايدن':'haydn','شومان':'schumann','ميدتنر':'medtner','شوبرت':'schubert','تشايكوفسكي':'tchaikovsky','دفورجاك':'dvorak','كوبران':'couperin','ديبوسي':'debussy','هاندل':'handel','رخمانينوف':'rachmaninoff','رافيل':'ravel','بيتزولد':'petzold bach','باخلبل':'pachelbel','ساتي':'satie','برامز':'brahms','سكريابين':'scriabin','بالاكيريف':'balakirev','غلينكا':'glinka','بروكوفييف':'prokofiev','تراثي':'traditional folk'};
+function libHayOk(it,q){if(!it._hay){const k=it.k||'';it._hay=(it.t+' '+(it.ar||'')+' '+(it.by||'')+' '+k+' '+(LIB_EN[it.by]||'')+' '+k.replace('الصغير','minor').replace('الكبير','major')).toLowerCase()}const h=it._hay;return h.includes(q)||q.split(/\s+/).every(w=>h.includes(w))}
 function libFiltered(){const q=LF.q.trim().toLowerCase();let L=LIBX.items.filter(it=>(!LF.lv||it.lv===LF.lv)&&(!LF.ty||it.ty===LF.ty)&&(!LF.by||it.by===LF.by)&&(!LF.notes||it.lib)&&(!LF.hum||it.hp!=null)&&(!LF.sheet||it.sp!=null)&&[...LF.sk].every(s=>(it.sk||[]).includes(s))&&
-    (!LF.mine||String(libStatus[it.id]||0)===LF.mine)&&(!q||(it.t+' '+(it.ar||'')+' '+(it.by||'')+' '+(it.k||'')).toLowerCase().includes(q)));
+    (!LF.mine||String(libStatus[it.id]||0)===LF.mine)&&(!q||libHayOk(it,q)));
   const rk=it=>it.lib===2||it.why?0:it.id.startsWith('mt-')?1:it.cur?2:it.ty==='e'?3:it.ty==='c'||it.ty==='r'?4:5;const S2={feat:(a,b)=>rk(a)-rk(b)||a.lv-b.lv||(a.sc||0)-(b.sc||0),easy:(a,b)=>a.lv-b.lv||(a.sc||0)-(b.sc||0),hard:(a,b)=>b.lv-a.lv||(b.sc||0)-(a.sc||0),short:(a,b)=>(a.dur||9e9)-(b.dur||9e9),name:(a,b)=>a.t.localeCompare(b.t),by:(a,b)=>(a.by||'').localeCompare(b.by||'','ar')||a.lv-b.lv};
   return L.sort(S2[LF.sort])}
 function pieceCard(it){const st=libStatus[it.id]||0,two=it.h===2;const vers=it.lib?(two&&it.ty!=='e'?['mel','easy','mid','full']:['full']):[];

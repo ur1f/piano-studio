@@ -427,6 +427,20 @@
     <p>أكثر من 650 معزوفة وتمرين بنوتات كاملة لليدين، من المبتدئ للمتقدم. كل معزوفة فيها أربع نسخ: اللحن بس، سهلة، متوسطة، والأصلية، وتتنقل بينها من الاستوديو.</p>
   </div></header>
   <section class="band"><div class="wrap">
+    <details class="panel wishBox" id="wishBox"><summary><b>أغانيي: أجيب ملفاتها</b> <span class="note" id="wishCount"></span></summary>
+      <p class="note" style="margin-top:10px">الأغاني الحديثة حقوقها محفوظة، فما تجي مع البرنامج. حط لكل أغنية ملف MusicXML أو MIDI وتصير مثل أي معزوفة: نوتات نازلة، ووضع الانتظار، واليدين، والمدرب. وتقدر تحط ملف صوت (مثل كفر بيانو اشتريته) ويحوّله البرنامج لنوتات بالتحليل.</p>
+      <div class="row" style="margin:4px 0 10px;gap:6px"><div id="wishChips" class="row" style="margin:0;gap:6px;flex:1 1 auto"></div><input id="wishQ" type="search" placeholder="دوّر في القائمة" aria-label="دوّر في القائمة" dir="auto" style="flex:0 1 200px"></div>
+      <div id="wishList" class="wishList"></div>
+      <div class="row" style="margin-top:12px"><input id="wishT" placeholder="اسم الأغنية" aria-label="اسم الأغنية" dir="auto" style="flex:2 1 180px"><input id="wishA" placeholder="الفنان (اختياري)" aria-label="الفنان" dir="auto" style="flex:1 1 140px"><button id="wishAdd">+ أضف</button></div>
+      <input type="file" id="wishFile" accept=".mid,.midi,audio/midi,.mxl,.musicxml,.xml,audio/*,video/*" hidden>
+      <details class="wishHow"><summary>كيف أجيب الملف؟</summary><ol>
+        <li>ادخل <b>musescore.com</b> وسوّ حساب.</li>
+        <li>اضغط «دوّر عليها في MuseScore» جنب الأغنية، واختر توزيع <b>Piano</b> (أو Piano Solo) بمستواك.</li>
+        <li>اضغط <b>Download</b> واختر <b>MusicXML</b>. هذا أفضل خيار لأنه يجيب المازورات ويفرّق اليدين صح. إذا ما لقيته اختر <b>MIDI</b>.</li>
+        <li>ارجع هنا واضغط «حط الملف» جنب الأغنية.</li></ol>
+        <p class="note">عندك بس ملف صوت؟ حطه بنفس الزر: يفتح «حلّل أغنية»، اضغط «استخرج النوتات» ثم «احفظها في أغانيي» وترتبط بالخانة. أدق شي يطلع مع تسجيل بيانو بس.</p>
+        <p class="note">الحساب المجاني في MuseScore ينزّل بس المقطوعات العامة والتأليفات الأصلية حقت أعضاء الموقع. الأغاني المحفوظة تحتاج اشتراك PRO، و«النسخ الرسمية» تنشرى لحالها. بعض الفنانين يبيعون ملف MIDI الرسمي مباشرة من موقعهم، مثل Pen Y Fan. وتقدر بعد تعزف الأغنية بنفسك وتسجّلها في الاستوديو.</p></details>
+    </details>
     <div class="filters">
       <div class="row" style="margin:0"><input type="search" id="pcSearch" placeholder="ابحث باسم المعزوفة أو الملحن أو المقام" aria-label="بحث" style="flex:1 1 260px"><select id="pcBy" aria-label="الملحن"></select>
         <select id="pcSort" aria-label="الترتيب"><option value="feat">المقترحة أول</option><option value="easy">الأسهل أول</option><option value="hard">الأصعب أول</option><option value="short">الأقصر أول</option><option value="by">حسب الملحن</option><option value="name">حسب الاسم</option></select><button class="chipb" id="pcNotes">فيها نوتات بس</button><button class="chipb" id="pcHum" title="معزوفات عندها تسجيل عازف حقيقي بقوة الضغط والدواسة">عزف بشري</button><button class="chipb" id="pcSheet">فيها شيت</button></div>
@@ -449,6 +463,7 @@
     <button id="stRec" class="rec" aria-pressed="false">● سجّل</button>
     <button id="stRecMode">وضع التسجيل</button>
     <span class="note ltr" id="stRecT" style="min-width:56px">00:00</span>
+    <button type="button" id="stLvl" class="lvl" title="مستوى الصوت اللي بيتسجّل. اضغط عشان تغيّر المصدر" aria-label="مستوى صوت التسجيل"><span class="lvlBar"><i></i></span><b id="stLvlT">—</b></button>
     <select id="stSong" aria-label="أغنية للتعلم"></select>
     <button id="stPlay" disabled>▶ تشغيل</button>
     <button id="stXL">تكبير</button>
@@ -464,7 +479,7 @@
     <label class="note" style="display:flex;align-items:center;gap:6px">السرعة <input type="range" id="sgSpeed" min="25" max="150" value="100" style="width:110px"><output id="sgSpeedV" class="ltr">100%</output></label>
     <span id="sgPerfW" class="row" style="margin:0;gap:6px" hidden><span class="note">الأداء</span><select id="sgPerf" aria-label="طريقة العزف"></select></span><button id="sgPed" title="مين يدوس الدواسة">الدواسة: تلقائي</button><button id="sgDyn" title="يقارن قوة ضغطك بقوة النوتة">درّبني على القوة</button><span id="sgVerW" class="row" style="margin:0;gap:6px" hidden><span class="note">النسخة</span><select id="sgVer" aria-label="نسخة المعزوفة"></select></span><span id="sgMeas" class="row" style="margin:0;gap:6px" hidden><span class="note">المازورات</span><input type="number" id="sgM1" min="1" value="1" style="width:70px" aria-label="من مازورة"><span class="note">إلى</span><input type="number" id="sgM2" min="1" value="4" style="width:70px" aria-label="إلى مازورة"><button id="sgMGo">تمرّن عليها</button><button id="sgClimb" title="ترفع السرعة لحالها لما تعزف التكرار صح">سرعة تتدرّج</button></span><button id="sgA">A</button><button id="sgB">B</button><button id="sgLoop">تكرار A–B</button>
     <span class="note" id="sgScore"></span>
-    <button id="sgAudio" hidden>صوت الأغنية الأصلية</button>
+    <button id="sgAudio" hidden>صوت الأغنية الأصلية</button><label id="sgAudVolW" class="sgVol" hidden title="علوّ صوت الأغنية الأصلية">🔉<input type="range" id="sgAudVol" min="0" max="100" step="1" aria-label="علوّ صوت الأغنية الأصلية"></label>
     <span class="note" id="sgCoach"></span>
     <input type="range" id="sgPos" class="timeline" min="0" max="1000" value="0" aria-label="موضع الأغنية" style="flex:1 1 200px">
   </div>

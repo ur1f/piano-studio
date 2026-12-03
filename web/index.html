@@ -537,6 +537,27 @@ label.tg{display:flex!important;align-items:center;gap:8px;color:var(--link)!imp
 .dlgIn header{position:sticky;top:0;z-index:2}.dlgIn .dlgFoot{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 24px rgba(0,0,0,.25)}
 .dlgIn section{padding:10px 22px}.seg button{padding:8px 12px}
 
+/* my songs (slots the user fills with his own files) */
+.wishBox{margin-bottom:18px}.wishBox>summary{cursor:pointer;list-style:none}.wishBox>summary::-webkit-details-marker{display:none}.wishBox>summary::before{content:"▸ ";opacity:.6}.wishBox[open]>summary::before{content:"▾ "}
+.wishList{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.wishItem{border:1px solid var(--line,rgba(127,127,127,.25));border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.wishItem.ready{border-color:var(--maj);background:var(--majbg)}
+.wishT{display:flex;flex-direction:column;gap:2px;min-width:0}.wishT b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wishT span{font-size:.85em;opacity:.7}
+.wishSt{font-size:.82em;opacity:.75}.wishItem.ready .wishSt{color:var(--maj);opacity:1;font-weight:600}
+.wishTop{display:flex;align-items:flex-start;gap:8px}.wishTop .wishT{flex:1}
+.wishBtns{margin:0;gap:6px;flex-wrap:wrap}.wishBtns button,.wishBtns .btn{padding:6px 10px;font-size:.88em}.wishDel{background:none;border:0;padding:2px 4px;font-size:.8em;opacity:.55;cursor:pointer;color:inherit;box-shadow:none}.wishDel:hover{opacity:1;text-decoration:underline}
+.wishHow{margin-top:12px}.wishHow summary{cursor:pointer;font-weight:600}.wishHow ol{margin:8px 0;padding-inline-start:20px;line-height:1.8}
+.wchip{padding:4px 12px;border-radius:999px;font-size:.85em;white-space:nowrap}
+.sgVol{display:inline-flex;align-items:center;gap:4px}.sgVol input{width:90px}
+
+/* live level of what will be recorded */
+.lvl{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 10px;font-size:.82em;max-width:280px}
+.lvlBar{position:relative;width:90px;height:8px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden;direction:ltr;flex:none}
+.lvlBar i{position:absolute;inset:0 auto 0 0;width:0;background:#3fcf9f;transition:width .06s linear}
+.lvl b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvl.warn b{color:#e0a04a}.lvl.clip .lvlBar i{background:#ff5f56}
+.dlgLvl{display:flex;align-items:center;gap:10px;margin-top:10px}.dlgLvl .lvlBar{width:160px;height:10px}
+.dlgWarn{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:rgba(224,160,74,.14);color:inherit;font-size:.9em}
+
 </style>
 </head>
 <body>
@@ -969,6 +990,20 @@ label.tg{display:flex!important;align-items:center;gap:8px;color:var(--link)!imp
     <p>أكثر من 650 معزوفة وتمرين بنوتات كاملة لليدين، من المبتدئ للمتقدم. كل معزوفة فيها أربع نسخ: اللحن بس، سهلة، متوسطة، والأصلية، وتتنقل بينها من الاستوديو.</p>
   </div></header>
   <section class="band"><div class="wrap">
+    <details class="panel wishBox" id="wishBox"><summary><b>أغانيي: أجيب ملفاتها</b> <span class="note" id="wishCount"></span></summary>
+      <p class="note" style="margin-top:10px">الأغاني الحديثة حقوقها محفوظة، فما تجي مع البرنامج. حط لكل أغنية ملف MusicXML أو MIDI وتصير مثل أي معزوفة: نوتات نازلة، ووضع الانتظار، واليدين، والمدرب. وتقدر تحط ملف صوت (مثل كفر بيانو اشتريته) ويحوّله البرنامج لنوتات بالتحليل.</p>
+      <div class="row" style="margin:4px 0 10px;gap:6px"><div id="wishChips" class="row" style="margin:0;gap:6px;flex:1 1 auto"></div><input id="wishQ" type="search" placeholder="دوّر في القائمة" aria-label="دوّر في القائمة" dir="auto" style="flex:0 1 200px"></div>
+      <div id="wishList" class="wishList"></div>
+      <div class="row" style="margin-top:12px"><input id="wishT" placeholder="اسم الأغنية" aria-label="اسم الأغنية" dir="auto" style="flex:2 1 180px"><input id="wishA" placeholder="الفنان (اختياري)" aria-label="الفنان" dir="auto" style="flex:1 1 140px"><button id="wishAdd">+ أضف</button></div>
+      <input type="file" id="wishFile" accept=".mid,.midi,audio/midi,.mxl,.musicxml,.xml,audio/*,video/*" hidden>
+      <details class="wishHow"><summary>كيف أجيب الملف؟</summary><ol>
+        <li>ادخل <b>musescore.com</b> وسوّ حساب.</li>
+        <li>اضغط «دوّر عليها في MuseScore» جنب الأغنية، واختر توزيع <b>Piano</b> (أو Piano Solo) بمستواك.</li>
+        <li>اضغط <b>Download</b> واختر <b>MusicXML</b>. هذا أفضل خيار لأنه يجيب المازورات ويفرّق اليدين صح. إذا ما لقيته اختر <b>MIDI</b>.</li>
+        <li>ارجع هنا واضغط «حط الملف» جنب الأغنية.</li></ol>
+        <p class="note">عندك بس ملف صوت؟ حطه بنفس الزر: يفتح «حلّل أغنية»، اضغط «استخرج النوتات» ثم «احفظها في أغانيي» وترتبط بالخانة. أدق شي يطلع مع تسجيل بيانو بس.</p>
+        <p class="note">الحساب المجاني في MuseScore ينزّل بس المقطوعات العامة والتأليفات الأصلية حقت أعضاء الموقع. الأغاني المحفوظة تحتاج اشتراك PRO، و«النسخ الرسمية» تنشرى لحالها. بعض الفنانين يبيعون ملف MIDI الرسمي مباشرة من موقعهم، مثل Pen Y Fan. وتقدر بعد تعزف الأغنية بنفسك وتسجّلها في الاستوديو.</p></details>
+    </details>
     <div class="filters">
       <div class="row" style="margin:0"><input type="search" id="pcSearch" placeholder="ابحث باسم المعزوفة أو الملحن أو المقام" aria-label="بحث" style="flex:1 1 260px"><select id="pcBy" aria-label="الملحن"></select>
         <select id="pcSort" aria-label="الترتيب"><option value="feat">المقترحة أول</option><option value="easy">الأسهل أول</option><option value="hard">الأصعب أول</option><option value="short">الأقصر أول</option><option value="by">حسب الملحن</option><option value="name">حسب الاسم</option></select><button class="chipb" id="pcNotes">فيها نوتات بس</button><button class="chipb" id="pcHum" title="معزوفات عندها تسجيل عازف حقيقي بقوة الضغط والدواسة">عزف بشري</button><button class="chipb" id="pcSheet">فيها شيت</button></div>
@@ -991,6 +1026,7 @@ label.tg{display:flex!important;align-items:center;gap:8px;color:var(--link)!imp
     <button id="stRec" class="rec" aria-pressed="false">● سجّل</button>
     <button id="stRecMode">وضع التسجيل</button>
     <span class="note ltr" id="stRecT" style="min-width:56px">00:00</span>
+    <button type="button" id="stLvl" class="lvl" title="مستوى الصوت اللي بيتسجّل. اضغط عشان تغيّر المصدر" aria-label="مستوى صوت التسجيل"><span class="lvlBar"><i></i></span><b id="stLvlT">—</b></button>
     <select id="stSong" aria-label="أغنية للتعلم"></select>
     <button id="stPlay" disabled>▶ تشغيل</button>
     <button id="stXL">تكبير</button>
@@ -1006,7 +1042,7 @@ label.tg{display:flex!important;align-items:center;gap:8px;color:var(--link)!imp
     <label class="note" style="display:flex;align-items:center;gap:6px">السرعة <input type="range" id="sgSpeed" min="25" max="150" value="100" style="width:110px"><output id="sgSpeedV" class="ltr">100%</output></label>
     <span id="sgPerfW" class="row" style="margin:0;gap:6px" hidden><span class="note">الأداء</span><select id="sgPerf" aria-label="طريقة العزف"></select></span><button id="sgPed" title="مين يدوس الدواسة">الدواسة: تلقائي</button><button id="sgDyn" title="يقارن قوة ضغطك بقوة النوتة">درّبني على القوة</button><span id="sgVerW" class="row" style="margin:0;gap:6px" hidden><span class="note">النسخة</span><select id="sgVer" aria-label="نسخة المعزوفة"></select></span><span id="sgMeas" class="row" style="margin:0;gap:6px" hidden><span class="note">المازورات</span><input type="number" id="sgM1" min="1" value="1" style="width:70px" aria-label="من مازورة"><span class="note">إلى</span><input type="number" id="sgM2" min="1" value="4" style="width:70px" aria-label="إلى مازورة"><button id="sgMGo">تمرّن عليها</button><button id="sgClimb" title="ترفع السرعة لحالها لما تعزف التكرار صح">سرعة تتدرّج</button></span><button id="sgA">A</button><button id="sgB">B</button><button id="sgLoop">تكرار A–B</button>
     <span class="note" id="sgScore"></span>
-    <button id="sgAudio" hidden>صوت الأغنية الأصلية</button>
+    <button id="sgAudio" hidden>صوت الأغنية الأصلية</button><label id="sgAudVolW" class="sgVol" hidden title="علوّ صوت الأغنية الأصلية">🔉<input type="range" id="sgAudVol" min="0" max="100" step="1" aria-label="علوّ صوت الأغنية الأصلية"></label>
     <span class="note" id="sgCoach"></span>
     <input type="range" id="sgPos" class="timeline" min="0" max="1000" value="0" aria-label="موضع الأغنية" style="flex:1 1 200px">
   </div>
@@ -2146,7 +2182,7 @@ function songDue(te){if(VCLK!=null)return undefined;const pn=performance.now()/1
 function songReset(t){SONG.time=t;pedReset(t);SONG.idx=SONG.notes.findIndex(n=>n.t>=t-1e-4);if(SONG.idx<0)SONG.idx=SONG.notes.length;SONG.notes.forEach(n=>{n.done=n.t<t-1e-4;n.hit=false});songAllOff();SONG.need.clear();SONG.waiting=false}
 function songAllOff(){const at=VCLK!=null?undefined:Math.max(performance.now()/1000+SCHED_D,DUE_MIN)+.001;if(at!=null)DUE_MIN=at+.001;SONG.sounding.forEach((v,m)=>BUS.emit('off',m,0,'play',at));SONG.sounding.clear();SONG.offAt=new Map();if(SONG.appPed){BUS.emit('pedal',false,0,'play',at);SONG.appPed=false}}
 function audioSync(){const a=SONG.audio;if(!a)return;const want=SONG.playing&&!SONG.waiting&&SONG.audioOn;if(!want){if(!a.paused)a.pause();return}
-  const at=SONG.time-SONG.aOff;if(at<0||at>a.duration){if(!a.paused)a.pause();return}a.playbackRate=SONG.rate;if('preservesPitch' in a)a.preservesPitch=true;if(Math.abs(a.currentTime-at)>.12)a.currentTime=at;if(a.paused)a.play().catch(()=>{})}
+  const at=SONG.time-SONG.aOff;if(at<0||at>a.duration){if(!a.paused)a.pause();return}a.playbackRate=SONG.rate;{const v=(S.origVol??100)/100;if(Math.abs(a.volume-v)>.005)a.volume=v}if('preservesPitch' in a)a.preservesPitch=true;if(Math.abs(a.currentTime-at)>.12)a.currentTime=at;if(a.paused)a.play().catch(()=>{})}
 function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;if(ENG&&VCLK==null)CLK.tick(ENG.ctx);
   if(!SONG.waiting)SONG.time+=dt*SONG.rate;
   if(SONG.loop&&SONG.A!=null&&SONG.B!=null&&SONG.time>=SONG.B){loopPass();songReset(SONG.A)}
@@ -2190,7 +2226,7 @@ function chordRegions(notes,meas){const out=[];if(!notes.length)return out;const
     const tot=pc.reduce((x,y)=>x+y,0);if(!tot)return;let best=null;for(let r=0;r<12;r++)for(const q of Q){const iv=q.slice(0,-1);const sc=iv.reduce((x,k)=>x+pc[(r+k)%12],0)/tot-(iv.length>3?.08:0)+(bass!=null&&bass%12===r?.08:0);if(!best||sc>best.sc)best={sc,name:NM[r]+q[q.length-1]}}
     if(best&&best.sc>.55){const prev=out[out.length-1];if(prev&&prev.name===best.name&&Math.abs(prev.e-a)<.01){prev.e=b;prev.lo=Math.min(prev.lo,lo);prev.hi=Math.max(prev.hi,hi)}else out.push({t:a,e:b,name:best.name,lo,hi})}});return out}
 function setSong(notes,name,audio){SONG.meas=SONG._meas||[];SONG.ped=SONG._ped||[];SONG._ped=null;SONG.soft=SONG._soft||[];SONG._soft=null;SONG.perf=SONG._perf||null;SONG._perf=null;try{SONG.chords=chordRegions(notes.slice().sort((a,b)=>a.t-b.t),SONG.meas)}catch(e){SONG.chords=null}SONG._meas=null;SONG.lib=SONG._lib||null;SONG._lib=null;try{$('#sgVerW').hidden=!SONG.lib}catch(e){}SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
-  $('#songBar').hidden=false;$('#stPlay').disabled=false;{const sel=$('#stSong');let o=$('option[value="custom"]',sel);if(!o){o=document.createElement('option');o.value='custom';sel.insertBefore(o,sel.children[1])}o.textContent='أغنيتك: '+name;sel.value='custom'}$('#sgAudio').hidden=!SONG.audio;try{updMeasUI()}catch(e){}updSongUI();showScore();msg(name+' جاهزة. اضغط تشغيل.');try{if(SHEET.on)setTimeout(()=>sheetLoad(),30)}catch(e){}}
+  $('#songBar').hidden=false;$('#stPlay').disabled=false;{const sel=$('#stSong');let o=$('option[value="custom"]',sel);if(!o){o=document.createElement('option');o.value='custom';sel.insertBefore(o,sel.children[1])}o.textContent='أغنيتك: '+name;sel.value='custom'}$('#sgAudio').hidden=!SONG.audio;$('#sgAudVolW').hidden=!SONG.audio;try{updMeasUI()}catch(e){}updSongUI();showScore();msg(name+' جاهزة. اضغط تشغيل.');try{if(SHEET.on)setTimeout(()=>sheetLoad(),30)}catch(e){}}
 Object.values(DEMOS).forEach(d=>{if(!d.meas){const L=Math.max(...d.n.map(n=>n[1]+n[2]));d.meas=[...Array(Math.ceil(L/4))].map((_,i)=>i*4)}});
 /* demos: the two built-in beginner songs; everything else comes from the library (library.js) */
 async function loadDemo(id){if(!DEMOS[id]||DEMOS[id].lib){if(window.playLib)return playLib(OLD2LIB_[id]||id,'full');return}
@@ -2298,7 +2334,16 @@ async function openExternal(kind){audioGraph();closeExternal();try{let st;
 function closeExternal(){if(AUD.extStream){AUD.extStream.getTracks().forEach(t=>t.stop());AUD.extStream=null}if(AUD.ext){try{AUD.ext.disconnect();AUD.extGain.disconnect()}catch(e){}AUD.ext=null}}
 async function listDevices(){try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');const sel=$('#stDev');
   sel.innerHTML=ds.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'جهاز إدخال '+(i+1))}</option>`).join('')||'<option value="">ما فيه أجهزة</option>';if(S.dev)sel.value=S.dev}catch(e){}}
-const mBuf=new Float32Array(1024);function meterTick(){if(!AUD.meter)return;AUD.meter.getFloatTimeDomainData(mBuf);let pk=0;for(const v of mBuf)pk=Math.max(pk,Math.abs(v));AUD.level=Math.max(pk,AUD.level*.92);$('#stMeter i').style.width=Math.min(100,AUD.level*100)+'%';$('#stMeter i').style.background=AUD.level>.98?'#ff5f56':'#3fcf9f'}
+const SRC_N={internal:'صوت البرنامج',system:'صوت الجهاز',device:'جهاز الإدخال',both:'البرنامج + جهاز'};let lvlHot=0,lvlT=0;
+function srcName(){if((S.aSrc==='device'||S.aSrc==='both')&&AUD.extStream){const t=AUD.extStream.getAudioTracks()[0];if(t&&t.label)return t.label.replace(/\s*\(.*\)\s*$/,'')}return SRC_N[S.aSrc]||''}
+/* true when Noire (Kontakt) makes the sound: then the app's own output is silent */
+const noireSilent=()=>{try{return S.aSrc==='internal'&&EXT.on&&!!ENG&&EXT.live(ENG)}catch(e){return false}};
+function lvlPaint(){const db=AUD.level>1e-5?20*Math.log10(AUD.level):-99,now=performance.now();if(db>-50)lvlHot=now;
+  const w=Math.max(0,Math.min(100,(db+60)/60*100))+'%',clip=AUD.level>.98,warn=noireSilent()||(!AUD.mix);
+  const txt=!AUD.mix?'اضغط للتشغيل':noireSilent()?'ساكت: نوار شغّال، اختر جهاز إدخال':(S.aSrc!=='internal'&&!AUD.ext)?srcName()+' · مو مفتوح':(now-lvlHot<1500?srcName()+' · '+(db>-99?Math.round(db)+' dB':''):srcName()+' · ما فيه صوت');
+  document.querySelectorAll('.lvlBar i').forEach(i=>i.style.width=w);
+  if(now-lvlT>120){lvlT=now;const b=$('#stLvl');if(b){b.classList.toggle('warn',warn);b.classList.toggle('clip',clip);$('#stLvlT').textContent=txt}const d=$('#dlgLvlT');if(d)d.textContent=txt;const dw=$('#dlgWarn');if(dw)dw.hidden=!noireSilent()}}
+const mBuf=new Float32Array(1024);function meterTick(){if(!AUD.meter){lvlPaint();return}AUD.meter.getFloatTimeDomainData(mBuf);let pk=0;for(const v of mBuf)pk=Math.max(pk,Math.abs(v));AUD.level=Math.max(pk,AUD.level*.92);$('#stMeter i').style.width=Math.min(100,AUD.level*100)+'%';$('#stMeter i').style.background=AUD.level>.98?'#ff5f56':'#3fcf9f';lvlPaint()}
 
 /* ---------- recording ---------- */
 const REC={on:false,t0:0,ev:[],mr:null,chunks:[],pcmL:[],pcmR:[],proc:null,timer:null};
@@ -2408,6 +2453,9 @@ MIDI.listeners.push(()=>{$('#stIn').innerHTML='<option value="all">كل الأج
 const updASrc=()=>{$('#stDevF').hidden=S.aSrc==='internal'||S.aSrc==='system';$('#stMonF').hidden=S.aSrc==='internal';
   $('#stRecInfo').textContent={internal:'التسجيل بصوت الموقع. ملف WAV يتجهز بعدين بجودة 48kHz/24-bit.',device:'يسجل من جهاز الإدخال اللي تختاره (مثل Sonar – Stream). الملف WAV بجودة 24-bit.',system:'يسجل صوت النظام. المتصفح بيطلب مشاركة الشاشة، اختر الشاشة وفعّل الصوت.',both:'يجمع صوت الموقع والجهاز الخارجي.'}[S.aSrc]};
 sw('#stASrc',[['internal','صوت الموقع'],['device','جهاز خارجي'],['system','صوت النظام'],['both','الاثنين']],'aSrc',async()=>{updASrc();if(S.aSrc==='internal'){closeExternal();if(AUD.mix)routeInternal()}else{await openExternal(S.aSrc==='system'?'system':'device');routeInternal()}});updASrc();
+function lvlArm(){try{audioGraph();if(AC&&AC.state==='suspended')AC.resume()}catch(e){}if((S.aSrc==='device'||S.aSrc==='both')&&!AUD.ext)openExternal('device').then(()=>routeInternal())}
+$('#stLvl').onclick=()=>{if(!AUD.mix||((S.aSrc==='device'||S.aSrc==='both')&&!AUD.ext)){lvlArm();return}const t=document.querySelector('.tabs [data-t="rec"],[data-tab="rec"]');if(t)t.click();const b=$('#stASrc');if(b)b.scrollIntoView({block:'center',behavior:'smooth'})};
+addEventListener('hashchange',()=>{if(location.hash==='#studio')setTimeout(lvlArm,300)});addEventListener('pointerdown',()=>{if(location.hash==='#studio'&&!AUD.mix)lvlArm()},{once:true});
 $('#stDev').onchange=async e=>{S.dev=e.target.value;saveS();if(S.aSrc==='device'||S.aSrc==='both')await openExternal('device')};
 chk('#stMon','mon',()=>{if(AUD.mon)AUD.mon.gain.value=S.mon?1:0});rng('#stLat','lat',v=>v+' ms');
 sw('#stAspect',[['auto','حسب الشاشة'],['16:9','16:9 يوتيوب'],['9:16','9:16 ريلز'],['1:1','1:1']],'aspect',layout);
@@ -2430,6 +2478,7 @@ $('#stImport').onclick=()=>$('#stMidFile').click();
 $('#stMidFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(/\.json$/i.test(f.name)){try{const d=JSON.parse(await f.text());if(d.type!=='piano-recording')throw 0;if(!RECS.some(x=>x.id===d.rec.id)){d.rec.hasVid=false;d.rec.hasWav=false;RECS.unshift(d.rec);saveRecs();renderRecs()}toast('انضاف التسجيل ✓')}catch(err){toast('الملف مو نسخة تسجيل')}e.target.value='';return}try{const notes=parseMidi(await f.arrayBuffer());if(!notes.length)throw new Error('ما فيه نوتات');setSong(notes,f.name.replace(/\.midi?$/i,''));location.hash='#studio'}catch(err){msg('ما قدرنا نقرا الملف: '+err.message,5000)}e.target.value=''};
 $('#stPlay').onclick=()=>{eng();if(!SONG.notes.length)return;if(SONG.time>=SONG.end)songReset(SONG.A??0);SONG.playing=!SONG.playing;if(!SONG.playing)songAllOff();updSongUI()};
 $('#sgAudio').onclick=()=>{SONG.audioOn=!SONG.audioOn;updSongUI()};
+{const v=$('#sgAudVol');v.value=S.origVol??100;v.oninput=()=>{S.origVol=+v.value;saveS();if(SONG.audio)SONG.audio.volume=S.origVol/100;if(!SONG.audioOn&&S.origVol>0){SONG.audioOn=true;updSongUI()}}}
 $('#sgWait').onclick=()=>{SONG.wait=!SONG.wait;songReset(SONG.time);updSongUI();msg(SONG.wait?'وضع الانتظار: الأغنية تستنى لين تعزف النوتة الصح':'وضع الانتظار طافي')};
 $$('[data-hand]').forEach(b=>b.onclick=()=>{SONG.hand=b.dataset.hand;songReset(SONG.time);updSongUI();showScore()});
 $('#sgSpeed').oninput=e=>{SONG.rate=e.target.value/100;$('#sgSpeedV').textContent=e.target.value+'%'};
@@ -2927,8 +2976,11 @@ const LF={q:'',lv:0,ty:'',by:'',sk:new Set(),mine:'',notes:false,hum:false,sheet
 let libStatus=store.get('libStatus',{});
 const ytQ=(it,lvl)=>'https://www.youtube.com/results?search_query='+encodeURIComponent(it.t.replace(/\(.*?\)|«|»/g,'')+' '+(it.ty==='e'?'':'')+(lvl==='e'?' easy piano tutorial':lvl==='m'?' piano tutorial':' piano advanced sheet music'));
 function fmtDur(s){if(!s)return '';const m=Math.floor(s/60),x=Math.round(s%60);return m+':'+String(x).padStart(2,'0')}
+/* search also in English: composer names and keys ("bach g minor" finds باخ / G الصغير), every word may sit anywhere */
+const LIB_EN={'باخ':'bach','بيتهوفن':'beethoven','شوبان':'chopin','موتسارت':'mozart','غريغ':'grieg','سكارلاتي':'scarlatti','سكوت جوبلن':'scott joplin','ليست':'liszt','هايدن':'haydn','شومان':'schumann','ميدتنر':'medtner','شوبرت':'schubert','تشايكوفسكي':'tchaikovsky','دفورجاك':'dvorak','كوبران':'couperin','ديبوسي':'debussy','هاندل':'handel','رخمانينوف':'rachmaninoff','رافيل':'ravel','بيتزولد':'petzold bach','باخلبل':'pachelbel','ساتي':'satie','برامز':'brahms','سكريابين':'scriabin','بالاكيريف':'balakirev','غلينكا':'glinka','بروكوفييف':'prokofiev','تراثي':'traditional folk'};
+function libHayOk(it,q){if(!it._hay){const k=it.k||'';it._hay=(it.t+' '+(it.ar||'')+' '+(it.by||'')+' '+k+' '+(LIB_EN[it.by]||'')+' '+k.replace('الصغير','minor').replace('الكبير','major')).toLowerCase()}const h=it._hay;return h.includes(q)||q.split(/\s+/).every(w=>h.includes(w))}
 function libFiltered(){const q=LF.q.trim().toLowerCase();let L=LIBX.items.filter(it=>(!LF.lv||it.lv===LF.lv)&&(!LF.ty||it.ty===LF.ty)&&(!LF.by||it.by===LF.by)&&(!LF.notes||it.lib)&&(!LF.hum||it.hp!=null)&&(!LF.sheet||it.sp!=null)&&[...LF.sk].every(s=>(it.sk||[]).includes(s))&&
-    (!LF.mine||String(libStatus[it.id]||0)===LF.mine)&&(!q||(it.t+' '+(it.ar||'')+' '+(it.by||'')+' '+(it.k||'')).toLowerCase().includes(q)));
+    (!LF.mine||String(libStatus[it.id]||0)===LF.mine)&&(!q||libHayOk(it,q)));
   const rk=it=>it.lib===2||it.why?0:it.id.startsWith('mt-')?1:it.cur?2:it.ty==='e'?3:it.ty==='c'||it.ty==='r'?4:5;const S2={feat:(a,b)=>rk(a)-rk(b)||a.lv-b.lv||(a.sc||0)-(b.sc||0),easy:(a,b)=>a.lv-b.lv||(a.sc||0)-(b.sc||0),hard:(a,b)=>b.lv-a.lv||(b.sc||0)-(a.sc||0),short:(a,b)=>(a.dur||9e9)-(b.dur||9e9),name:(a,b)=>a.t.localeCompare(b.t),by:(a,b)=>(a.by||'').localeCompare(b.by||'','ar')||a.lv-b.lv};
   return L.sort(S2[LF.sort])}
 function pieceCard(it){const st=libStatus[it.id]||0,two=it.h===2;const vers=it.lib?(two&&it.ty!=='e'?['mel','easy','mid','full']:['full']):[];
@@ -3408,15 +3460,23 @@ function recDialog(){let d=$('#recDlg');if(!d){d=document.createElement('dialog'
   const pres=Object.entries(NPRESETS).map(([k,p])=>`<option value="${k}" ${S.preset===k?'selected':''}>${esc(p.n)}</option>`).join('');
   d.innerHTML=`<form method="dialog" class="dlgIn"><header><h2>تسجيل جديد</h2><button value="x" class="dlgX" aria-label="إغلاق">×</button></header>
     <section><h3>وش تسجّل؟</h3>${seg('vid',[[1,'فيديو وصوت','للنشر والمشاركة'],[0,'صوت وميدي بس','أخف، وتقدر تطلع فيديو بعدين']],S.vid?1:0)}</section>
-    <section><h3>الصوت <button type="button" class="hlp" data-h="aSrc">!</button></h3>${seg('aSrc',[['internal','صوت البرنامج','بيانو الاستوديو'],['system','صوت الجهاز','يشمل نوار'],['device','جهاز إدخال','مايك أو كرت صوت'],['both','الاثنين','البرنامج + جهاز']],S.aSrc)}</section>
+    <section><h3>الصوت <button type="button" class="hlp" data-h="aSrc">!</button></h3>${seg('aSrc',[['internal','صوت البرنامج','بيانو الاستوديو'],['system','صوت الجهاز','يشمل نوار'],['device','جهاز إدخال','مثل Sonar Stream'],['both','الاثنين','البرنامج + جهاز']],S.aSrc)}
+      <label class="devOnly" style="display:block;margin-top:10px">جهاز الإدخال <select name="dev" id="dlgDev"><option value="">…</option></select></label>
+      <div class="dlgLvl"><span class="lvlBar"><i></i></span><b id="dlgLvlT">—</b></div>
+      <p class="dlgWarn" id="dlgWarn" hidden>نوار شغّال، فصوت البرنامج ساكت والفيديو بيطلع بدون صوت. اختر «جهاز إدخال» وحدد <b>SteelSeries Sonar – Stream</b> (أو القناة اللي فيها نوار)، وتأكد إن المؤشر يتحرك وأنت تعزف.</p></section>
     <section class="vidOnly"><h3>الصورة <button type="button" class="hlp" data-h="aspect">!</button></h3>${seg('aspect',[['auto','حسب الشاشة'],['16:9','يوتيوب 16:9'],['9:16','ريلز وتيك توك 9:16'],['1:1','مربع 1:1']],S.aspect)}
       <div class="dlgRow"><label>الدقة ${seg('res',[[720,'720p'],[1080,'1080p'],[1440,'1440p'],[2160,'4K']],S.res)}</label><label>الفريمات ${seg('fps',[[30,'30'],[60,'60'],[120,'120']],S.fps)}</label></div>
       <div class="dlgRow"><label>الشكل <select name="preset"><option value="">الشكل الحالي</option>${pres}</select></label><label>العنوان على الفيديو <input name="title" value="${esc(S.title||'')}" placeholder="مثلاً: ضوء القمر · بدر"></label></div></section>
     <section><h3>البداية</h3><div class="dlgRow"><label class="tg"><input type="checkbox" name="full" ${S.recFull!==false?'checked':''}> ملء الشاشة وجاهز للتصوير</label><label class="tg"><input type="checkbox" name="cd" ${S.recCd!==false?'checked':''}> عد تنازلي 3 ثواني</label></div></section>
     <div class="dlgFoot"><button value="x" class="ghost">إلغاء</button><button value="go" class="recGo">● ابدأ التسجيل</button></div></form>`;
   const vidOnly=()=>d.querySelectorAll('.vidOnly').forEach(x=>x.hidden=!S.vid);vidOnly();
+  const devOnly=()=>d.querySelectorAll('.devOnly').forEach(x=>x.hidden=!(S.aSrc==='device'||S.aSrc==='both'));devOnly();
+  const fillDev=async()=>{try{if(!AUD.extStream&&(S.aSrc==='device'||S.aSrc==='both'))await openExternal('device');const ds=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='audioinput');const sel=d.querySelector('#dlgDev');
+    sel.innerHTML=ds.map((x,i)=>`<option value="${esc(x.deviceId)}">${esc(x.label||'جهاز إدخال '+(i+1))}</option>`).join('')||'<option value="">ما فيه أجهزة</option>';const cur=AUD.extStream&&AUD.extStream.getAudioTracks()[0];const id=S.dev||(cur&&cur.getSettings().deviceId)||'';if(id)sel.value=id}catch(e){}};
+  try{lvlArm()}catch(e){}fillDev();
+  d.querySelector('#dlgDev').onchange=async e=>{const v=e.target.value;const m=$('#stDev');if(m){if(![...m.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=e.target.selectedOptions[0].textContent;m.appendChild(o)}m.value=v;m.dispatchEvent(new Event('change'))}else{S.dev=v;saveS();await openExternal('device')}};
   d.querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;g.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));const k=g.dataset.seg,v=b.dataset.v;
-    if(k==='vid'){const c=$('#stVid');c.checked=v==='1';c.dispatchEvent(new Event('change'));vidOnly()}else{const tb=$(`#st${k==='aSrc'?'ASrc':k==='aspect'?'Aspect':k==='res'?'Res':'Fps'} [data-v="${v}"]`);if(tb)tb.click()}});
+    if(k==='vid'){const c=$('#stVid');c.checked=v==='1';c.dispatchEvent(new Event('change'));vidOnly()}else{const tb=$(`#st${k==='aSrc'?'ASrc':k==='aspect'?'Aspect':k==='res'?'Res':'Fps'} [data-v="${v}"]`);if(tb)tb.click();if(k==='aSrc'){devOnly();setTimeout(fillDev,400)}}});
   d.querySelectorAll('[data-h]').forEach(b=>b.onclick=e=>{e.preventDefault();helpPop(b.dataset.h,b)});
   d.onclose=async()=>{if(d.returnValue!=='go')return;const f=d.querySelector('form');const pr=f.preset.value;if(pr)applyPreset(pr);if(f.title.value!==(S.title||'')){$('#stTitle').value=f.title.value;$('#stTitle').dispatchEvent(new Event('input'));const to=$('#stTitleOn');if(to&&!!f.title.value!==to.checked){to.checked=!!f.title.value;to.dispatchEvent(new Event('change'))}}
     S.recFull=f.full.checked;S.recCd=f.cd.checked;saveS();if(S.recFull)recModeOn();
@@ -3534,6 +3594,114 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   else if(b.dataset.gcopy){navigator.clipboard.writeText('تحداك '+((store.get('profile',{})||{}).name||'صديقك')+' في تطبيق بيانو! الكود: '+b.dataset.gcopy).then(()=>toast('نسخت الكود'))}});
 addEventListener('hashchange',()=>{if(location.hash==='#play')gamesHome();else if(GM.on){clearInterval(GM.tim);GM.on=null}});setTimeout(()=>{if(location.hash==='#play')gamesHome()},300);
 
+/* ================= MY SONGS: slots for songs the user brings files for =================
+   copyrighted songs never ship with the app: each slot waits for a MIDI or MusicXML file the user gets himself, then plays like any library piece */
+const WISH_DEF=[
+ /* what Badr asked for */
+ ['Another Love','Tom Odell','pop',1],['The Winner Takes It All','ABBA','pop',1],['Golden Brown','The Stranglers','pop',1],['Drowning Love','','pop',1],
+ ['G Minor Bach','Luo Ni (Piano Tiles 2)','modern',1],['Pen Y Fan',"Jacob's Piano",'modern',1,'https://jacobspiano.com/?p=44103','ملفها الرسمي (MIDI)'],
+ ['Black Ops Zombies','Kevin Sherwood (Call of Duty)','game',1],['Floating in the Reverie','','modern',1],['Serenade · Red Moon','','modern',1],
+ ['Someone Like You','Adele','pop',1],['Hello','Adele','pop',1],['Skyfall','Adele','pop',1],['Easy On Me','Adele','pop',1],
+ /* pop that sounds great on piano */
+ ['Set Fire to the Rain','Adele','pop'],['All of Me','John Legend','pop'],['Perfect','Ed Sheeran','pop'],['Photograph','Ed Sheeran','pop'],['Let Her Go','Passenger','pop'],
+ ['Say Something','A Great Big World','pop'],['A Thousand Years','Christina Perri','pop'],['Imagine','John Lennon','pop'],['Let It Be','The Beatles','pop'],['Bohemian Rhapsody','Queen','pop'],
+ ['Clocks','Coldplay','pop'],['The Scientist','Coldplay','pop'],['Fix You','Coldplay','pop'],['Viva la Vida','Coldplay','pop'],['Someone You Loved','Lewis Capaldi','pop'],
+ ['Before You Go','Lewis Capaldi','pop'],['lovely','Billie Eilish & Khalid','pop'],['when the party\'s over','Billie Eilish','pop'],['Ocean Eyes','Billie Eilish','pop'],
+ ['Mad World','Gary Jules','pop'],['Creep','Radiohead','pop'],['Shallow','Lady Gaga & Bradley Cooper','pop'],['Arcade','Duncan Laurence','pop'],
+ ['Sweater Weather','The Neighbourhood','pop'],['Heat Waves','Glass Animals','pop'],['Blinding Lights','The Weeknd','pop'],['Die With A Smile','Lady Gaga & Bruno Mars','pop'],
+ ['Rolling in the Deep','Adele','pop'],['Hallelujah','Leonard Cohen','pop'],['Someone to You','BANNERS','pop'],['Unstoppable','Sia','pop'],
+ /* films and anime */
+ ['Interstellar – Main Theme','Hans Zimmer','film'],['Time (Inception)','Hans Zimmer','film'],['Comptine d\'un autre été','Yann Tiersen (Amélie)','film'],
+ ['Merry-Go-Round of Life','Joe Hisaishi (Howl\'s Moving Castle)','film'],['One Summer\'s Day','Joe Hisaishi (Spirited Away)','film'],['Unravel','TK (Tokyo Ghoul)','film'],
+ ['Sparkle','RADWIMPS (Your Name)','film'],['Nandemonaiya','RADWIMPS (Your Name)','film'],['He\'s a Pirate','Klaus Badelt (Pirates of the Caribbean)','film'],
+ ['Hedwig\'s Theme','John Williams (Harry Potter)','film'],['Game of Thrones – Main Title','Ramin Djawadi','film'],['Married Life','Michael Giacchino (Up)','film'],
+ ['City of Stars','Justin Hurwitz (La La Land)','film'],['Mia & Sebastian\'s Theme','Justin Hurwitz (La La Land)','film'],['My Heart Will Go On','James Horner (Titanic)','film'],
+ ['Lux Aeterna','Clint Mansell (Requiem for a Dream)','film'],['The Avengers','Alan Silvestri','film'],['Davy Jones','Hans Zimmer','film'],['Experience','Ludovico Einaudi','modern'],
+ /* games */
+ ['Sweden','C418 (Minecraft)','game'],['Wet Hands','C418 (Minecraft)','game'],['Megalovania','Toby Fox (Undertale)','game'],['His Theme','Toby Fox (Undertale)','game'],
+ ['Song of Storms','Koji Kondo (Zelda)','game'],['Super Mario Bros. Theme','Koji Kondo','game'],['Prelude','Nobuo Uematsu (Final Fantasy)','game'],['Halo Theme','Martin O\'Donnell','game'],
+ ['Secunda','Jeremy Soule (Skyrim)','game'],['The Last of Us','Gustavo Santaolalla','game'],['Modern Warfare 2 Theme','Hans Zimmer (Call of Duty)','game'],['115','Elena Siegman (Black Ops Zombies)','game'],
+ /* modern piano */
+ ['Nuvole Bianche','Ludovico Einaudi','modern'],['Una Mattina','Ludovico Einaudi','modern'],['I Giorni','Ludovico Einaudi','modern'],['River Flows in You','Yiruma','modern'],
+ ['Kiss the Rain','Yiruma','modern'],['Idea 10','Gibran Alcocer','modern'],['Idea 15','Gibran Alcocer','modern'],['Touch','Mattia Cupelli','modern'],['Opening','Philip Glass','modern'],
+ ['Avril 14th','Aphex Twin','modern'],['Divenire','Ludovico Einaudi','modern'],
+ /* Arabic */
+ ['لما بدا يتثنى','تراثي (موشح)','ar'],['أنا لحبيبي','فيروز','ar'],['أنت عمري','أم كلثوم','ar'],['زي الهوا','عبدالحليم حافظ','ar'],['كيفك إنت','فيروز','ar'],['تملي معاك','عمرو دياب','ar'] ,
+ /* more, by request: the big list */
+ ['Thinking Out Loud','Ed Sheeran','pop'],['Shape of You','Ed Sheeran','pop'],['Happier','Ed Sheeran','pop'],['Lose You To Love Me','Selena Gomez','pop'],['Love Yourself','Justin Bieber','pop'],
+ ['Glimpse of Us','Joji','pop'],['Snowman','Sia','pop'],['Chandelier','Sia','pop'],['Titanium','David Guetta ft. Sia','pop'],['Faded','Alan Walker','pop'],['Alone','Alan Walker','pop'],
+ ['Counting Stars','OneRepublic','pop'],['Apologize','OneRepublic','pop'],['Demons','Imagine Dragons','pop'],['Believer','Imagine Dragons','pop'],['Radioactive','Imagine Dragons','pop'],['Enemy','Imagine Dragons (Arcane)','pop'],
+ ['Numb','Linkin Park','pop'],['In the End','Linkin Park','pop'],['Wonderwall','Oasis','pop'],['Don\'t Stop Believin\'','Journey','pop'],['Africa','Toto','pop'],['Take On Me','a-ha','pop'],
+ ['Billie Jean','Michael Jackson','pop'],['Careless Whisper','George Michael','pop'],['Every Breath You Take','The Police','pop'],['Hotel California','Eagles','pop'],['November Rain','Guns N\' Roses','pop'],
+ ['Nothing Else Matters','Metallica','pop'],['Yesterday','The Beatles','pop'],['Hey Jude','The Beatles','pop'],['Your Song','Elton John','pop'],['Piano Man','Billy Joel','pop'],
+ ['Fly Me to the Moon','Frank Sinatra','pop'],['Can\'t Help Falling in Love','Elvis Presley','pop'],['Stand By Me','Ben E. King','pop'],['Dancing Queen','ABBA','pop'],['Mamma Mia','ABBA','pop'],
+ ['Chasing Cars','Snow Patrol','pop'],['Jar of Hearts','Christina Perri','pop'],['Love Story','Taylor Swift','pop'],['All Too Well','Taylor Swift','pop'],['drivers license','Olivia Rodrigo','pop'],
+ ['traitor','Olivia Rodrigo','pop'],['As It Was','Harry Styles','pop'],['Golden Hour','JVKE','pop'],['Until I Found You','Stephen Sanchez','pop'],['Daylight','David Kushner','pop'],['Riptide','Vance Joy','pop'],
+ ['bad guy','Billie Eilish','pop'],['What Was I Made For?','Billie Eilish','pop'],['Birds of a Feather','Billie Eilish','pop'],['Flowers','Miley Cyrus','pop'],['Hymn for the Weekend','Coldplay','pop'],
+ ['Paradise','Coldplay','pop'],['A Sky Full of Stars','Coldplay','pop'],['Yellow','Coldplay','pop'],['When I Was Your Man','Bruno Mars','pop'],['Talking to the Moon','Bruno Mars','pop'],['Grenade','Bruno Mars','pop'],
+ ['Just the Way You Are','Bruno Mars','pop'],['Love the Way You Lie','Eminem ft. Rihanna','pop'],['Stay','The Kid LAROI & Justin Bieber','pop'],['Someone That I Used to Know','Gotye','pop'],
+ ['Cornfield Chase','Hans Zimmer (Interstellar)','film'],['No Time for Caution','Hans Zimmer (Interstellar)','film'],['Now We Are Free','Hans Zimmer (Gladiator)','film'],['Jurassic Park Theme','John Williams','film'],
+ ['Star Wars – Main Theme','John Williams','film'],['The Imperial March','John Williams','film'],['Schindler\'s List – Theme','John Williams','film'],['Feather Theme','Alan Silvestri (Forrest Gump)','film'],
+ ['Love Theme','Nino Rota (The Godfather)','film'],['Cinema Paradiso','Ennio Morricone','film'],['Gabriel\'s Oboe','Ennio Morricone (The Mission)','film'],['The Good, the Bad and the Ugly','Ennio Morricone','film'],
+ ['Concerning Hobbits','Howard Shore (Lord of the Rings)','film'],['May It Be','Enya (Lord of the Rings)','film'],['Let It Go','Frozen','film'],['Into the Unknown','Frozen 2','film'],['Remember Me','Coco','film'],
+ ['How Far I\'ll Go','Moana','film'],['A Whole New World','Aladdin','film'],['Beauty and the Beast','Alan Menken','film'],['Circle of Life','Elton John (The Lion King)','film'],['This Is Me','The Greatest Showman','film'],
+ ['Rewrite the Stars','The Greatest Showman','film'],['Never Enough','The Greatest Showman','film'],['Summer','Joe Hisaishi (Kikujiro)','film'],['The Path of the Wind','Joe Hisaishi (Totoro)','film'],
+ ['Princess Mononoke','Joe Hisaishi','film'],['Always With Me','Spirited Away','film'],['Merry Christmas Mr. Lawrence','Ryuichi Sakamoto','film'],['Gurenge','LiSA (Demon Slayer)','film'],
+ ['Kamado Tanjiro no Uta','Go Shiina (Demon Slayer)','film'],['Blue Bird','Ikimono-gakari (Naruto)','film'],['Sadness and Sorrow','Naruto','film'],['Shinzou wo Sasageyo','Linked Horizon (Attack on Titan)','film'],
+ ['Vogel im Käfig','Hiroyuki Sawano (Attack on Titan)','film'],['Again','YUI (Fullmetal Alchemist)','film'],['Hikaru Nara','Goose house (Your Lie in April)','film'],['Orange','7!! (Your Lie in April)','film'],
+ ['Zenzenzense','RADWIMPS (Your Name)','film'],['Grand Escape','RADWIMPS (Weathering With You)','film'],['Kaikai Kitan','Eve (Jujutsu Kaisen)','film'],['Idol','YOASOBI','film'],['Yoru ni Kakeru','YOASOBI','film'],
+ ['Silhouette','KANA-BOON (Naruto)','film'],['Way Back Then','Squid Game','film'],['Stranger Things – Theme','Kyle Dixon & Michael Stein','film'],
+ ['Aria Math','C418 (Minecraft)','game'],['Subwoofer Lullaby','C418 (Minecraft)','game'],['Mice on Venus','C418 (Minecraft)','game'],['Fallen Down','Toby Fox (Undertale)','game'],['Hopes and Dreams','Toby Fox (Undertale)','game'],
+ ['Don\'t Forget','Toby Fox (Deltarune)','game'],['Dearly Beloved','Yoko Shimomura (Kingdom Hearts)','game'],['Simple and Clean','Utada Hikaru (Kingdom Hearts)','game'],['Gerudo Valley','Koji Kondo (Zelda)','game'],
+ ['Saria\'s Song','Koji Kondo (Zelda)','game'],['Zelda – Main Theme','Koji Kondo','game'],['Great Fairy Fountain','Koji Kondo (Zelda)','game'],['To Zanarkand','Nobuo Uematsu (Final Fantasy X)','game'],
+ ['Aerith\'s Theme','Nobuo Uematsu (Final Fantasy VII)','game'],['Green Hill Zone','Sonic the Hedgehog','game'],['Pokémon Theme','Pokémon','game'],['Pokémon Center','Junichi Masuda','game'],
+ ['Wii Shop Channel','Nintendo','game'],['Dragonborn','Jeremy Soule (Skyrim)','game'],['Far Horizons','Jeremy Soule (Skyrim)','game'],['Hollow Knight','Christopher Larkin','game'],
+ ['Resurrections','Lena Raine (Celeste)','game'],['Genshin Impact – Main Theme','Yu-Peng Chen','game'],['Elden Ring – Main Theme','Tsukasa Saitoh','game'],['That\'s the Way It Is','Daniel Lanois (Red Dead Redemption 2)','game'],
+ ['Ezio\'s Family','Jesper Kyd (Assassin\'s Creed)','game'],['Kaer Morhen','The Witcher 3','game'],['GTA San Andreas Theme','Michael Hunter','game'],['Still Alive','Jonathan Coulton (Portal)','game'],
+ ['Weight of the World','Keiichi Okabe (NieR: Automata)','game'],['Damned','Kevin Sherwood (Black Ops Zombies)','game'],['Abracadavre','Elena Siegman (Black Ops Zombies)','game'],['Beauty of Annihilation','Elena Siegman (Black Ops Zombies)','game'],
+ ['Le Onde','Ludovico Einaudi','modern'],['Primavera','Ludovico Einaudi','modern'],['Fly','Ludovico Einaudi','modern'],['Mariage d\'Amour','Paul de Senneville','modern'],['Ballade pour Adeline','Richard Clayderman','modern'],
+ ['Love Me','Yiruma','modern'],['Maybe','Yiruma','modern'],['Saman','Ólafur Arnalds','modern'],['Near Light','Ólafur Arnalds','modern'],['Says','Nils Frahm','modern'],['Metamorphosis Two','Philip Glass','modern'],
+ ['Idea 22','Gibran Alcocer','modern'],['Solas','Jamie Duffy','modern'],
+ ['زوروني كل سنة مرة','سيد درويش','ar'],['طلعت يا محلا نورها','سيد درويش','ar'],['طلع البدر علينا','تراثي','ar'],['سلّملي عليه','فيروز','ar'],['نسّم علينا الهوى','فيروز','ar'],['شادي','فيروز','ar'],
+ ['بكتب اسمك يا حبيبي','فيروز','ar'],['الأطلال','أم كلثوم','ar'],['ألف ليلة وليلة','أم كلثوم','ar'],['قارئة الفنجان','عبدالحليم حافظ','ar'],['سواح','عبدالحليم حافظ','ar'],
+ ['حبيبي يا نور العين','عمرو دياب','ar'],['الأماكن','محمد عبده','ar'],['بشرة خير','حسين الجسمي','ar'],['ثلاث دقات','أبو ويسرا','ar']];
+const WISH_G={req:'طلباتي',ready:'الجاهزة',pop:'بوب',film:'أفلام وأنمي',game:'ألعاب',modern:'بيانو حديث',ar:'عربي',all:'الكل'};
+const wishMk=([t,a,g,r,url,urlT],i)=>({id:'w'+i+Date.now().toString(36),t,a,g,...(r?{req:1}:{}),...(url?{url,urlT}:{})});
+let WISH=store.get('wish',null);if(!Array.isArray(WISH))WISH=[];
+/* new suggestions join the list once; anything the user removed never comes back */
+{const seen=new Set(store.get('wishSeen',WISH.map(w=>w.t)));let i=0;WISH_DEF.forEach(d=>{if(!seen.has(d[0])){WISH.push(wishMk(d,i++));seen.add(d[0])}else{const w=WISH.find(x=>x.t===d[0]);if(w&&!w.g){w.g=d[2];if(d[3])w.req=1}}});store.set('wishSeen',[...seen]);store.set('wish',WISH)}
+const saveWish=()=>store.set('wish',WISH);let wishCur=null,wishG=store.get('wishG','req'),wishQ='';
+const WISH_X=/\.(mxl|musicxml|xml)$/i;
+async function wishParse(name,buf){if(WISH_X.test(name)){const txt=/\.mxl$/i.test(name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);const r=parseMusicXML(txt);return {notes:r.notes,meas:r.meas}}
+  const notes=parseMidi(buf);return {notes}}
+function wishList(){const q=wishQ.trim().toLowerCase();return WISH.filter(w=>(wishG==='all'||(wishG==='req'?(w.req||!w.g):wishG==='ready'?(w.n||w.song):w.g===wishG))&&(!q||(w.t+' '+(w.a||'')).toLowerCase().includes(q)))}
+function wishRender(){const box=$('#wishList');if(!box)return;const ready=WISH.filter(w=>w.n||w.song).length;$('#wishCount').textContent=WISH.length?`${ready} من ${WISH.length} جاهزة`:'';
+  const ch=$('#wishChips');if(ch)ch.innerHTML=Object.entries(WISH_G).map(([k,v])=>`<button class="wchip${k===wishG?' sel':''}" data-wg="${k}">${v}</button>`).join('');
+  const L=wishList();box.innerHTML=L.length?L.map(w=>{const q=encodeURIComponent(w.t+' '+(w.a||'').replace(/\(.*?\)/g,'')+' piano');
+    return `<div class="wishItem${w.n?' ready':''}" data-w="${w.id}"><div class="wishTop"><div class="wishT"><b dir="auto">${esc(w.t)}</b>${w.a?`<span dir="auto">${esc(w.a)}</span>`:''}</div><button class="wishDel" data-wa="del" title="شيلها من القائمة">شيل</button></div><span class="wishSt">${w.n?`جاهزة ✓ · ${w.n} نوتة`:w.song?'محلّلة من الصوت · استخرج نوتاتها':'تنتظر ملف'}</span>
+    <div class="row wishBtns">${w.n||w.song?`<button class="pri" data-wa="play">${w.song&&!w.fn?'افتح التحليل':'▶ اعزفها'}</button><button data-wa="file">بدّل الملف</button>`:`<button class="pri" data-wa="file">حط الملف</button><a class="btn ghost" target="_blank" rel="noopener" href="${w.url?esc(w.url):'https://musescore.com/sheetmusic?text='+q}">${w.url?esc(w.urlT||'الملف الرسمي'):'دوّر عليها في MuseScore'}</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(w.t+' '+(w.a||'').replace(/\(.*?\)/g,'')+' piano cover')}">كفر بيانو</a>`}</div></div>`}).join(''):'<p class="note" style="margin:0">ما فيه أغاني هنا. جرّب «الكل» أو أضف أغنية من تحت.</p>'}
+async function wishPlay(w){if(w.song&&!w.fn){location.hash='#mysong';setTimeout(()=>{const b=document.querySelector(`#msList [data-sid="${w.song}"] [data-sa=open]`);if(b)b.click();else toast('ما لقيت التحليل المحفوظ، حط الملف مرة ثانية')},120);return}const d=await IDB.get('wish:'+w.id);if(!d||!d.buf){w.n=0;saveWish();wishRender();toast('ما لقيت ملفها، حطه مرة ثانية');return}
+  try{const r=await wishParse(d.name,d.buf);if(!r.notes.length)throw new Error('ما فيه نوتات');SONG._lib=null;if(r.meas&&r.meas.length)SONG._meas=r.meas;setSong(r.notes,w.t);location.hash='#studio'}catch(e){toast('ما قدرت أفتحها: '+(e.message||e))}}
+(()=>{const box=$('#wishBox');if(!box)return;box.open=store.get('wishOpen',true);box.addEventListener('toggle',()=>store.set('wishOpen',box.open));
+  $('#wishList').addEventListener('click',async e=>{const b=e.target.closest('[data-wa]');if(!b)return;const it=b.closest('[data-w]'),w=WISH.find(x=>x.id===it.dataset.w);if(!w)return;const a=b.dataset.wa;
+    if(a==='file'){wishCur=w.id;$('#wishFile').click()}
+    else if(a==='play')wishPlay(w);
+    else if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='شيل'}},3500);return}
+      WISH=WISH.filter(x=>x!==w);saveWish();try{const db=await IDB.open();db.transaction('blobs','readwrite').objectStore('blobs').delete('wish:'+w.id)}catch(err){}wishRender();toast('انشالت «'+w.t+'»')}});
+  $('#wishFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const w=WISH.find(x=>x.id===wishCur);if(!f||!w)return;
+    if(!/\.(mid|midi|mxl|musicxml|xml)$/i.test(f.name)&&/midi/i.test(f.type)===false&&(/^(audio|video)\//.test(f.type))||/\.(mp3|wav|m4a|ogg|flac|aac|mp4|webm|mov)$/i.test(f.name)){window.__wishAudio=w.id;location.hash='#mysong';toast('أحلّلها لك… بعدها اضغط «استخرج النوتات» وبعدين «احفظها في أغانيي»',6000);setTimeout(()=>analyzeFile(f,w.t),150);return}
+    try{const buf=await f.arrayBuffer();const r=await wishParse(f.name,buf);if(!r.notes.length)throw new Error('ما فيه نوتات');
+      if(!await IDB.put('wish:'+w.id,{name:f.name,buf}))throw new Error('ما قدرت أحفظ الملف');w.n=r.notes.length;w.fn=f.name;delete w.song;saveWish();wishRender();toast(`انحفظت «${w.t}» ✓ ${r.notes.length} نوتة`)}
+    catch(err){toast('ما قدرت أقرا الملف: '+(err.message||err))}};
+  const add=()=>{const t=$('#wishT').value.trim();if(!t){$('#wishT').focus();return}WISH.push({id:'w'+Date.now().toString(36),t,a:$('#wishA').value.trim(),req:1});const sn=store.get('wishSeen',[]);sn.push(t);store.set('wishSeen',sn);saveWish();if(wishG!=='req'&&wishG!=='all'){wishG='req';store.set('wishG',wishG)}$('#wishT').value='';$('#wishA').value='';wishRender()};
+  $('#wishAdd').onclick=add;$('#wishT').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+  $('#wishChips').addEventListener('click',e=>{const b=e.target.closest('[data-wg]');if(!b)return;wishG=b.dataset.wg;store.set('wishG',wishG);wishRender()});
+  $('#wishQ').addEventListener('input',e=>{wishQ=e.target.value;wishRender()});
+  wishRender()})();
+/* the song analyser calls this after «احفظها في أغانيي»: the slot that sent the audio gets linked to the saved analysis */
+window.__wishLink=(id,notes)=>{const w=WISH.find(x=>x.id===window.__wishAudio);if(!w)return;w.song=id;delete w.fn;w.n=notes||0;window.__wishAudio=null;saveWish();wishRender();toast(`ارتبطت «${w.t}» بقائمة أغانيي ✓`)};
+window.__wish={get WISH(){return WISH},wishParse,wishPlay};
+
 /* ================= SONG ANALYSIS ================= */
 makeKb('kbSong',36,29);
 function fftReal(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
@@ -3618,13 +3786,13 @@ function arrange(kind){const out=[],beat=60/(MS.bpm||100),bar=beat*4;const OFF=1
     mel.forEach((n,i)=>{const nx=mel[i+1];const d=nx?Math.min(n.d,nx.t-n.t-.01):n.d;if(d>.05)out.push({m:n.m,t:n.t+OFF,d,h:'R',v:Math.min(1,.4+n.v*.6)})})}
   if(kind==='full'&&MS.notes)MS.notes.forEach(n=>out.push({m:n.m,t:n.t+OFF,d:Math.max(.06,n.d),h:n.m<60?'L':'R',v:Math.min(1,.35+n.v*.65)}));
   return out}
-$('#msLearn').onclick=()=>{const ns=arrange(MS.arr);if(!ns.length){toast('ما فيه نوتات بهالتوزيع');return}location.hash='#studio';setTimeout(()=>{const a=new Audio(MS.url);setSong(ns,MS.name+' — '+{chords:'كوردات',easy:'سهل',full:'كل النوتات'}[MS.arr],a);SONG.audioOn=true;updSongUI()},60)};
+$('#msLearn').onclick=()=>{const ns=arrange(MS.arr);if(!ns.length){toast('ما فيه نوتات بهالتوزيع');return}location.hash='#studio';setTimeout(()=>{const a=new Audio(MS.url);setSong(ns,MS.name+' — '+{chords:'كوردات',easy:'سهل',full:'كل النوتات'}[MS.arr],a);SONG.audioOn=false;updSongUI();toast('الأغنية الأصلية مطفية. شغّلها من «صوت الأغنية الأصلية» وتحكم بعلوّها من الشريط جنبه',5000)},60)};
 $('#msMidi').onclick=()=>{const ns=arrange(MS.arr);const ev=[];ns.forEach(n=>{ev.push([Math.round(n.t*1000),1,n.m,Math.round(n.v*127)],[Math.round((n.t+n.d)*1000),0,n.m,0])});ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);saveFile(MS.name+'.mid',makeMidi({ev}),'audio/midi')};
 let SONGS=store.get('songs',[]);
 function renderSongs(){$('#msList').innerHTML=SONGS.length?SONGS.map(s=>`<div class="r card" data-sid="${esc(s.id)}" style="padding:12px"><b>${esc(s.name)}</b><span class="note">${esc(s.key)} · ${s.bpm} BPM · ${fmtS(s.dur)}</span><div class="row" style="margin:6px 0 0"><button data-sa="open">افتح</button><button data-sa="del">حذف</button></div></div>`).join(''):'<p class="note">ما حفظت أغاني للحين.</p>'}
 renderSongs();
 $('#msSave').onclick=async()=>{if(!MS.blob)return;const id=MS.id||'s'+Date.now();MS.id=id;const meta={id,name:MS.name,key:MS.key,bpm:MS.bpm,dur:MS.dur,chords:MS.chords};
-  const okB=await IDB.put('song:'+id,MS.blob);await IDB.put('songdata:'+id,{notes:MS.notes});SONGS=SONGS.filter(s=>s.id!==id);SONGS.unshift(meta);store.set('songs',SONGS);renderSongs();toast(okB?'انحفظت ✓':'ما قدرنا نحفظ الملف')};
+  const okB=await IDB.put('song:'+id,MS.blob);await IDB.put('songdata:'+id,{notes:MS.notes});SONGS=SONGS.filter(s=>s.id!==id);SONGS.unshift(meta);store.set('songs',SONGS);renderSongs();toast(okB?'انحفظت ✓':'ما قدرنا نحفظ الملف');if(okB&&window.__wishAudio&&window.__wishLink)window.__wishLink(id,(MS.notes||[]).length)};
 $('#msList').addEventListener('click',async e=>{const b=e.target.closest('[data-sa]');if(!b)return;const id=b.closest('[data-sid]').dataset.sid,meta=SONGS.find(s=>s.id===id);
   if(b.dataset.sa==='del'){SONGS=SONGS.filter(s=>s.id!==id);store.set('songs',SONGS);IDB.del('song:'+id);IDB.del('songdata:'+id);renderSongs();return}
   const blob=await IDB.get('song:'+id),data=await IDB.get('songdata:'+id);if(!blob){toast('الملف مو موجود');return}await analyzeFile(blob,meta.name,{chords:meta.chords,key:meta.key,bpm:meta.bpm,notes:data&&data.notes,id});scrollTo(0,0)});

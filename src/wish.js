@@ -1,0 +1,107 @@
+/* ================= MY SONGS: slots for songs the user brings files for =================
+   copyrighted songs never ship with the app: each slot waits for a MIDI or MusicXML file the user gets himself, then plays like any library piece */
+const WISH_DEF=[
+ /* what Badr asked for */
+ ['Another Love','Tom Odell','pop',1],['The Winner Takes It All','ABBA','pop',1],['Golden Brown','The Stranglers','pop',1],['Drowning Love','','pop',1],
+ ['G Minor Bach','Luo Ni (Piano Tiles 2)','modern',1],['Pen Y Fan',"Jacob's Piano",'modern',1,'https://jacobspiano.com/?p=44103','ملفها الرسمي (MIDI)'],
+ ['Black Ops Zombies','Kevin Sherwood (Call of Duty)','game',1],['Floating in the Reverie','','modern',1],['Serenade · Red Moon','','modern',1],
+ ['Someone Like You','Adele','pop',1],['Hello','Adele','pop',1],['Skyfall','Adele','pop',1],['Easy On Me','Adele','pop',1],
+ /* pop that sounds great on piano */
+ ['Set Fire to the Rain','Adele','pop'],['All of Me','John Legend','pop'],['Perfect','Ed Sheeran','pop'],['Photograph','Ed Sheeran','pop'],['Let Her Go','Passenger','pop'],
+ ['Say Something','A Great Big World','pop'],['A Thousand Years','Christina Perri','pop'],['Imagine','John Lennon','pop'],['Let It Be','The Beatles','pop'],['Bohemian Rhapsody','Queen','pop'],
+ ['Clocks','Coldplay','pop'],['The Scientist','Coldplay','pop'],['Fix You','Coldplay','pop'],['Viva la Vida','Coldplay','pop'],['Someone You Loved','Lewis Capaldi','pop'],
+ ['Before You Go','Lewis Capaldi','pop'],['lovely','Billie Eilish & Khalid','pop'],['when the party\'s over','Billie Eilish','pop'],['Ocean Eyes','Billie Eilish','pop'],
+ ['Mad World','Gary Jules','pop'],['Creep','Radiohead','pop'],['Shallow','Lady Gaga & Bradley Cooper','pop'],['Arcade','Duncan Laurence','pop'],
+ ['Sweater Weather','The Neighbourhood','pop'],['Heat Waves','Glass Animals','pop'],['Blinding Lights','The Weeknd','pop'],['Die With A Smile','Lady Gaga & Bruno Mars','pop'],
+ ['Rolling in the Deep','Adele','pop'],['Hallelujah','Leonard Cohen','pop'],['Someone to You','BANNERS','pop'],['Unstoppable','Sia','pop'],
+ /* films and anime */
+ ['Interstellar – Main Theme','Hans Zimmer','film'],['Time (Inception)','Hans Zimmer','film'],['Comptine d\'un autre été','Yann Tiersen (Amélie)','film'],
+ ['Merry-Go-Round of Life','Joe Hisaishi (Howl\'s Moving Castle)','film'],['One Summer\'s Day','Joe Hisaishi (Spirited Away)','film'],['Unravel','TK (Tokyo Ghoul)','film'],
+ ['Sparkle','RADWIMPS (Your Name)','film'],['Nandemonaiya','RADWIMPS (Your Name)','film'],['He\'s a Pirate','Klaus Badelt (Pirates of the Caribbean)','film'],
+ ['Hedwig\'s Theme','John Williams (Harry Potter)','film'],['Game of Thrones – Main Title','Ramin Djawadi','film'],['Married Life','Michael Giacchino (Up)','film'],
+ ['City of Stars','Justin Hurwitz (La La Land)','film'],['Mia & Sebastian\'s Theme','Justin Hurwitz (La La Land)','film'],['My Heart Will Go On','James Horner (Titanic)','film'],
+ ['Lux Aeterna','Clint Mansell (Requiem for a Dream)','film'],['The Avengers','Alan Silvestri','film'],['Davy Jones','Hans Zimmer','film'],['Experience','Ludovico Einaudi','modern'],
+ /* games */
+ ['Sweden','C418 (Minecraft)','game'],['Wet Hands','C418 (Minecraft)','game'],['Megalovania','Toby Fox (Undertale)','game'],['His Theme','Toby Fox (Undertale)','game'],
+ ['Song of Storms','Koji Kondo (Zelda)','game'],['Super Mario Bros. Theme','Koji Kondo','game'],['Prelude','Nobuo Uematsu (Final Fantasy)','game'],['Halo Theme','Martin O\'Donnell','game'],
+ ['Secunda','Jeremy Soule (Skyrim)','game'],['The Last of Us','Gustavo Santaolalla','game'],['Modern Warfare 2 Theme','Hans Zimmer (Call of Duty)','game'],['115','Elena Siegman (Black Ops Zombies)','game'],
+ /* modern piano */
+ ['Nuvole Bianche','Ludovico Einaudi','modern'],['Una Mattina','Ludovico Einaudi','modern'],['I Giorni','Ludovico Einaudi','modern'],['River Flows in You','Yiruma','modern'],
+ ['Kiss the Rain','Yiruma','modern'],['Idea 10','Gibran Alcocer','modern'],['Idea 15','Gibran Alcocer','modern'],['Touch','Mattia Cupelli','modern'],['Opening','Philip Glass','modern'],
+ ['Avril 14th','Aphex Twin','modern'],['Divenire','Ludovico Einaudi','modern'],
+ /* Arabic */
+ ['لما بدا يتثنى','تراثي (موشح)','ar'],['أنا لحبيبي','فيروز','ar'],['أنت عمري','أم كلثوم','ar'],['زي الهوا','عبدالحليم حافظ','ar'],['كيفك إنت','فيروز','ar'],['تملي معاك','عمرو دياب','ar'] ,
+ /* more, by request: the big list */
+ ['Thinking Out Loud','Ed Sheeran','pop'],['Shape of You','Ed Sheeran','pop'],['Happier','Ed Sheeran','pop'],['Lose You To Love Me','Selena Gomez','pop'],['Love Yourself','Justin Bieber','pop'],
+ ['Glimpse of Us','Joji','pop'],['Snowman','Sia','pop'],['Chandelier','Sia','pop'],['Titanium','David Guetta ft. Sia','pop'],['Faded','Alan Walker','pop'],['Alone','Alan Walker','pop'],
+ ['Counting Stars','OneRepublic','pop'],['Apologize','OneRepublic','pop'],['Demons','Imagine Dragons','pop'],['Believer','Imagine Dragons','pop'],['Radioactive','Imagine Dragons','pop'],['Enemy','Imagine Dragons (Arcane)','pop'],
+ ['Numb','Linkin Park','pop'],['In the End','Linkin Park','pop'],['Wonderwall','Oasis','pop'],['Don\'t Stop Believin\'','Journey','pop'],['Africa','Toto','pop'],['Take On Me','a-ha','pop'],
+ ['Billie Jean','Michael Jackson','pop'],['Careless Whisper','George Michael','pop'],['Every Breath You Take','The Police','pop'],['Hotel California','Eagles','pop'],['November Rain','Guns N\' Roses','pop'],
+ ['Nothing Else Matters','Metallica','pop'],['Yesterday','The Beatles','pop'],['Hey Jude','The Beatles','pop'],['Your Song','Elton John','pop'],['Piano Man','Billy Joel','pop'],
+ ['Fly Me to the Moon','Frank Sinatra','pop'],['Can\'t Help Falling in Love','Elvis Presley','pop'],['Stand By Me','Ben E. King','pop'],['Dancing Queen','ABBA','pop'],['Mamma Mia','ABBA','pop'],
+ ['Chasing Cars','Snow Patrol','pop'],['Jar of Hearts','Christina Perri','pop'],['Love Story','Taylor Swift','pop'],['All Too Well','Taylor Swift','pop'],['drivers license','Olivia Rodrigo','pop'],
+ ['traitor','Olivia Rodrigo','pop'],['As It Was','Harry Styles','pop'],['Golden Hour','JVKE','pop'],['Until I Found You','Stephen Sanchez','pop'],['Daylight','David Kushner','pop'],['Riptide','Vance Joy','pop'],
+ ['bad guy','Billie Eilish','pop'],['What Was I Made For?','Billie Eilish','pop'],['Birds of a Feather','Billie Eilish','pop'],['Flowers','Miley Cyrus','pop'],['Hymn for the Weekend','Coldplay','pop'],
+ ['Paradise','Coldplay','pop'],['A Sky Full of Stars','Coldplay','pop'],['Yellow','Coldplay','pop'],['When I Was Your Man','Bruno Mars','pop'],['Talking to the Moon','Bruno Mars','pop'],['Grenade','Bruno Mars','pop'],
+ ['Just the Way You Are','Bruno Mars','pop'],['Love the Way You Lie','Eminem ft. Rihanna','pop'],['Stay','The Kid LAROI & Justin Bieber','pop'],['Someone That I Used to Know','Gotye','pop'],
+ ['Cornfield Chase','Hans Zimmer (Interstellar)','film'],['No Time for Caution','Hans Zimmer (Interstellar)','film'],['Now We Are Free','Hans Zimmer (Gladiator)','film'],['Jurassic Park Theme','John Williams','film'],
+ ['Star Wars – Main Theme','John Williams','film'],['The Imperial March','John Williams','film'],['Schindler\'s List – Theme','John Williams','film'],['Feather Theme','Alan Silvestri (Forrest Gump)','film'],
+ ['Love Theme','Nino Rota (The Godfather)','film'],['Cinema Paradiso','Ennio Morricone','film'],['Gabriel\'s Oboe','Ennio Morricone (The Mission)','film'],['The Good, the Bad and the Ugly','Ennio Morricone','film'],
+ ['Concerning Hobbits','Howard Shore (Lord of the Rings)','film'],['May It Be','Enya (Lord of the Rings)','film'],['Let It Go','Frozen','film'],['Into the Unknown','Frozen 2','film'],['Remember Me','Coco','film'],
+ ['How Far I\'ll Go','Moana','film'],['A Whole New World','Aladdin','film'],['Beauty and the Beast','Alan Menken','film'],['Circle of Life','Elton John (The Lion King)','film'],['This Is Me','The Greatest Showman','film'],
+ ['Rewrite the Stars','The Greatest Showman','film'],['Never Enough','The Greatest Showman','film'],['Summer','Joe Hisaishi (Kikujiro)','film'],['The Path of the Wind','Joe Hisaishi (Totoro)','film'],
+ ['Princess Mononoke','Joe Hisaishi','film'],['Always With Me','Spirited Away','film'],['Merry Christmas Mr. Lawrence','Ryuichi Sakamoto','film'],['Gurenge','LiSA (Demon Slayer)','film'],
+ ['Kamado Tanjiro no Uta','Go Shiina (Demon Slayer)','film'],['Blue Bird','Ikimono-gakari (Naruto)','film'],['Sadness and Sorrow','Naruto','film'],['Shinzou wo Sasageyo','Linked Horizon (Attack on Titan)','film'],
+ ['Vogel im Käfig','Hiroyuki Sawano (Attack on Titan)','film'],['Again','YUI (Fullmetal Alchemist)','film'],['Hikaru Nara','Goose house (Your Lie in April)','film'],['Orange','7!! (Your Lie in April)','film'],
+ ['Zenzenzense','RADWIMPS (Your Name)','film'],['Grand Escape','RADWIMPS (Weathering With You)','film'],['Kaikai Kitan','Eve (Jujutsu Kaisen)','film'],['Idol','YOASOBI','film'],['Yoru ni Kakeru','YOASOBI','film'],
+ ['Silhouette','KANA-BOON (Naruto)','film'],['Way Back Then','Squid Game','film'],['Stranger Things – Theme','Kyle Dixon & Michael Stein','film'],
+ ['Aria Math','C418 (Minecraft)','game'],['Subwoofer Lullaby','C418 (Minecraft)','game'],['Mice on Venus','C418 (Minecraft)','game'],['Fallen Down','Toby Fox (Undertale)','game'],['Hopes and Dreams','Toby Fox (Undertale)','game'],
+ ['Don\'t Forget','Toby Fox (Deltarune)','game'],['Dearly Beloved','Yoko Shimomura (Kingdom Hearts)','game'],['Simple and Clean','Utada Hikaru (Kingdom Hearts)','game'],['Gerudo Valley','Koji Kondo (Zelda)','game'],
+ ['Saria\'s Song','Koji Kondo (Zelda)','game'],['Zelda – Main Theme','Koji Kondo','game'],['Great Fairy Fountain','Koji Kondo (Zelda)','game'],['To Zanarkand','Nobuo Uematsu (Final Fantasy X)','game'],
+ ['Aerith\'s Theme','Nobuo Uematsu (Final Fantasy VII)','game'],['Green Hill Zone','Sonic the Hedgehog','game'],['Pokémon Theme','Pokémon','game'],['Pokémon Center','Junichi Masuda','game'],
+ ['Wii Shop Channel','Nintendo','game'],['Dragonborn','Jeremy Soule (Skyrim)','game'],['Far Horizons','Jeremy Soule (Skyrim)','game'],['Hollow Knight','Christopher Larkin','game'],
+ ['Resurrections','Lena Raine (Celeste)','game'],['Genshin Impact – Main Theme','Yu-Peng Chen','game'],['Elden Ring – Main Theme','Tsukasa Saitoh','game'],['That\'s the Way It Is','Daniel Lanois (Red Dead Redemption 2)','game'],
+ ['Ezio\'s Family','Jesper Kyd (Assassin\'s Creed)','game'],['Kaer Morhen','The Witcher 3','game'],['GTA San Andreas Theme','Michael Hunter','game'],['Still Alive','Jonathan Coulton (Portal)','game'],
+ ['Weight of the World','Keiichi Okabe (NieR: Automata)','game'],['Damned','Kevin Sherwood (Black Ops Zombies)','game'],['Abracadavre','Elena Siegman (Black Ops Zombies)','game'],['Beauty of Annihilation','Elena Siegman (Black Ops Zombies)','game'],
+ ['Le Onde','Ludovico Einaudi','modern'],['Primavera','Ludovico Einaudi','modern'],['Fly','Ludovico Einaudi','modern'],['Mariage d\'Amour','Paul de Senneville','modern'],['Ballade pour Adeline','Richard Clayderman','modern'],
+ ['Love Me','Yiruma','modern'],['Maybe','Yiruma','modern'],['Saman','Ólafur Arnalds','modern'],['Near Light','Ólafur Arnalds','modern'],['Says','Nils Frahm','modern'],['Metamorphosis Two','Philip Glass','modern'],
+ ['Idea 22','Gibran Alcocer','modern'],['Solas','Jamie Duffy','modern'],
+ ['زوروني كل سنة مرة','سيد درويش','ar'],['طلعت يا محلا نورها','سيد درويش','ar'],['طلع البدر علينا','تراثي','ar'],['سلّملي عليه','فيروز','ar'],['نسّم علينا الهوى','فيروز','ar'],['شادي','فيروز','ar'],
+ ['بكتب اسمك يا حبيبي','فيروز','ar'],['الأطلال','أم كلثوم','ar'],['ألف ليلة وليلة','أم كلثوم','ar'],['قارئة الفنجان','عبدالحليم حافظ','ar'],['سواح','عبدالحليم حافظ','ar'],
+ ['حبيبي يا نور العين','عمرو دياب','ar'],['الأماكن','محمد عبده','ar'],['بشرة خير','حسين الجسمي','ar'],['ثلاث دقات','أبو ويسرا','ar']];
+const WISH_G={req:'طلباتي',ready:'الجاهزة',pop:'بوب',film:'أفلام وأنمي',game:'ألعاب',modern:'بيانو حديث',ar:'عربي',all:'الكل'};
+const wishMk=([t,a,g,r,url,urlT],i)=>({id:'w'+i+Date.now().toString(36),t,a,g,...(r?{req:1}:{}),...(url?{url,urlT}:{})});
+let WISH=store.get('wish',null);if(!Array.isArray(WISH))WISH=[];
+/* new suggestions join the list once; anything the user removed never comes back */
+{const seen=new Set(store.get('wishSeen',WISH.map(w=>w.t)));let i=0;WISH_DEF.forEach(d=>{if(!seen.has(d[0])){WISH.push(wishMk(d,i++));seen.add(d[0])}else{const w=WISH.find(x=>x.t===d[0]);if(w&&!w.g){w.g=d[2];if(d[3])w.req=1}}});store.set('wishSeen',[...seen]);store.set('wish',WISH)}
+const saveWish=()=>store.set('wish',WISH);let wishCur=null,wishG=store.get('wishG','req'),wishQ='';
+const WISH_X=/\.(mxl|musicxml|xml)$/i;
+async function wishParse(name,buf){if(WISH_X.test(name)){const txt=/\.mxl$/i.test(name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);const r=parseMusicXML(txt);return {notes:r.notes,meas:r.meas}}
+  const notes=parseMidi(buf);return {notes}}
+function wishList(){const q=wishQ.trim().toLowerCase();return WISH.filter(w=>(wishG==='all'||(wishG==='req'?(w.req||!w.g):wishG==='ready'?(w.n||w.song):w.g===wishG))&&(!q||(w.t+' '+(w.a||'')).toLowerCase().includes(q)))}
+function wishRender(){const box=$('#wishList');if(!box)return;const ready=WISH.filter(w=>w.n||w.song).length;$('#wishCount').textContent=WISH.length?`${ready} من ${WISH.length} جاهزة`:'';
+  const ch=$('#wishChips');if(ch)ch.innerHTML=Object.entries(WISH_G).map(([k,v])=>`<button class="wchip${k===wishG?' sel':''}" data-wg="${k}">${v}</button>`).join('');
+  const L=wishList();box.innerHTML=L.length?L.map(w=>{const q=encodeURIComponent(w.t+' '+(w.a||'').replace(/\(.*?\)/g,'')+' piano');
+    return `<div class="wishItem${w.n?' ready':''}" data-w="${w.id}"><div class="wishTop"><div class="wishT"><b dir="auto">${esc(w.t)}</b>${w.a?`<span dir="auto">${esc(w.a)}</span>`:''}</div><button class="wishDel" data-wa="del" title="شيلها من القائمة">شيل</button></div><span class="wishSt">${w.n?`جاهزة ✓ · ${w.n} نوتة`:w.song?'محلّلة من الصوت · استخرج نوتاتها':'تنتظر ملف'}</span>
+    <div class="row wishBtns">${w.n||w.song?`<button class="pri" data-wa="play">${w.song&&!w.fn?'افتح التحليل':'▶ اعزفها'}</button><button data-wa="file">بدّل الملف</button>`:`<button class="pri" data-wa="file">حط الملف</button><a class="btn ghost" target="_blank" rel="noopener" href="${w.url?esc(w.url):'https://musescore.com/sheetmusic?text='+q}">${w.url?esc(w.urlT||'الملف الرسمي'):'دوّر عليها في MuseScore'}</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(w.t+' '+(w.a||'').replace(/\(.*?\)/g,'')+' piano cover')}">كفر بيانو</a>`}</div></div>`}).join(''):'<p class="note" style="margin:0">ما فيه أغاني هنا. جرّب «الكل» أو أضف أغنية من تحت.</p>'}
+async function wishPlay(w){if(w.song&&!w.fn){location.hash='#mysong';setTimeout(()=>{const b=document.querySelector(`#msList [data-sid="${w.song}"] [data-sa=open]`);if(b)b.click();else toast('ما لقيت التحليل المحفوظ، حط الملف مرة ثانية')},120);return}const d=await IDB.get('wish:'+w.id);if(!d||!d.buf){w.n=0;saveWish();wishRender();toast('ما لقيت ملفها، حطه مرة ثانية');return}
+  try{const r=await wishParse(d.name,d.buf);if(!r.notes.length)throw new Error('ما فيه نوتات');SONG._lib=null;if(r.meas&&r.meas.length)SONG._meas=r.meas;setSong(r.notes,w.t);location.hash='#studio'}catch(e){toast('ما قدرت أفتحها: '+(e.message||e))}}
+(()=>{const box=$('#wishBox');if(!box)return;box.open=store.get('wishOpen',true);box.addEventListener('toggle',()=>store.set('wishOpen',box.open));
+  $('#wishList').addEventListener('click',async e=>{const b=e.target.closest('[data-wa]');if(!b)return;const it=b.closest('[data-w]'),w=WISH.find(x=>x.id===it.dataset.w);if(!w)return;const a=b.dataset.wa;
+    if(a==='file'){wishCur=w.id;$('#wishFile').click()}
+    else if(a==='play')wishPlay(w);
+    else if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='متأكد؟ اضغط مرة ثانية';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='شيل'}},3500);return}
+      WISH=WISH.filter(x=>x!==w);saveWish();try{const db=await IDB.open();db.transaction('blobs','readwrite').objectStore('blobs').delete('wish:'+w.id)}catch(err){}wishRender();toast('انشالت «'+w.t+'»')}});
+  $('#wishFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';const w=WISH.find(x=>x.id===wishCur);if(!f||!w)return;
+    if(!/\.(mid|midi|mxl|musicxml|xml)$/i.test(f.name)&&/midi/i.test(f.type)===false&&(/^(audio|video)\//.test(f.type))||/\.(mp3|wav|m4a|ogg|flac|aac|mp4|webm|mov)$/i.test(f.name)){window.__wishAudio=w.id;location.hash='#mysong';toast('أحلّلها لك… بعدها اضغط «استخرج النوتات» وبعدين «احفظها في أغانيي»',6000);setTimeout(()=>analyzeFile(f,w.t),150);return}
+    try{const buf=await f.arrayBuffer();const r=await wishParse(f.name,buf);if(!r.notes.length)throw new Error('ما فيه نوتات');
+      if(!await IDB.put('wish:'+w.id,{name:f.name,buf}))throw new Error('ما قدرت أحفظ الملف');w.n=r.notes.length;w.fn=f.name;delete w.song;saveWish();wishRender();toast(`انحفظت «${w.t}» ✓ ${r.notes.length} نوتة`)}
+    catch(err){toast('ما قدرت أقرا الملف: '+(err.message||err))}};
+  const add=()=>{const t=$('#wishT').value.trim();if(!t){$('#wishT').focus();return}WISH.push({id:'w'+Date.now().toString(36),t,a:$('#wishA').value.trim(),req:1});const sn=store.get('wishSeen',[]);sn.push(t);store.set('wishSeen',sn);saveWish();if(wishG!=='req'&&wishG!=='all'){wishG='req';store.set('wishG',wishG)}$('#wishT').value='';$('#wishA').value='';wishRender()};
+  $('#wishAdd').onclick=add;$('#wishT').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+  $('#wishChips').addEventListener('click',e=>{const b=e.target.closest('[data-wg]');if(!b)return;wishG=b.dataset.wg;store.set('wishG',wishG);wishRender()});
+  $('#wishQ').addEventListener('input',e=>{wishQ=e.target.value;wishRender()});
+  wishRender()})();
+/* the song analyser calls this after «احفظها في أغانيي»: the slot that sent the audio gets linked to the saved analysis */
+window.__wishLink=(id,notes)=>{const w=WISH.find(x=>x.id===window.__wishAudio);if(!w)return;w.song=id;delete w.fn;w.n=notes||0;window.__wishAudio=null;saveWish();wishRender();toast(`ارتبطت «${w.t}» بقائمة أغانيي ✓`)};
+window.__wish={get WISH(){return WISH},wishParse,wishPlay};

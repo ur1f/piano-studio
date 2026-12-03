@@ -82,13 +82,13 @@ function arrange(kind){const out=[],beat=60/(MS.bpm||100),bar=beat*4;const OFF=1
     mel.forEach((n,i)=>{const nx=mel[i+1];const d=nx?Math.min(n.d,nx.t-n.t-.01):n.d;if(d>.05)out.push({m:n.m,t:n.t+OFF,d,h:'R',v:Math.min(1,.4+n.v*.6)})})}
   if(kind==='full'&&MS.notes)MS.notes.forEach(n=>out.push({m:n.m,t:n.t+OFF,d:Math.max(.06,n.d),h:n.m<60?'L':'R',v:Math.min(1,.35+n.v*.65)}));
   return out}
-$('#msLearn').onclick=()=>{const ns=arrange(MS.arr);if(!ns.length){toast('ما فيه نوتات بهالتوزيع');return}location.hash='#studio';setTimeout(()=>{const a=new Audio(MS.url);setSong(ns,MS.name+' — '+{chords:'كوردات',easy:'سهل',full:'كل النوتات'}[MS.arr],a);SONG.audioOn=true;updSongUI()},60)};
+$('#msLearn').onclick=()=>{const ns=arrange(MS.arr);if(!ns.length){toast('ما فيه نوتات بهالتوزيع');return}location.hash='#studio';setTimeout(()=>{const a=new Audio(MS.url);setSong(ns,MS.name+' — '+{chords:'كوردات',easy:'سهل',full:'كل النوتات'}[MS.arr],a);SONG.audioOn=false;updSongUI();toast('الأغنية الأصلية مطفية. شغّلها من «صوت الأغنية الأصلية» وتحكم بعلوّها من الشريط جنبه',5000)},60)};
 $('#msMidi').onclick=()=>{const ns=arrange(MS.arr);const ev=[];ns.forEach(n=>{ev.push([Math.round(n.t*1000),1,n.m,Math.round(n.v*127)],[Math.round((n.t+n.d)*1000),0,n.m,0])});ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);saveFile(MS.name+'.mid',makeMidi({ev}),'audio/midi')};
 let SONGS=store.get('songs',[]);
 function renderSongs(){$('#msList').innerHTML=SONGS.length?SONGS.map(s=>`<div class="r card" data-sid="${esc(s.id)}" style="padding:12px"><b>${esc(s.name)}</b><span class="note">${esc(s.key)} · ${s.bpm} BPM · ${fmtS(s.dur)}</span><div class="row" style="margin:6px 0 0"><button data-sa="open">افتح</button><button data-sa="del">حذف</button></div></div>`).join(''):'<p class="note">ما حفظت أغاني للحين.</p>'}
 renderSongs();
 $('#msSave').onclick=async()=>{if(!MS.blob)return;const id=MS.id||'s'+Date.now();MS.id=id;const meta={id,name:MS.name,key:MS.key,bpm:MS.bpm,dur:MS.dur,chords:MS.chords};
-  const okB=await IDB.put('song:'+id,MS.blob);await IDB.put('songdata:'+id,{notes:MS.notes});SONGS=SONGS.filter(s=>s.id!==id);SONGS.unshift(meta);store.set('songs',SONGS);renderSongs();toast(okB?'انحفظت ✓':'ما قدرنا نحفظ الملف')};
+  const okB=await IDB.put('song:'+id,MS.blob);await IDB.put('songdata:'+id,{notes:MS.notes});SONGS=SONGS.filter(s=>s.id!==id);SONGS.unshift(meta);store.set('songs',SONGS);renderSongs();toast(okB?'انحفظت ✓':'ما قدرنا نحفظ الملف');if(okB&&window.__wishAudio&&window.__wishLink)window.__wishLink(id,(MS.notes||[]).length)};
 $('#msList').addEventListener('click',async e=>{const b=e.target.closest('[data-sa]');if(!b)return;const id=b.closest('[data-sid]').dataset.sid,meta=SONGS.find(s=>s.id===id);
   if(b.dataset.sa==='del'){SONGS=SONGS.filter(s=>s.id!==id);store.set('songs',SONGS);IDB.del('song:'+id);IDB.del('songdata:'+id);renderSongs();return}
   const blob=await IDB.get('song:'+id),data=await IDB.get('songdata:'+id);if(!blob){toast('الملف مو موجود');return}await analyzeFile(blob,meta.name,{chords:meta.chords,key:meta.key,bpm:meta.bpm,notes:data&&data.notes,id});scrollTo(0,0)});

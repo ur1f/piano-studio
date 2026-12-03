@@ -107,7 +107,7 @@ function songDue(te){if(VCLK!=null)return undefined;const pn=performance.now()/1
 function songReset(t){SONG.time=t;pedReset(t);SONG.idx=SONG.notes.findIndex(n=>n.t>=t-1e-4);if(SONG.idx<0)SONG.idx=SONG.notes.length;SONG.notes.forEach(n=>{n.done=n.t<t-1e-4;n.hit=false});songAllOff();SONG.need.clear();SONG.waiting=false}
 function songAllOff(){const at=VCLK!=null?undefined:Math.max(performance.now()/1000+SCHED_D,DUE_MIN)+.001;if(at!=null)DUE_MIN=at+.001;SONG.sounding.forEach((v,m)=>BUS.emit('off',m,0,'play',at));SONG.sounding.clear();SONG.offAt=new Map();if(SONG.appPed){BUS.emit('pedal',false,0,'play',at);SONG.appPed=false}}
 function audioSync(){const a=SONG.audio;if(!a)return;const want=SONG.playing&&!SONG.waiting&&SONG.audioOn;if(!want){if(!a.paused)a.pause();return}
-  const at=SONG.time-SONG.aOff;if(at<0||at>a.duration){if(!a.paused)a.pause();return}a.playbackRate=SONG.rate;if('preservesPitch' in a)a.preservesPitch=true;if(Math.abs(a.currentTime-at)>.12)a.currentTime=at;if(a.paused)a.play().catch(()=>{})}
+  const at=SONG.time-SONG.aOff;if(at<0||at>a.duration){if(!a.paused)a.pause();return}a.playbackRate=SONG.rate;{const v=(S.origVol??100)/100;if(Math.abs(a.volume-v)>.005)a.volume=v}if('preservesPitch' in a)a.preservesPitch=true;if(Math.abs(a.currentTime-at)>.12)a.currentTime=at;if(a.paused)a.play().catch(()=>{})}
 function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;if(ENG&&VCLK==null)CLK.tick(ENG.ctx);
   if(!SONG.waiting)SONG.time+=dt*SONG.rate;
   if(SONG.loop&&SONG.A!=null&&SONG.B!=null&&SONG.time>=SONG.B){loopPass();songReset(SONG.A)}
@@ -151,7 +151,7 @@ function chordRegions(notes,meas){const out=[];if(!notes.length)return out;const
     const tot=pc.reduce((x,y)=>x+y,0);if(!tot)return;let best=null;for(let r=0;r<12;r++)for(const q of Q){const iv=q.slice(0,-1);const sc=iv.reduce((x,k)=>x+pc[(r+k)%12],0)/tot-(iv.length>3?.08:0)+(bass!=null&&bass%12===r?.08:0);if(!best||sc>best.sc)best={sc,name:NM[r]+q[q.length-1]}}
     if(best&&best.sc>.55){const prev=out[out.length-1];if(prev&&prev.name===best.name&&Math.abs(prev.e-a)<.01){prev.e=b;prev.lo=Math.min(prev.lo,lo);prev.hi=Math.max(prev.hi,hi)}else out.push({t:a,e:b,name:best.name,lo,hi})}});return out}
 function setSong(notes,name,audio){SONG.meas=SONG._meas||[];SONG.ped=SONG._ped||[];SONG._ped=null;SONG.soft=SONG._soft||[];SONG._soft=null;SONG.perf=SONG._perf||null;SONG._perf=null;try{SONG.chords=chordRegions(notes.slice().sort((a,b)=>a.t-b.t),SONG.meas)}catch(e){SONG.chords=null}SONG._meas=null;SONG.lib=SONG._lib||null;SONG._lib=null;try{$('#sgVerW').hidden=!SONG.lib}catch(e){}SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
-  $('#songBar').hidden=false;$('#stPlay').disabled=false;{const sel=$('#stSong');let o=$('option[value="custom"]',sel);if(!o){o=document.createElement('option');o.value='custom';sel.insertBefore(o,sel.children[1])}o.textContent='أغنيتك: '+name;sel.value='custom'}$('#sgAudio').hidden=!SONG.audio;try{updMeasUI()}catch(e){}updSongUI();showScore();msg(name+' جاهزة. اضغط تشغيل.');try{if(SHEET.on)setTimeout(()=>sheetLoad(),30)}catch(e){}}
+  $('#songBar').hidden=false;$('#stPlay').disabled=false;{const sel=$('#stSong');let o=$('option[value="custom"]',sel);if(!o){o=document.createElement('option');o.value='custom';sel.insertBefore(o,sel.children[1])}o.textContent='أغنيتك: '+name;sel.value='custom'}$('#sgAudio').hidden=!SONG.audio;$('#sgAudVolW').hidden=!SONG.audio;try{updMeasUI()}catch(e){}updSongUI();showScore();msg(name+' جاهزة. اضغط تشغيل.');try{if(SHEET.on)setTimeout(()=>sheetLoad(),30)}catch(e){}}
 Object.values(DEMOS).forEach(d=>{if(!d.meas){const L=Math.max(...d.n.map(n=>n[1]+n[2]));d.meas=[...Array(Math.ceil(L/4))].map((_,i)=>i*4)}});
 /* demos: the two built-in beginner songs; everything else comes from the library (library.js) */
 async function loadDemo(id){if(!DEMOS[id]||DEMOS[id].lib){if(window.playLib)return playLib(OLD2LIB_[id]||id,'full');return}
@@ -259,7 +259,16 @@ async function openExternal(kind){audioGraph();closeExternal();try{let st;
 function closeExternal(){if(AUD.extStream){AUD.extStream.getTracks().forEach(t=>t.stop());AUD.extStream=null}if(AUD.ext){try{AUD.ext.disconnect();AUD.extGain.disconnect()}catch(e){}AUD.ext=null}}
 async function listDevices(){try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');const sel=$('#stDev');
   sel.innerHTML=ds.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'جهاز إدخال '+(i+1))}</option>`).join('')||'<option value="">ما فيه أجهزة</option>';if(S.dev)sel.value=S.dev}catch(e){}}
-const mBuf=new Float32Array(1024);function meterTick(){if(!AUD.meter)return;AUD.meter.getFloatTimeDomainData(mBuf);let pk=0;for(const v of mBuf)pk=Math.max(pk,Math.abs(v));AUD.level=Math.max(pk,AUD.level*.92);$('#stMeter i').style.width=Math.min(100,AUD.level*100)+'%';$('#stMeter i').style.background=AUD.level>.98?'#ff5f56':'#3fcf9f'}
+const SRC_N={internal:'صوت البرنامج',system:'صوت الجهاز',device:'جهاز الإدخال',both:'البرنامج + جهاز'};let lvlHot=0,lvlT=0;
+function srcName(){if((S.aSrc==='device'||S.aSrc==='both')&&AUD.extStream){const t=AUD.extStream.getAudioTracks()[0];if(t&&t.label)return t.label.replace(/\s*\(.*\)\s*$/,'')}return SRC_N[S.aSrc]||''}
+/* true when Noire (Kontakt) makes the sound: then the app's own output is silent */
+const noireSilent=()=>{try{return S.aSrc==='internal'&&EXT.on&&!!ENG&&EXT.live(ENG)}catch(e){return false}};
+function lvlPaint(){const db=AUD.level>1e-5?20*Math.log10(AUD.level):-99,now=performance.now();if(db>-50)lvlHot=now;
+  const w=Math.max(0,Math.min(100,(db+60)/60*100))+'%',clip=AUD.level>.98,warn=noireSilent()||(!AUD.mix);
+  const txt=!AUD.mix?'اضغط للتشغيل':noireSilent()?'ساكت: نوار شغّال، اختر جهاز إدخال':(S.aSrc!=='internal'&&!AUD.ext)?srcName()+' · مو مفتوح':(now-lvlHot<1500?srcName()+' · '+(db>-99?Math.round(db)+' dB':''):srcName()+' · ما فيه صوت');
+  document.querySelectorAll('.lvlBar i').forEach(i=>i.style.width=w);
+  if(now-lvlT>120){lvlT=now;const b=$('#stLvl');if(b){b.classList.toggle('warn',warn);b.classList.toggle('clip',clip);$('#stLvlT').textContent=txt}const d=$('#dlgLvlT');if(d)d.textContent=txt;const dw=$('#dlgWarn');if(dw)dw.hidden=!noireSilent()}}
+const mBuf=new Float32Array(1024);function meterTick(){if(!AUD.meter){lvlPaint();return}AUD.meter.getFloatTimeDomainData(mBuf);let pk=0;for(const v of mBuf)pk=Math.max(pk,Math.abs(v));AUD.level=Math.max(pk,AUD.level*.92);$('#stMeter i').style.width=Math.min(100,AUD.level*100)+'%';$('#stMeter i').style.background=AUD.level>.98?'#ff5f56':'#3fcf9f';lvlPaint()}
 
 /* ---------- recording ---------- */
 const REC={on:false,t0:0,ev:[],mr:null,chunks:[],pcmL:[],pcmR:[],proc:null,timer:null};
@@ -369,6 +378,9 @@ MIDI.listeners.push(()=>{$('#stIn').innerHTML='<option value="all">كل الأج
 const updASrc=()=>{$('#stDevF').hidden=S.aSrc==='internal'||S.aSrc==='system';$('#stMonF').hidden=S.aSrc==='internal';
   $('#stRecInfo').textContent={internal:'التسجيل بصوت الموقع. ملف WAV يتجهز بعدين بجودة 48kHz/24-bit.',device:'يسجل من جهاز الإدخال اللي تختاره (مثل Sonar – Stream). الملف WAV بجودة 24-bit.',system:'يسجل صوت النظام. المتصفح بيطلب مشاركة الشاشة، اختر الشاشة وفعّل الصوت.',both:'يجمع صوت الموقع والجهاز الخارجي.'}[S.aSrc]};
 sw('#stASrc',[['internal','صوت الموقع'],['device','جهاز خارجي'],['system','صوت النظام'],['both','الاثنين']],'aSrc',async()=>{updASrc();if(S.aSrc==='internal'){closeExternal();if(AUD.mix)routeInternal()}else{await openExternal(S.aSrc==='system'?'system':'device');routeInternal()}});updASrc();
+function lvlArm(){try{audioGraph();if(AC&&AC.state==='suspended')AC.resume()}catch(e){}if((S.aSrc==='device'||S.aSrc==='both')&&!AUD.ext)openExternal('device').then(()=>routeInternal())}
+$('#stLvl').onclick=()=>{if(!AUD.mix||((S.aSrc==='device'||S.aSrc==='both')&&!AUD.ext)){lvlArm();return}const t=document.querySelector('.tabs [data-t="rec"],[data-tab="rec"]');if(t)t.click();const b=$('#stASrc');if(b)b.scrollIntoView({block:'center',behavior:'smooth'})};
+addEventListener('hashchange',()=>{if(location.hash==='#studio')setTimeout(lvlArm,300)});addEventListener('pointerdown',()=>{if(location.hash==='#studio'&&!AUD.mix)lvlArm()},{once:true});
 $('#stDev').onchange=async e=>{S.dev=e.target.value;saveS();if(S.aSrc==='device'||S.aSrc==='both')await openExternal('device')};
 chk('#stMon','mon',()=>{if(AUD.mon)AUD.mon.gain.value=S.mon?1:0});rng('#stLat','lat',v=>v+' ms');
 sw('#stAspect',[['auto','حسب الشاشة'],['16:9','16:9 يوتيوب'],['9:16','9:16 ريلز'],['1:1','1:1']],'aspect',layout);
@@ -391,6 +403,7 @@ $('#stImport').onclick=()=>$('#stMidFile').click();
 $('#stMidFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(/\.json$/i.test(f.name)){try{const d=JSON.parse(await f.text());if(d.type!=='piano-recording')throw 0;if(!RECS.some(x=>x.id===d.rec.id)){d.rec.hasVid=false;d.rec.hasWav=false;RECS.unshift(d.rec);saveRecs();renderRecs()}toast('انضاف التسجيل ✓')}catch(err){toast('الملف مو نسخة تسجيل')}e.target.value='';return}try{const notes=parseMidi(await f.arrayBuffer());if(!notes.length)throw new Error('ما فيه نوتات');setSong(notes,f.name.replace(/\.midi?$/i,''));location.hash='#studio'}catch(err){msg('ما قدرنا نقرا الملف: '+err.message,5000)}e.target.value=''};
 $('#stPlay').onclick=()=>{eng();if(!SONG.notes.length)return;if(SONG.time>=SONG.end)songReset(SONG.A??0);SONG.playing=!SONG.playing;if(!SONG.playing)songAllOff();updSongUI()};
 $('#sgAudio').onclick=()=>{SONG.audioOn=!SONG.audioOn;updSongUI()};
+{const v=$('#sgAudVol');v.value=S.origVol??100;v.oninput=()=>{S.origVol=+v.value;saveS();if(SONG.audio)SONG.audio.volume=S.origVol/100;if(!SONG.audioOn&&S.origVol>0){SONG.audioOn=true;updSongUI()}}}
 $('#sgWait').onclick=()=>{SONG.wait=!SONG.wait;songReset(SONG.time);updSongUI();msg(SONG.wait?'وضع الانتظار: الأغنية تستنى لين تعزف النوتة الصح':'وضع الانتظار طافي')};
 $$('[data-hand]').forEach(b=>b.onclick=()=>{SONG.hand=b.dataset.hand;songReset(SONG.time);updSongUI();showScore()});
 $('#sgSpeed').oninput=e=>{SONG.rate=e.target.value/100;$('#sgSpeedV').textContent=e.target.value+'%'};

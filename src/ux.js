@@ -24,15 +24,23 @@ function recDialog(){let d=$('#recDlg');if(!d){d=document.createElement('dialog'
   const pres=Object.entries(NPRESETS).map(([k,p])=>`<option value="${k}" ${S.preset===k?'selected':''}>${esc(p.n)}</option>`).join('');
   d.innerHTML=`<form method="dialog" class="dlgIn"><header><h2>تسجيل جديد</h2><button value="x" class="dlgX" aria-label="إغلاق">×</button></header>
     <section><h3>وش تسجّل؟</h3>${seg('vid',[[1,'فيديو وصوت','للنشر والمشاركة'],[0,'صوت وميدي بس','أخف، وتقدر تطلع فيديو بعدين']],S.vid?1:0)}</section>
-    <section><h3>الصوت <button type="button" class="hlp" data-h="aSrc">!</button></h3>${seg('aSrc',[['internal','صوت البرنامج','بيانو الاستوديو'],['system','صوت الجهاز','يشمل نوار'],['device','جهاز إدخال','مايك أو كرت صوت'],['both','الاثنين','البرنامج + جهاز']],S.aSrc)}</section>
+    <section><h3>الصوت <button type="button" class="hlp" data-h="aSrc">!</button></h3>${seg('aSrc',[['internal','صوت البرنامج','بيانو الاستوديو'],['system','صوت الجهاز','يشمل نوار'],['device','جهاز إدخال','مثل Sonar Stream'],['both','الاثنين','البرنامج + جهاز']],S.aSrc)}
+      <label class="devOnly" style="display:block;margin-top:10px">جهاز الإدخال <select name="dev" id="dlgDev"><option value="">…</option></select></label>
+      <div class="dlgLvl"><span class="lvlBar"><i></i></span><b id="dlgLvlT">—</b></div>
+      <p class="dlgWarn" id="dlgWarn" hidden>نوار شغّال، فصوت البرنامج ساكت والفيديو بيطلع بدون صوت. اختر «جهاز إدخال» وحدد <b>SteelSeries Sonar – Stream</b> (أو القناة اللي فيها نوار)، وتأكد إن المؤشر يتحرك وأنت تعزف.</p></section>
     <section class="vidOnly"><h3>الصورة <button type="button" class="hlp" data-h="aspect">!</button></h3>${seg('aspect',[['auto','حسب الشاشة'],['16:9','يوتيوب 16:9'],['9:16','ريلز وتيك توك 9:16'],['1:1','مربع 1:1']],S.aspect)}
       <div class="dlgRow"><label>الدقة ${seg('res',[[720,'720p'],[1080,'1080p'],[1440,'1440p'],[2160,'4K']],S.res)}</label><label>الفريمات ${seg('fps',[[30,'30'],[60,'60'],[120,'120']],S.fps)}</label></div>
       <div class="dlgRow"><label>الشكل <select name="preset"><option value="">الشكل الحالي</option>${pres}</select></label><label>العنوان على الفيديو <input name="title" value="${esc(S.title||'')}" placeholder="مثلاً: ضوء القمر · بدر"></label></div></section>
     <section><h3>البداية</h3><div class="dlgRow"><label class="tg"><input type="checkbox" name="full" ${S.recFull!==false?'checked':''}> ملء الشاشة وجاهز للتصوير</label><label class="tg"><input type="checkbox" name="cd" ${S.recCd!==false?'checked':''}> عد تنازلي 3 ثواني</label></div></section>
     <div class="dlgFoot"><button value="x" class="ghost">إلغاء</button><button value="go" class="recGo">● ابدأ التسجيل</button></div></form>`;
   const vidOnly=()=>d.querySelectorAll('.vidOnly').forEach(x=>x.hidden=!S.vid);vidOnly();
+  const devOnly=()=>d.querySelectorAll('.devOnly').forEach(x=>x.hidden=!(S.aSrc==='device'||S.aSrc==='both'));devOnly();
+  const fillDev=async()=>{try{if(!AUD.extStream&&(S.aSrc==='device'||S.aSrc==='both'))await openExternal('device');const ds=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='audioinput');const sel=d.querySelector('#dlgDev');
+    sel.innerHTML=ds.map((x,i)=>`<option value="${esc(x.deviceId)}">${esc(x.label||'جهاز إدخال '+(i+1))}</option>`).join('')||'<option value="">ما فيه أجهزة</option>';const cur=AUD.extStream&&AUD.extStream.getAudioTracks()[0];const id=S.dev||(cur&&cur.getSettings().deviceId)||'';if(id)sel.value=id}catch(e){}};
+  try{lvlArm()}catch(e){}fillDev();
+  d.querySelector('#dlgDev').onchange=async e=>{const v=e.target.value;const m=$('#stDev');if(m){if(![...m.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=e.target.selectedOptions[0].textContent;m.appendChild(o)}m.value=v;m.dispatchEvent(new Event('change'))}else{S.dev=v;saveS();await openExternal('device')}};
   d.querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;g.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));const k=g.dataset.seg,v=b.dataset.v;
-    if(k==='vid'){const c=$('#stVid');c.checked=v==='1';c.dispatchEvent(new Event('change'));vidOnly()}else{const tb=$(`#st${k==='aSrc'?'ASrc':k==='aspect'?'Aspect':k==='res'?'Res':'Fps'} [data-v="${v}"]`);if(tb)tb.click()}});
+    if(k==='vid'){const c=$('#stVid');c.checked=v==='1';c.dispatchEvent(new Event('change'));vidOnly()}else{const tb=$(`#st${k==='aSrc'?'ASrc':k==='aspect'?'Aspect':k==='res'?'Res':'Fps'} [data-v="${v}"]`);if(tb)tb.click();if(k==='aSrc'){devOnly();setTimeout(fillDev,400)}}});
   d.querySelectorAll('[data-h]').forEach(b=>b.onclick=e=>{e.preventDefault();helpPop(b.dataset.h,b)});
   d.onclose=async()=>{if(d.returnValue!=='go')return;const f=d.querySelector('form');const pr=f.preset.value;if(pr)applyPreset(pr);if(f.title.value!==(S.title||'')){$('#stTitle').value=f.title.value;$('#stTitle').dispatchEvent(new Event('input'));const to=$('#stTitleOn');if(to&&!!f.title.value!==to.checked){to.checked=!!f.title.value;to.dispatchEvent(new Event('change'))}}
     S.recFull=f.full.checked;S.recCd=f.cd.checked;saveS();if(S.recFull)recModeOn();
