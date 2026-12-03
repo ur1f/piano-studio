@@ -3747,7 +3747,9 @@ function tsScore(k,P){const fs=tsFeat(k);if(!fs.length)return {s:0,why:''};let s
   const st=TS.st[k];if(st&&st.last){const h=(Date.now()-st.last)/36e5;if(h<2)s-=3;else if(h<24)s-=1}if(st&&st.s>=2&&!PL.like.has(k))s-=2;
   return {s,why:best?tsWhy(best):''}}
 function tsWhy(f){const [a,b]=[f.slice(0,f.indexOf(':')),f.slice(f.indexOf(':')+1)];return a==='by'?'لأنك تحب '+b:a==='ty'?'من نوع يعجبك':a==='mode'?(b==='minor'?'لأنك تميل للحزين (صغير)':'لأنك تميل للمبهج (كبير)'):a==='len'?'بطول يناسبك':a==='lv'?'بمستوى يناسبك':a==='g'?'من نفس الذوق':f==='human'?'عزف بشري مثل اللي تحبه':'تشبه اللي يعجبك'}
-function tsPool(){const lib=LIBX.items.filter(it=>it.lib).map(it=>'lib:'+it.id);const mine=(window.__wish?__wish.WISH:[]).filter(w=>w.n&&w.fn).map(w=>'wish:'+w.id);return [...lib,...mine]}
+/* listening suggestions are music only: technical exercises and the reading chorales stay out */
+const tsMusic=it=>it.lib&&it.ty!=='e'&&it.ty!=='h'&&it.by!=='تمرين'&&!/^(أربيجيو|سلم|تسلسل|تمرين)/.test(it.t||'');
+function tsPool(){const lib=LIBX.items.filter(tsMusic).map(it=>'lib:'+it.id);const mine=(window.__wish?__wish.WISH:[]).filter(w=>w.n&&w.fn).map(w=>'wish:'+w.id);return [...lib,...mine]}
 /* top picks; explore adds a bit of randomness so it doesn't play the same ten pieces forever */
 function tsRecommend(n=20,{exclude=[],explore=.35}={}){const P=tsProfile(),ex=new Set(exclude),cold=P.__n<3;
   const out=tsPool().filter(k=>!ex.has(k)).map(k=>{const r=tsScore(k,P);return {k,s:r.s+(cold?Math.random()*2:(Math.random()-.5)*explore*2),why:cold?'جرّبها: لسا أتعرّف على ذوقك':r.why}});
