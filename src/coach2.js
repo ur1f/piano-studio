@@ -34,7 +34,7 @@ async function identify(perfNotes,excludeId){const prog=(i,n)=>{const el=$('#cmp
   res.sort((a,b)=>b.score-a.score);return res}
 async function libRefFor(id){const r=await libNotes(id);const it=LIBX.byId[id];DEMOS[id]={name:it.ar||it.t,bpm:r.bpm,n:r.notes.map(n=>[n.m,n.t,n.d,n.h,n.f]),meas:r.meas,lib:1};
   /* the reference carries real touch and pedal: a recorded pianist when we have one, the expression model otherwise */
-  let E=null,human=false;try{const H=await humData(it);if(H&&H.p.length){E=expressHuman(r.notes,r.meas,H.p[0],it);human=true}else E=expressModel(r.notes,r.meas,r.bpm,it)}catch(e){}
+  let E=null,human=false;try{const H=await humData(it);if(H&&H.p.length){const rr=H.own?ownNotes(H.own,r.bpm):r;E=expressHuman(rr.notes,rr.meas,H.p[0],it);human=true}else E=expressModel(r.notes,r.meas,r.bpm,it)}catch(e){}
   if(!E){const sb=60/r.bpm;E={notes:r.notes.map(n=>({...n,t:n.t*sb,d:n.d*sb,v:.7})),meas:r.meas.map(b=>b*sb),ped:[]}}
   const t0=Math.min(...E.notes.map(n=>n.t));
   return {id:'demo:'+id,name:it.ar||it.t,kind:(it.by||'المكتبة')+(human?' · عزف بشري':''),human,notes:E.notes.map(n=>({m:n.m,t:n.t-t0,d:n.d,v:n.v,h:n.h})),meas:E.meas.map(x=>x-t0),ped:(E.ped||[]).map(p=>({t:p.t-t0,on:p.on}))}}

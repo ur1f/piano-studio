@@ -7,6 +7,7 @@ for f in sorted(glob.glob(H+'/*.json')):
     d=json.load(open(f));i=d['id']
     if i not in by:continue
     blob={'p':[{'who':p['who'],'w':p['w'],'n':p['n'],'pd':p['pd'],'sf':p['sf']} for p in d['perf']]}
+    if d.get('own'):blob['own']=d['own']
     s=len(json.dumps(blob,separators=(',',':')))
     if sz+s>3_500_000 and cur:packs.append(cur);cur={};sz=0
     cur[i]=blob;sz+=s;by[i]['hp']=len(packs);by[i]['hn']=len(blob['p'])

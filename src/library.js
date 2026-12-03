@@ -18,11 +18,11 @@ async function libNotes(id){await libLoad();const it=LIBX.byId[id];if(!it)throw 
   for(let i=0;i<e.length;i+=4){t+=e[i];const hf=e[i+3];notes.push({m:e[i+2],t:t/q,d:e[i+1]/q,h:hf>=8?'L':'R',f:(hf&7)||undefined,i:notes.length})}
   return {notes,meas:b.m.map(x=>x/q),bpm:it.bpm}}
 /* simpler versions made from the real score */
-function verNotes(N,meas,v){if(v==='full'||!N.some(n=>n.h==='L'))return v==='mel'?topLine(N.filter(n=>n.h==='R')):N.map(n=>({...n}));
+function verNotes(N,meas,v){if(v==='full'||!N.some(n=>n.h==='L'))return v==='mel'?libTopLine(N.filter(n=>n.h==='R')):N.map(n=>({...n}));
   const R=N.filter(n=>n.h==='R'),L=N.filter(n=>n.h==='L');
   const grp=a=>{const g=new Map();a.forEach(n=>{const k=Math.round(n.t*96);if(!g.has(k))g.set(k,[]);g.get(k).push(n)});return [...g.values()].sort((x,y)=>x[0].t-y[0].t)};
   const end=Math.max(...N.map(n=>n.t+n.d));
-  let rh=v==='mid'?grp(R).flatMap(g=>g.sort((a,b)=>b.m-a.m).slice(0,2)):topLine(R);
+  let rh=v==='mid'?grp(R).flatMap(g=>g.sort((a,b)=>b.m-a.m).slice(0,2)):libTopLine(R);
   rh=rh.map(n=>({...n,f:v==='mid'?n.f:undefined}));
   const lh=[];const M=meas&&meas.length>1?meas:[...Array(Math.ceil(end/4))].map((_,i)=>i*4);
   if(v==='mel')return rh;
@@ -31,7 +31,7 @@ function verNotes(N,meas,v){if(v==='full'||!N.some(n=>n.h==='L'))return v==='mel
       pts.forEach((p,k)=>{const near=inB.filter(n=>n.t>=p-1e-3&&n.t<p+.3);if(!near.length)return;lh.push({m:Math.min(...near.map(n=>n.m)),t:p,d:((pts[k+1]??e)-p)*.97,h:'L'})})})}
   else{let last=-9;grp(L).forEach(g=>{const n=g.reduce((a,b)=>b.m<a.m?b:a);if(n.t-last>=.98){lh.push({...n,f:undefined});last=n.t}});lh.forEach((n,i)=>{const nx=lh[i+1];n.d=Math.max(n.d,Math.min(2,(nx?nx.t:n.t+n.d)-n.t)*.97)})}
   return [...rh,...lh].sort((a,b)=>a.t-b.t||a.m-b.m)}
-function topLine(R){const g=new Map();R.forEach(n=>{const k=Math.round(n.t*96);const c=g.get(k);if(!c||n.m>c.m)g.set(k,n)});const out=[...g.values()].sort((a,b)=>a.t-b.t).filter(n=>n.d>=.12);
+function libTopLine(R){const g=new Map();R.forEach(n=>{const k=Math.round(n.t*96);const c=g.get(k);if(!c||n.m>c.m)g.set(k,n)});const out=[...g.values()].sort((a,b)=>a.t-b.t).filter(n=>n.d>=.12);
   return out.map((n,i)=>({...n,h:'R',d:Math.min(n.d,(out[i+1]?out[i+1].t-n.t:n.d)+.001)}))}
 function estLv(ns,bpm){if(!ns.length)return 1;const sp=60/bpm,on=[...new Set(ns.map(n=>Math.round(n.t*96)))].sort((a,b)=>a-b).map(x=>x/96*sp),dur=Math.max(1,(ns[ns.length-1].t)*sp);
   const c=[];let j=0;on.forEach((t,i)=>{while(t-on[j]>4)j++;c.push(i-j+1)});c.sort((a,b)=>a-b);const nps=c[Math.floor(c.length*.8)]/4;
@@ -39,8 +39,8 @@ function estLv(ns,bpm){if(!ns.length)return 1;const sp=60/bpm,on=[...new Set(ns.
   const s=.62*Math.min(nps,14)+.25*Math.min(on.length/dur,10)+2.2*ch3+(two?1.3:-1);return 1+[3.2,5.2,8.2,12.5].filter(x=>s>x).length}
 async function playLib(id,v){if(id.startsWith('demo:')){location.hash='#studio';await loadDemo(id.slice(5));SONG.lib={id,v:'full'};return}
   location.hash='#studio';msg('أجهّز النوتات…',8000);let r;try{r=await libNotes(id)}catch(e){msg('ما قدرت أحمّل النوتات. تأكد من الاتصال وجرّب مرة ثانية',5000);return}
-  const it=LIBX.byId[id];v=v||'full';let ns=verNotes(r.notes,r.meas,v);if(v!=='full')ns=ns.map(n=>({...n,simp:1}));const keepRate=SONG.rate;
-  const H=await humData(it);const pm=perfMode(it,H);let E;
+  const it=LIBX.byId[id];v=v||'full';const H=await humData(it);const pm=perfMode(it,H);if(pm[0]==='h'&&H&&H.own)r=ownNotes(H.own,r.bpm);
+  let ns=verNotes(r.notes,r.meas,v);if(v!=='full')ns=ns.map(n=>({...n,simp:1}));const keepRate=SONG.rate;let E;
   if(pm[0]==='h'&&H&&H.p[+pm.slice(1)])E=expressHuman(ns,r.meas,H.p[+pm.slice(1)],it);
   else if(pm==='model')E=expressModel(ns,r.meas,r.bpm,it);
   else{const sb=60/r.bpm;E={notes:ns.map(n=>({...n,t:n.t*sb,d:Math.max(.06,n.d*sb*.95),v:.7})),meas:r.meas.map(b=>b*sb),ped:[]}}
@@ -53,6 +53,8 @@ async function playLib(id,v){if(id.startsWith('demo:')){location.hash='#studio';
   const sel=$('#stSong');let o=sel.querySelector('option[value="lib@cur"]');if(!o){o=document.createElement('option');o.value='lib@cur';sel.insertBefore(o,sel.children[1])}o.textContent='الحين: '+(it.ar||it.t)+(v!=='full'?' · '+VERS[v]:'');sel.value='lib@cur';
   updVerUI(it,r)}
 window.playLib=playLib;
+/* recordings whose repeats differ from the library score bring their own score notes */
+function ownNotes(o,bpm){const e=o.e,notes=[];let t=0;for(let i=0;i<e.length;i+=4){t+=e[i];notes.push({m:e[i+2],t:t/48,d:e[i+1]/48,h:e[i+3]>=8?'L':'R',i:notes.length})}return {notes,meas:o.m.map(x=>x/48),bpm}}
 /* how the piece is played back: a real pianist, the expression model, or flat */
 function perfMode(it,H){const all=store.get('perfMode',{});let m=all[it.id]||store.get('perfDef','auto');if(m==='auto')m=H&&H.p.length?'h0':'model';if(m[0]==='h'&&!(H&&H.p[+m.slice(1)]))m='model';return m}
 function updPerfUI(){const w=$('#sgPerfW');const P=SONG.perf;if(!SONG.lib||!P){w.hidden=true;return}w.hidden=false;
@@ -93,16 +95,16 @@ KEYS12.forEach((k,i)=>{const r=PCN[k];
   GENEX.push(gx('alb-'+k,`Alberti bass in ${k}`,`باص ألبرتي في ${k}`,2,['lh','ind'],`نمط اليسار المشهور عند موتسارت (تحت، فوق، وسط، فوق) مع نوتات طويلة باليمين.`,['اليسار ناعم وخفيف، واللحن اللي فوق هو الأوضح.'],()=>albertiNotes(r),92))});
 
 /* ---------- pieces page ---------- */
-const LF={q:'',lv:0,ty:'',by:'',sk:new Set(),mine:'',notes:false,sort:'feat',shown:30};
+const LF={q:'',lv:0,ty:'',by:'',sk:new Set(),mine:'',notes:false,hum:false,sheet:false,sort:'feat',shown:30};
 let libStatus=store.get('libStatus',{});
 const ytQ=(it,lvl)=>'https://www.youtube.com/results?search_query='+encodeURIComponent(it.t.replace(/\(.*?\)|«|»/g,'')+' '+(it.ty==='e'?'':'')+(lvl==='e'?' easy piano tutorial':lvl==='m'?' piano tutorial':' piano advanced sheet music'));
 function fmtDur(s){if(!s)return '';const m=Math.floor(s/60),x=Math.round(s%60);return m+':'+String(x).padStart(2,'0')}
-function libFiltered(){const q=LF.q.trim().toLowerCase();let L=LIBX.items.filter(it=>(!LF.lv||it.lv===LF.lv)&&(!LF.ty||it.ty===LF.ty)&&(!LF.by||it.by===LF.by)&&(!LF.notes||it.lib)&&[...LF.sk].every(s=>(it.sk||[]).includes(s))&&
+function libFiltered(){const q=LF.q.trim().toLowerCase();let L=LIBX.items.filter(it=>(!LF.lv||it.lv===LF.lv)&&(!LF.ty||it.ty===LF.ty)&&(!LF.by||it.by===LF.by)&&(!LF.notes||it.lib)&&(!LF.hum||it.hp!=null)&&(!LF.sheet||it.sp!=null)&&[...LF.sk].every(s=>(it.sk||[]).includes(s))&&
     (!LF.mine||String(libStatus[it.id]||0)===LF.mine)&&(!q||(it.t+' '+(it.ar||'')+' '+(it.by||'')+' '+(it.k||'')).toLowerCase().includes(q)));
   const rk=it=>it.lib===2||it.why?0:it.id.startsWith('mt-')?1:it.cur?2:it.ty==='e'?3:it.ty==='c'||it.ty==='r'?4:5;const S2={feat:(a,b)=>rk(a)-rk(b)||a.lv-b.lv||(a.sc||0)-(b.sc||0),easy:(a,b)=>a.lv-b.lv||(a.sc||0)-(b.sc||0),hard:(a,b)=>b.lv-a.lv||(b.sc||0)-(a.sc||0),short:(a,b)=>(a.dur||9e9)-(b.dur||9e9),name:(a,b)=>a.t.localeCompare(b.t),by:(a,b)=>(a.by||'').localeCompare(b.by||'','ar')||a.lv-b.lv};
   return L.sort(S2[LF.sort])}
 function pieceCard(it){const st=libStatus[it.id]||0,two=it.h===2;const vers=it.lib?(two&&it.ty!=='e'?['mel','easy','mid','full']:['full']):[];
-  return `<article class="pc" data-id="${esc(it.id)}"><div class="tags"><span class="lv lv${Math.min(3,Math.ceil(it.lv*3/5))}">${LVN[it.lv]||''}</span><span class="tag">${TY[it.ty]||''}</span>${it.k?`<span class="tag">${esc(it.k)}</span>`:''}${it.dur?`<span class="tag ltr">${fmtDur(it.dur)}</span>`:''}${it.lib?'<span class="tag full">نوتات للتدريب</span>':''}</div>
+  return `<article class="pc" data-id="${esc(it.id)}"><div class="tags"><span class="lv lv${Math.min(3,Math.ceil(it.lv*3/5))}">${LVN[it.lv]||''}</span><span class="tag">${TY[it.ty]||''}</span>${it.k?`<span class="tag">${esc(it.k)}</span>`:''}${it.dur?`<span class="tag ltr">${fmtDur(it.dur)}</span>`:''}${it.lib?'<span class="tag full">نوتات للتدريب</span>':''}${it.hp!=null?`<span class="tag hum" title="تسجيل عازف حقيقي: قوة كل ضغطة والدواسة">عزف بشري${it.hn>1?' ×'+it.hn:''}</span>`:''}${it.sp!=null?'<span class="tag">شيت</span>':''}</div>
   <h3 class="${/[a-z]/i.test(it.t[0])?'ltr':''}" style="text-align:start">${esc(it.t)}</h3><div class="by">${esc(it.ar&&it.ar!==it.t?it.ar+' · ':'')}${esc(it.by||'')}</div>
   <p>${esc(it.why||it.d||'')}</p>${it.why&&it.d?`<p class="note" style="margin:0">${esc(it.d)}</p>`:''}${(it.tips||[]).length?`<details><summary>نصايح للتمرين</summary><ul>${it.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>`:''}
   <div class="tags">${(it.sk||[]).map(s=>`<span class="tag">${SKILLS[s]||s}</span>`).join('')}</div>
@@ -115,14 +117,17 @@ function libFiltersUI(){const ch=(arr,k)=>arr.map(([v,l])=>`<button class="chipb
   $('#fLevel').innerHTML='<span>المستوى</span>'+ch([[0,'الكل'],...Object.entries(LVN)],'flv');$('#fType').innerHTML='<span>النوع</span>'+ch([['','الكل'],...Object.entries(TY)],'fty');
   $('#fSkill').innerHTML='<span>المهارة</span>'+ch(Object.entries(SKILLS),'fsk');$('#fMine').innerHTML='<span>قائمتي</span>'+ch([['','الكل'],['1','أتعلمها'],['2','خلصتها']],'fmi');
   const comps=[...new Set(LIBX.items.map(x=>x.by).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));$('#pcBy').innerHTML='<option value="">كل الملحنين</option>'+comps.map(c=>`<option>${esc(c)}</option>`).join('');upChips()}
-function upChips(){$$('[data-flv]').forEach(b=>b.classList.toggle('sel',+b.dataset.flv===LF.lv));$$('[data-fty]').forEach(b=>b.classList.toggle('sel',b.dataset.fty===LF.ty));$$('[data-fsk]').forEach(b=>b.classList.toggle('sel',LF.sk.has(b.dataset.fsk)));$$('[data-fmi]').forEach(b=>b.classList.toggle('sel',b.dataset.fmi===LF.mine));$('#pcNotes').classList.toggle('sel',LF.notes)}
+function upChips(){$$('[data-flv]').forEach(b=>b.classList.toggle('sel',+b.dataset.flv===LF.lv));$$('[data-fty]').forEach(b=>b.classList.toggle('sel',b.dataset.fty===LF.ty));$$('[data-fsk]').forEach(b=>b.classList.toggle('sel',LF.sk.has(b.dataset.fsk)));$$('[data-fmi]').forEach(b=>b.classList.toggle('sel',b.dataset.fmi===LF.mine));$('#pcNotes').classList.toggle('sel',LF.notes);$('#pcHum').classList.toggle('sel',LF.hum);$('#pcSheet').classList.toggle('sel',LF.sheet)}
 let libUIReady=false;async function openPieces(){if(libUIReady)return;$('#pcCount').textContent='أحمّل المكتبة…';try{await libLoad()}catch(e){$('#pcCount').textContent='ما قدرت أحمّل المكتبة. تأكد من الاتصال';return}libUIReady=true;libFiltersUI();renderLib()}
 $('#pieces').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;const card=b.closest('.pc'),id=card&&card.dataset.id;
   if(d.flv!=null){LF.lv=+d.flv}else if(d.fty!=null){LF.ty=d.fty}else if(d.fsk!=null){LF.sk.has(d.fsk)?LF.sk.delete(d.fsk):LF.sk.add(d.fsk)}else if(d.fmi!=null){LF.mine=d.fmi}
-  else if(b.id==='pcNotes'){LF.notes=!LF.notes}else if(b.id==='pcMore'){LF.shown+=30;renderLib(true);return}
+  else if(b.id==='pcNotes'){LF.notes=!LF.notes}else if(b.id==='pcHum'){LF.hum=!LF.hum}else if(b.id==='pcSheet'){LF.sheet=!LF.sheet}else if(b.id==='pcMore'){LF.shown+=30;renderLib(true);return}
   else if(d.st&&id){libStatus[id]=((libStatus[id]||0)+1)%3;store.set('libStatus',libStatus);b.className='st s'+libStatus[id];b.textContent=['＋ أتعلمها','أتعلمها','خلصتها'][libStatus[id]];return}
   else if(d.play&&id){playLib(id,d.play);return}else if(d.mid){location.hash='#studio';setTimeout(()=>$('#stMidFile').click(),80);return}else return;upChips();renderLib()});
 $('#pcSearch').addEventListener('input',e=>{LF.q=e.target.value;clearTimeout(LF.tm);LF.tm=setTimeout(()=>renderLib(),150)});
 $('#pcBy').onchange=e=>{LF.by=e.target.value;renderLib()};$('#pcSort').onchange=e=>{LF.sort=e.target.value;renderLib()};
 new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)&&!$('#pcMore').hidden&&$('#pieces').classList.contains('show')){LF.shown+=30;renderLib(true)}},{rootMargin:'600px'}).observe($('#pcMore'));
 document.addEventListener('page',e=>{if(e.detail==='pieces')openPieces()});if(location.hash==='#pieces')openPieces();
+window.verNotesX=verNotes;
+window.LIBXd=LIBX;
+window.libNotesX=libNotes;

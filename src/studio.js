@@ -313,7 +313,8 @@ async function renderRecBuffer(r){const sr=48000,len=Math.ceil((r.dur/1000+4.5)*
   try{msg('أجهّز طبقات الصوت المطلوبة…');const hd=(settingsSound.tone&&settingsSound.tone.hard)||1;await SG.ensure(r.ev.filter(e=>e[1]===1).map(e=>[e[2],Math.pow(Math.max(.05,e[3]/127),hd)]))}catch(e){}
   const off=new OfflineAudioContext(2,len,sr),E=new Engine(off,{inst:ENG?ENG.inst:settingsSound.inst,vol:1,rev:settingsSound.rev,tone:settingsSound.tone});if(settingsSound.rack.length)await E.setRack(settingsSound.rack);
   r.ev.forEach(([t,k,a,v])=>{const tt=t/1000+.05;if(k===1)E.noteOn(a,v/127,tt);else if(k===0)E.noteOff(a,tt);else E.pedal(!!a,tt)});E.pedal(false,r.dur/1000+.1);
-  const buf=await off.startRendering();const L=buf.getChannelData(0),R=buf.getChannelData(1);let pk=0;for(let i=0;i<L.length;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));const g=pk>0?.89/pk:1;for(let i=0;i<L.length;i++){L[i]*=g;R[i]*=g}return buf}
+  const buf=await off.startRendering();const L=buf.getChannelData(0),R=buf.getChannelData(1);let pk=0;for(let i=0;i<L.length;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));let g=pk>0?.891/pk:1;
+  if(S.loud&&S.loud!=='peak'&&pk>0){const lu=integratedLufs(buf);if(lu>-70)g=Math.min(g,Math.pow(10,(+S.loud-lu)/20))}for(let i=0;i<L.length;i++){L[i]*=g;R[i]*=g}return buf}
 async function renderWav(r,base){msg('أجهّز الصوت بجودة عالية…');const buf=await renderRecBuffer(r);saveFile(base+'.wav',encodeWav([buf.getChannelData(0),buf.getChannelData(1)],buf.sampleRate,24))}
 function makeMidi(r){const ev=[];const tick=ms=>Math.round(ms*480/500);r.ev.forEach(([t,k,a,v])=>ev.push([tick(t),k===1?[0x90,a,Math.max(1,v)]:k===0?[0x80,a,0]:[0xb0,64,a?127:0]]));
   const bytes=[];const vlq=n=>{const s=[n&127];while(n>>=7)s.unshift((n&127)|128);return s};let last=0;

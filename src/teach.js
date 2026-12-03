@@ -55,3 +55,5 @@ function avLag(){try{if(EXT.on&&ENG&&EXT.live(ENG))return (S.extLat??60)/1000;if
 /* external sound watchdog */
 (()=>{let was=null;const chk=()=>{const now=!!(EXT.on&&EXT.out());if(was!==null&&now!==was&&EXT.on)toast(now?'رجع صوت نوار ✓':'انقطع loopMIDI: رجعت لصوت البرنامج لين يرجع');was=now};MIDI.listeners.push(chk);EXT.listeners.push(chk)})();
 (()=>{const el=$('#extLat'),o=$('#extLatV');if(!el)return;el.value=S.extLat??60;o.textContent=el.value+'ms';el.oninput=()=>{S.extLat=+el.value;o.textContent=el.value+'ms';saveS()}})();
+
+(()=>{const el=$('#stLoud');if(!el)return;el.value=S.loud||'peak';el.onchange=()=>{S.loud=el.value;saveS();toast(S.loud==='peak'?'الملفات بأعلى مستوى بدون تشويه':'الملفات تتطبّع على '+S.loud+' LUFS')}})();

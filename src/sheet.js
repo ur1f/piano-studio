@@ -25,6 +25,7 @@ function sheetMeasure(){const o=SHEET.osmd;if(!o)return;const z=o.zoom*10,ML=o.G
 /* follow the song: highlight the bar, slide a line through it, keep it in view */
 function sheetFollow(){if(!SHEET.on||!SHEET.ms.length||!SONG.notes.length)return;const M=SONG.meas||[];if(!M.length)return;const t=SONG.time-avLag();
   let i=0;while(i+1<M.length&&M[i+1]<=t)i++;if(t<M[0])i=0;const a=M[i],b=M[i+1]??(SONG.end+.5);const f=Math.max(0,Math.min(1,(t-a)/Math.max(.05,b-a)));
+  if(Math.abs(SHEET.ms.length-M.length)>1){if(!SHEET.mis){SHEET.mis=1;$('#sheetHi').style.display='none';$('#sheetLine').style.display='none';$('#sheetInfo').textContent='ترتيب التكرار بهالتسجيل يختلف عن الشيت، فما أقدر أتابع المازورة. بدّل «الأداء» إلى «تعبيري» عشان يمشي معك.'}return}if(SHEET.mis){SHEET.mis=0;SHEET._k=-1}
   const k=Math.min(i,SHEET.ms.length-1),m=SHEET.ms[k];if(!m)return;const lx=m.x0+(m.x1-m.x0)*f;
   const hi=$('#sheetHi'),ln=$('#sheetLine'),sc=$('#sheetScroll');
   if(SHEET._k!==k){SHEET._k=k;hi.style.cssText=`left:${m.x0}px;top:${m.y0}px;width:${m.x1-m.x0}px;height:${m.y1-m.y0}px`}
