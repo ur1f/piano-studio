@@ -171,12 +171,12 @@ function parseMidi(buf){const d=new DataView(buf);let p=0;const str=n=>{let s=''
       if(st===0xff){const mt=d.getUint8(p++),ml=vlq();if(mt===0x51)evs.push({tick,k:'tempo',v:(d.getUint8(p)<<16)|(d.getUint8(p+1)<<8)|d.getUint8(p+2)});p+=ml}
       else if(st===0xf0||st===0xf7){p+=vlq()}
       else if(ty===0x90||ty===0x80){const m=d.getUint8(p++),v=d.getUint8(p++);if(ch!==9){evs.push({tick,k:(ty===0x90&&v>0)?'on':'off',m,v,tr:ti,ch});if(ty===0x90&&v>0)cnt++}}
-      else if(ty===0xb0||ty===0xa0||ty===0xe0){p+=2}else if(ty===0xc0||ty===0xd0){p+=1}else p++}
+      else if(ty===0xb0){const cc=d.getUint8(p++),cv=d.getUint8(p++);if(cc===64&&ch!==9)evs.push({tick,k:'ped',v:cv})}else if(ty===0xa0||ty===0xe0){p+=2}else if(ty===0xc0||ty===0xd0){p+=1}else p++}
     p=end;if(cnt)trackNotes.push(ti)}
   evs.sort((a,b)=>a.tick-b.tick||(a.k==='tempo'?-1:0));let tempo=500000,lt=0,sec=0;const open=new Map(),notes=[];
-  evs.forEach(e=>{sec+=(e.tick-lt)*tempo/1e6/div;lt=e.tick;if(e.k==='tempo'){tempo=e.v;return}const key=e.ch*128+e.m;
+  const ped=[];let pdn=false;evs.forEach(e=>{sec+=(e.tick-lt)*tempo/1e6/div;lt=e.tick;if(e.k==='tempo'){tempo=e.v;return}if(e.k==='ped'){const on=e.v>=64;if(on!==pdn){pdn=on;ped.push({t:sec+1,on})}return}const key=e.ch*128+e.m;
     if(e.k==='on'){if(!open.has(key))open.set(key,[]);open.get(key).push({m:e.m,t:sec,v:e.v/127,tr:e.tr})}else{const a=open.get(key);if(a&&a.length){const n=a.shift();n.d=Math.max(.05,sec-n.t);notes.push(n)}}});
-  const two=trackNotes.length>=2;notes.forEach(n=>{n.h=two?(n.tr===trackNotes[0]?'R':'L'):(n.m<60?'L':'R');n.t+=1});return notes}
+  const two=trackNotes.length>=2;notes.forEach(n=>{n.h=two?(n.tr===trackNotes[0]?'R':'L'):(n.m<60?'L':'R');n.t+=1});notes.ped=ped;return notes}
 
 /* ---------- render loop ---------- */
 let lastT=T(),staffDirty=true,frameN=0;const FPS={n:0,t:T(),v:0};
