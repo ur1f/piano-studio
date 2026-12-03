@@ -38,7 +38,7 @@ class Engine{
     if(ctx.createMediaStreamDestination){try{this.stream=ctx.createMediaStreamDestination();this.out.connect(this.stream)}catch(e){}}
   }
   /* stereo image: width 0 = mono, 1 = as recorded, 1.5 = wider; flip = hear it from the audience instead of the bench */
-  setStereo(){const T=this.tone||{},w=Math.max(0,Math.min(1.6,T.width??1)),a=(1+w)/2,b=(1-w)/2,f=!!T.flip;const g=this.stx;if(!g)return;g[0].gain.value=f?b:a;g[1].gain.value=f?a:b;g[2].gain.value=f?a:b;g[3].gain.value=f?b:a}
+  setStereo(){const T=this.tone||{},w=Math.max(0,Math.min(1.6,T.width??1)),a=(1+w)/2,b=(1-w)/2,f=!!T.flip,bal=Math.max(-1,Math.min(1,T.bal||0)),gL=bal>0?1-bal:1,gR=bal<0?1+bal:1;const g=this.stx;if(!g)return;g[0].gain.value=(f?b:a)*gL;g[1].gain.value=(f?a:b)*gL;g[2].gain.value=(f?a:b)*gR;g[3].gain.value=(f?b:a)*gR}
   async setRack(chain){const r=await buildRack(this.ctx,chain||[]);try{this.bus.disconnect()}catch(e){}if(this.rack)this.rack.dispose();this.bus.connect(r.input);r.output.connect(this.pre);this.rack=r;return r}
   now(){return this.ctx.currentTime}
   voice(m,vel,t){const c=this.ctx,f=440*2**((m-69)/12),v=Math.max(.05,vel);let inst=this.inst;if(inst==='grand'&&!GRAND.ready&&!SG.any)inst='piano';
@@ -254,7 +254,7 @@ async function downloadOffline(){toast('أجهّز النسخة…');let html=''
     if(code){code=code.replace(/<\/script/gi,'<\\/script');html=html.replace(/<\/body>\s*<\/html>\s*$/i,`<script type="text/plain" data-lib="${lib}">${code}<\/script>\n</body>\n</html>\n`)}}
   return saveFile('piano-studio.html',html,'text/html')}
 /* ---------- router ---------- */
-const PAGES=['home','path','basics','lessons','pieces','studio','edit','mysong','coach','train','find','todo'];
+const PAGES=['home','path','basics','lessons','pieces','studio','edit','mysong','coach','train','find','todo','account','play'];
 function route(){const h=(location.hash||'#home').slice(1);let pg=PAGES.includes(h)?h:null,el=null;
   if(!pg){el=document.getElementById(h);const p=el&&el.closest('.page');pg=p?p.id:'home'}
   $$('.page').forEach(p=>p.classList.toggle('show',p.id===pg));$$('.top a[href^="#"]').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+pg));

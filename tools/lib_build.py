@@ -13,6 +13,9 @@ def items():
     for f in sorted(glob.glob('/tmp/scores/mozart-piano-sonatas/kern/*.krn')):L.append(dict(id='wam-'+os.path.basename(f)[6:-4],path=f,src='wam'))
     for f in sorted(glob.glob('/tmp/scores/chopin-preludes/kern/*.krn')):L.append(dict(id='chp-'+os.path.basename(f)[10:-4],path=f,src='chp'))
     for f in sorted(glob.glob('/tmp/scores/joplin/kern/*.krn')):L.append(dict(id='jop-'+os.path.basename(f)[:-4],path=f,src='jop'))
+    for f in sorted(glob.glob('/tmp/scores/chopin-mazurkas/kern/*.krn')):L.append(dict(id='maz-'+os.path.basename(f)[8:-4],path=f,src='maz'))
+    for f in sorted(glob.glob('/tmp/scores/scarlatti-keyboard-sonatas/kern/*.krn')):L.append(dict(id='scl-'+os.path.basename(f)[:-4].lower(),path=f,src='scl'))
+    for f in sorted(glob.glob('/tmp/scores/haydn-piano-sonatas/kern/*.krn')):L.append(dict(id='hay-'+os.path.basename(f)[6:-4],path=f,src='hay'))
     for f in sorted(glob.glob('/tmp/scores/asap-dataset/**/xml_score.musicxml',recursive=True)):
         rel=f.split('asap-dataset/')[1].rsplit('/',1)[0]
         if re.search(r'Beethoven|Mozart/Piano_Sonatas|repeat|no_trio',rel):continue

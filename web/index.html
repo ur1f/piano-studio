@@ -480,13 +480,71 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
 @media(max-width:700px){.todoAsk li,.todoNew li{grid-template-columns:1fr}.todoNew li a{grid-column:1;grid-row:auto}}
 .newBanner{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 18px;padding:10px 16px;border-radius:12px;border:1px solid var(--goldd);background:rgba(212,173,98,.1);color:var(--link);text-decoration:none;line-height:1.6;max-width:760px}.newBanner b{background:var(--gold);color:#1c1814;border-radius:6px;padding:0 8px}.newBanner span{color:var(--gold);font-weight:600}
 
+/* "!" explanations */
+.hlp{display:inline-grid;place-items:center;width:22px;height:22px;min-height:0!important;padding:0!important;border-radius:50%!important;border:1.5px solid var(--gold)!important;background:transparent!important;color:var(--gold)!important;font:700 13px/1 var(--ui);margin-inline-start:6px;vertical-align:middle;cursor:help}
+.hlpPop{position:fixed;z-index:400;width:320px;background:#1b1916;color:#ece5d6;border:1px solid var(--goldd);border-radius:14px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:hlpIn .16s ease-out}
+.hlpPop b{display:block;color:var(--gold);margin-bottom:4px}.hlpPop p{margin:0;line-height:1.75;font-size:14.5px}
+.hlpDemo{display:flex;gap:6px;margin-top:10px;height:8px}.hlpDemo i{flex:1;border-radius:4px;background:linear-gradient(90deg,var(--goldd),var(--gold));animation:hlpBar 1.6s ease-in-out infinite}.hlpDemo i:nth-child(2){animation-delay:.2s}.hlpDemo i:nth-child(3){animation-delay:.4s}
+@keyframes hlpIn{from{opacity:0;transform:translateY(-4px)}}@keyframes hlpBar{50%{opacity:.25;transform:scaleY(.5)}}
+/* dialogs */
+.dlg{border:0;padding:0;background:transparent;max-width:min(720px,94vw);width:100%}
+.dlg::backdrop{background:rgba(8,7,6,.62);backdrop-filter:blur(6px)}
+.dlgIn{background:var(--lac2);color:var(--link);border:1px solid var(--lline);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:hidden;animation:dlgIn .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes dlgIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){.dlgIn,.hlpPop{animation:none}}
+.dlgIn header,.dlgIn .dlgFoot{display:flex;align-items:center;gap:10px;padding:16px 22px;background:var(--lac3)}.dlgIn header h2{margin:0;flex:1;font-family:var(--disp);font-size:28px}
+.dlgIn .dlgFoot{justify-content:flex-end;border-top:1px solid var(--lline)}.dlgIn section{padding:12px 22px}.dlgIn h3{margin:0 0 8px;font-size:15px;color:var(--lmute);font-weight:600}
+.dlgX{width:38px;height:38px;border-radius:50%!important;font-size:22px;line-height:1;padding:0!important}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{display:grid;gap:2px;text-align:start;padding:10px 14px;border-radius:12px;background:var(--lac3);border:1px solid var(--lline);color:var(--link);min-width:110px}
+.seg button small{color:var(--lmute);font-size:12px}.seg button.sel{border-color:var(--gold);background:rgba(212,173,98,.14);box-shadow:inset 0 0 0 1px var(--gold)}
+.dlgRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}.dlgRow label{display:grid;gap:6px;color:var(--lmute);font-size:14px}
+.dlgRow input:not([type=checkbox]),.dlgRow select{background:var(--lac3);color:var(--link);border:1px solid var(--lline);border-radius:10px;padding:8px 10px}
+label.tg{display:flex!important;align-items:center;gap:8px;color:var(--link)!important}
+.recGo{background:#cf3b2e!important;color:#fff!important;border:0!important;font-weight:700;padding:10px 22px!important;border-radius:12px!important}
+.cdOverlay{position:absolute;inset:0;display:grid;place-items:center;font:700 min(40vh,260px)/1 var(--disp);color:#fff;text-shadow:0 10px 40px rgba(0,0,0,.6);z-index:50;pointer-events:none}
+.cdOverlay.pop{animation:cdPop .9s ease-out}@keyframes cdPop{from{transform:scale(1.5);opacity:0}30%{opacity:1}to{transform:scale(.9);opacity:.2}}
+/* welcome */
+.welcome{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:14px;color:var(--lmute)}.welcome b{font-family:var(--disp);font-size:26px;color:var(--link)}.welcome .clk{color:var(--gold);font-weight:600}
+/* quick settings */
+.qsFab{display:flex;align-items:center;gap:8px;font:500 13px var(--ui);color:var(--link);padding:6px 12px;border-radius:10px;background:var(--lac2);border:1px solid var(--lline);min-height:38px;margin-top:6px}
+.qsFab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+.qs{position:fixed;inset-block:0;inset-inline-end:0;width:min(400px,94vw);z-index:350;background:var(--lac2);color:var(--link);border-inline-start:1px solid var(--lline);box-shadow:-20px 0 60px rgba(0,0,0,.4);overflow-y:auto;transform:translateX(-110%);transition:transform .25s ease;padding-bottom:30px}
+[dir=rtl] .qs{inset-inline-end:auto;inset-inline-start:0}
+.qs.open{transform:none}.qs header{display:flex;align-items:center;padding:16px 18px;position:sticky;top:0;background:var(--lac2);z-index:1;border-bottom:1px solid var(--lline)}.qs header h2{flex:1;margin:0;font-family:var(--disp)}
+.qs section,.qsAdv{padding:12px 18px;border-bottom:1px solid var(--lline)}.qs h3{margin:0 0 8px;font-size:14px;color:var(--gold)}
+.qs label{display:grid;gap:4px;margin:8px 0;font-size:14px;color:var(--lmute)}.qs select,.qs input[type=range]{width:100%}.qs select{background:var(--lac3);color:var(--link);border:1px solid var(--lline);border-radius:8px;padding:6px}
+.qsBal{display:flex;align-items:center;gap:8px}.qsBal small{color:var(--lmute)}
+.qsMet{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.qsMet b{min-width:44px;text-align:center;font-size:20px}
+.qsAdv summary{cursor:pointer;font-weight:600;color:var(--link)}.qsMore{display:inline-block;margin-top:8px;color:var(--gold)}
+.qsProf{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--lline)}.qsProf i,.acctCard i,.lockScr i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#1c1814;font:700 20px var(--ui);font-style:normal}
+.qsProf div{flex:1;display:grid}.qsProf span{color:var(--lmute);font-size:13px}.qsProf a{color:var(--gold)}
+.qsShare{width:100%}
+/* account */
+.acctCard{display:flex;align-items:center;gap:14px;margin-bottom:16px}.acctCard i{width:64px;height:64px;font-size:28px}.acctCard div{display:grid}.acctCard span{color:var(--mute)}
+.acctForm{display:grid;gap:12px;max-width:460px}.acctForm label{display:grid;gap:6px}.acctForm input:not([type=checkbox]){padding:10px;border-radius:10px;border:1px solid var(--line)}
+.lockScr{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#2a2420,#0d0c0b)}
+.lockScr form{display:grid;justify-items:center;gap:12px;background:var(--lac2);color:var(--link);padding:30px 34px;border-radius:20px;border:1px solid var(--lline);min-width:300px}.lockScr i{width:72px;height:72px;font-size:30px}.lockScr input[type=password]{width:100%;padding:10px;border-radius:10px;border:1px solid var(--lline);background:var(--lac3);color:var(--link)}
+/* games */
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.game{display:grid;gap:8px;text-align:start;padding:18px;border-radius:16px;background:var(--card);border:1px solid var(--line)}.game b{font-size:19px}.game span{color:var(--mute);line-height:1.7}.game em{font-style:normal;color:var(--goldd);font-weight:600}
+.gameStage{margin-top:18px;text-align:center}.gameStage .big{font:700 64px var(--disp);margin:10px 0}.gameStage .hud{display:flex;justify-content:center;gap:22px;font-weight:600}
+.gameStage .opts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.gameStage.ok{animation:gOk .35s}.gameStage.no{animation:gNo .4s}@keyframes gOk{30%{box-shadow:0 0 0 4px #5fd39a}}@keyframes gNo{20%,60%{transform:translateX(6px)}40%,80%{transform:translateX(-6px)}}.gStaff svg{width:min(360px,90%);height:auto;margin:auto;display:block}
+.qsBal{direction:ltr}
+.qs,[dir=rtl] .qs{left:auto!important;right:0!important;transform:translateX(110%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s}.qs.open,[dir=rtl] .qs.open{transform:none;visibility:visible;transition:transform .25s ease}
+.gStaff{max-width:380px;margin:0 auto}.gStaff svg{width:100%!important;height:auto!important;max-height:190px}
+.dlg{max-height:94vh;overflow:visible}.dlgIn{max-height:min(92vh,920px);overflow-y:auto;overscroll-behavior:contain}
+.dlgIn header{position:sticky;top:0;z-index:2}.dlgIn .dlgFoot{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 24px rgba(0,0,0,.25)}
+.dlgIn section{padding:10px 22px}.seg button{padding:8px 12px}
+
 </style>
 </head>
 <body>
 <nav class="top" aria-label="الصفحات">
   <span class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="5" width="27" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 5v11M15 5v11M21.5 5v11" stroke="currentColor" stroke-width="3"/><path d="M5.5 16v9M11.7 16v9M18.3 16v9M24.5 16v9" stroke="currentColor" stroke-width="1"/></svg>بيانو</span>
-  <a href="#home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg><span>الرئيسية</span></a><a href="#path"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c2-6 5-2 7-8s5-6 7-7"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="4" r="2"/></svg><span>مسارك</span></a><a href="#basics"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23"/><path d="M8 7h8M8 11h6"/></svg><span>الأساسيات</span></a><a href="#lessons"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 12 5l9 4-9 4z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/><path d="M21 9v6"/></svg><span>الدروس</span></a><a href="#pieces"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>المعزوفات</span></a><a href="#studio"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M7 5v8M12 5v8M17 5v8M7 13v6M12 13v6M17 13v6"/></svg><span>الاستوديو</span></a><a href="#edit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg><span>المحرر</span></a><a href="#mysong"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/></svg><span>حلّل أغنية</span></a><a href="#coach"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" class="f"/></svg><span>المدرب</span></a><a href="#train"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18h-15z"/><path d="M12 15 16.5 6"/><path d="M6.5 15h11"/></svg><span>التدريب</span></a><a href="#find"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h2M8 8v8M12 5v14M16 9v6M20 11v2"/></svg><span>وش هاللحن؟</span></a><a href="#todo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/><path d="M4 20h16"/></svg><span>الجديد <i class="todoBadge" hidden></i></span></a>
+  <a href="#home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg><span>الرئيسية</span></a><a href="#path"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c2-6 5-2 7-8s5-6 7-7"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="4" r="2"/></svg><span>مسارك</span></a><a href="#basics"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23"/><path d="M8 7h8M8 11h6"/></svg><span>الأساسيات</span></a><a href="#lessons"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 12 5l9 4-9 4z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/><path d="M21 9v6"/></svg><span>الدروس</span></a><a href="#pieces"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>المعزوفات</span></a><a href="#studio"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M7 5v8M12 5v8M17 5v8M7 13v6M12 13v6M17 13v6"/></svg><span>الاستوديو</span></a><a href="#edit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg><span>المحرر</span></a><a href="#mysong"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/></svg><span>حلّل أغنية</span></a><a href="#coach"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" class="f"/></svg><span>المدرب</span></a><a href="#train"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3h7l4 18h-15z"/><path d="M12 15 16.5 6"/><path d="M6.5 15h11"/></svg><span>التدريب</span></a><a href="#find"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h2M8 8v8M12 5v14M16 9v6M20 11v2"/></svg><span>وش هاللحن؟</span></a><a href="#play"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h12a4 4 0 0 1 0 8c-1.5 0-2.2-1-3-2H9c-.8 1-1.5 2-3 2a4 4 0 0 1 0-8z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/></svg><span>التحديات</span></a><a href="#account"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>حسابي</span></a><a href="#todo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/><path d="M4 20h16"/></svg><span>الجديد <i class="todoBadge" hidden></i></span></a>
   <label class="lookSel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.6-.9 1.2-1.8-.5-1-.1-2.2 1.2-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg><select id="lookSel" aria-label="شكل الموقع"><option value="lacquer">ورنيش وعاج</option><option value="velvet">قاعة مخملية</option><option value="paper">ورق النوتة</option><option value="night">استوديو ليلي</option></select></label>
+  <span id="qsSlot"></span>
   <button class="midiDot" id="midiDot" title="توصيل الميدي"><i></i><span>وصّل الميدي</span></button>
 </nav>
 
@@ -496,6 +554,7 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
   <header class="band hero"><div class="wrap">
     <h1>تعلّم البيانو واعزف وسجّل في مكان واحد</h1>
     <p>دروس من الصفر، ومكتبة معزوفات حسب مستواك، واستوديو توصّل فيه البيانو بالميدي وتشوف نوتاتك تطلع وتسجّلها فيديو وصوت بجودة عالية.</p>
+    <div class="welcome" id="welcome"></div>
     <a class="newBanner" href="#todo"><b>جديد</b> عزف بشري بقوة الضغط والدواسة، شيت يمشي مع العزف، لمبة الدواسة، و"وش هاللحن؟" <span>شوف الجديد واللي ينتظر موافقتك ←</span></a>
     <div class="cta"><a href="#path">ابدأ مسارك</a><a class="ghost" href="#studio">افتح الاستوديو</a><a class="ghost" href="#pieces">اختر معزوفة</a></div>
     <div class="case"><div class="kb" id="kbHero"></div></div>
@@ -570,6 +629,23 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
     <div class="row"><button id="todoCopy">انسخ ردودي عشان أرسلها</button></div>
     <h2 style="margin-top:34px">اللي انضاف</h2><ol class="todoNew" id="todoNew"></ol>
     <h2 style="margin-top:34px">اللي ما سويته وليش</h2><ul class="todoNo" id="todoNo"></ul>
+  </div></section>
+</section>
+
+<!-- ================= ACCOUNT ================= -->
+<section class="page" id="account">
+  <header class="band hero"><div class="wrap"><h1>حسابي</h1><p>اسمك ولونك يطلعون بالبرنامج والتحديات. تقدر تحط كلمة مرور، وتخلي البرنامج يتذكّر هالجهاز عشان ما يسألك كل مرة.</p></div></header>
+  <section class="band"><div class="wrap"><div id="acctBox"></div>
+    <div class="panel" style="margin-top:20px"><b>الحساب الأونلاين والأصدقاء</b><p class="note" style="margin:6px 0 0">الحساب الحين محفوظ على جهازك بس. الحساب الأونلاين (تدخل من أي جهاز وتضيف أصدقاء وتشوف نتايجهم) يحتاج خادم. جهّزت الخطة وتنتظر موافقتك في صفحة <a href="#todo">الجديد</a>. وإلى ذاك الوقت تقدر تتحدى أصدقاءك بكود التحدي من صفحة <a href="#play">التحديات</a>، وتعزف معهم أونلاين من «مع صديق» في الاستوديو.</p></div>
+  </div></section>
+</section>
+
+<!-- ================= CHALLENGES ================= -->
+<section class="page" id="play">
+  <header class="band hero"><div class="wrap"><h1>التحديات</h1><p>ألعاب سريعة تقوّي قراءة النوتات وأذنك ويدك. كل لعبة تحفظ أعلى نتيجة، وتقدر ترسل كود التحدي لصديقك عشان يلعب نفس الأسئلة بالضبط ويحاول يغلبك.</p></div></header>
+  <section class="band"><div class="wrap">
+    <div class="games" id="games"></div>
+    <div class="panel gameStage" id="gameStage" hidden></div>
   </div></section>
 </section>
 <!-- ================= FIND (what is this tune?) ================= -->
@@ -1417,7 +1493,7 @@ class Engine{
     if(ctx.createMediaStreamDestination){try{this.stream=ctx.createMediaStreamDestination();this.out.connect(this.stream)}catch(e){}}
   }
   /* stereo image: width 0 = mono, 1 = as recorded, 1.5 = wider; flip = hear it from the audience instead of the bench */
-  setStereo(){const T=this.tone||{},w=Math.max(0,Math.min(1.6,T.width??1)),a=(1+w)/2,b=(1-w)/2,f=!!T.flip;const g=this.stx;if(!g)return;g[0].gain.value=f?b:a;g[1].gain.value=f?a:b;g[2].gain.value=f?a:b;g[3].gain.value=f?b:a}
+  setStereo(){const T=this.tone||{},w=Math.max(0,Math.min(1.6,T.width??1)),a=(1+w)/2,b=(1-w)/2,f=!!T.flip,bal=Math.max(-1,Math.min(1,T.bal||0)),gL=bal>0?1-bal:1,gR=bal<0?1+bal:1;const g=this.stx;if(!g)return;g[0].gain.value=(f?b:a)*gL;g[1].gain.value=(f?a:b)*gL;g[2].gain.value=(f?a:b)*gR;g[3].gain.value=(f?b:a)*gR}
   async setRack(chain){const r=await buildRack(this.ctx,chain||[]);try{this.bus.disconnect()}catch(e){}if(this.rack)this.rack.dispose();this.bus.connect(r.input);r.output.connect(this.pre);this.rack=r;return r}
   now(){return this.ctx.currentTime}
   voice(m,vel,t){const c=this.ctx,f=440*2**((m-69)/12),v=Math.max(.05,vel);let inst=this.inst;if(inst==='grand'&&!GRAND.ready&&!SG.any)inst='piano';
@@ -1633,7 +1709,7 @@ async function downloadOffline(){toast('أجهّز النسخة…');let html=''
     if(code){code=code.replace(/<\/script/gi,'<\\/script');html=html.replace(/<\/body>\s*<\/html>\s*$/i,`<script type="text/plain" data-lib="${lib}">${code}<\/script>\n</body>\n</html>\n`)}}
   return saveFile('piano-studio.html',html,'text/html')}
 /* ---------- router ---------- */
-const PAGES=['home','path','basics','lessons','pieces','studio','edit','mysong','coach','train','find','todo'];
+const PAGES=['home','path','basics','lessons','pieces','studio','edit','mysong','coach','train','find','todo','account','play'];
 function route(){const h=(location.hash||'#home').slice(1);let pg=PAGES.includes(h)?h:null,el=null;
   if(!pg){el=document.getElementById(h);const p=el&&el.closest('.page');pg=p?p.id:'home'}
   $$('.page').forEach(p=>p.classList.toggle('show',p.id===pg));$$('.top a[href^="#"]').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+pg));
@@ -2038,7 +2114,7 @@ let CLOUDS=null;function cloudSky(){const k=CW+'x'+CH;if(CLOUDS&&CLOUDS._k===k)r
       blob(cx,cy,rx,ry,band===2?'rgba(120,104,150,A)':'rgba(96,98,140,A)',.18+rnd()*.18);blob(cx+rx*.2,cy-ry*.35,rx*.6,ry*.5,'rgba(210,190,220,A)',.06+rnd()*.07)}}
   const hz=c.createLinearGradient(0,H*.66,0,H*.78);hz.addColorStop(0,'rgba(255,220,200,0)');hz.addColorStop(.5,'rgba(255,220,210,.08)');hz.addColorStop(1,'rgba(255,220,200,0)');c.fillStyle=hz;c.fillRect(0,H*.66,W,H*.12);
   o._k=k;CLOUDS=o;return o}
-function drawBgInto(c,kind,t){if(kind==='clouds'){const o=cloudSky(),off=((t||0)*6*DPR)%(o.width-CW);c.drawImage(o,off,0,CW,CH,0,0,CW,CH);return}
+function drawBgInto(c,kind,t){if(window.SCENES&&SCENES[kind]){SCENES[kind](c,t||0);return}if(kind==='clouds'){const o=cloudSky(),off=((t||0)*6*DPR)%(o.width-CW);c.drawImage(o,off,0,CW,CH,0,0,CW,CH);return}
   const lin=(a,b,cc)=>{const g=c.createLinearGradient(0,0,0,CH);g.addColorStop(0,a);if(cc){g.addColorStop(.6,b);g.addColorStop(1,cc)}else g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,CW,CH)};
   switch(kind){case 'lacquer':{lin('#161412','#0d0c0b');c.fillStyle='rgba(212,173,98,.035)';c.fillRect(0,CH*.18,CW,1.5*DPR);break}case 'night':lin('#0b0b14','#1d1736');break;case 'sunset':lin('#1d1238','#a23b5b','#f3a35c');break;case 'ocean':lin('#021622','#0b4f6c');break;
     case 'black':c.fillStyle='#000';c.fillRect(0,0,CW,CH);break;case 'paper':c.fillStyle='#f4f1ea';c.fillRect(0,0,CW,CH);break;case 'green':c.fillStyle='#00ff00';c.fillRect(0,0,CW,CH);break;
@@ -2047,7 +2123,7 @@ function drawBgInto(c,kind,t){if(kind==='clouds'){const o=cloudSky(),off=((t||0)
       stars.forEach(s=>{const a=.35+.65*Math.abs(Math.sin(t*s.s+s.p));c.fillStyle=`rgba(255,255,255,${a})`;c.beginPath();c.arc(s.x*CW,((s.y+t*.004*s.s)%1)*CH,s.r*DPR,0,6.283);c.fill()});break}
     case 'aurora':{c.fillStyle='#050d16';c.fillRect(0,0,CW,CH);[[.3,'rgba(64,255,190,.22)',.13],[.7,'rgba(120,120,255,.2)',.09],[.5,'rgba(60,200,255,.16)',.11]].forEach(([px,col,sp],i)=>{const x=CW*(px+.18*Math.sin(t*sp+i)),y=CH*(.32+.08*Math.cos(t*sp*1.3+i));const g=c.createRadialGradient(x,y,0,x,y,CW*.45);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,CW,CH)});break}}
   if(S.bg==='custom'||kind!=='green'){}}
-const animatedBg=()=>S.bg==='clouds'||S.bg==='space'||S.bg==='aurora'||bgVid;
+const animatedBg=()=>S.bg==='clouds'||S.bg==='space'||S.bg==='aurora'||!!(window.SCENES&&SCENES[S.bg])||bgVid;
 
 /* live notes, particles */
 const live=new Map(),trails=[],parts=[];let lastChord='',chordT=0;
@@ -3217,34 +3293,238 @@ window.integratedLufs=integratedLufs;
 
 /* ---------- what's new tonight + what waits for Badr's approval ---------- */
 const TODO_NEW=[
- ['عزف بشري حقيقي','160 معزوفة صار لها تسجيل عازفين حقيقيين: قوة كل ضغطة، والتوقيت، والدواسة. اختر "الأداء" تحت في الاستوديو، وتقدر تبدّل بين أكثر من عازف.','#pieces'],
+ ['عزف بشري حقيقي','{HUM} معزوفة صار لها تسجيل عازفين حقيقيين: قوة كل ضغطة، والتوقيت، والدواسة. اختر "الأداء" تحت في الاستوديو، وتقدر تبدّل بين أكثر من عازف.','#pieces'],
  ['تعبير للباقي','المعزوفات اللي ما لها تسجيل بشري صارت تنعزف بتعبير محسوب: اللحن أعلى من المرافقة، الجمل تعلى وتهدى، والإيقاع يتنفس بآخر الجملة، والدواسة تتغير مع الهارموني.','#studio'],
  ['تعليم الدواسة','لمبة تنور لما لازم تدوس وتطفى لما تفك، ومسار على اليسار يوريك متى تدوس ومتى تفك قبل ما توصل. زر "الدواسة" يحدد مين يدوس: أنت أو البرنامج.','#studio'],
  ['تدريب قوة الضغط','لون كل نوتة على قد قوتها، وزر "درّبني على القوة" يقول لك فوق كل نوتة: أقوى، أخف، أو ✓.','#studio'],
- ['الشيت','647 معزوفة لها شيت يمشي مع العزف، والمازورة الحالية تتلوّن. اضغط على أي مازورة وتبدأ منها. زر "الشيت" فوق في الاستوديو.','#studio'],
+ ['الشيت','{SHEET} معزوفة لها شيت يمشي مع العزف، والمازورة الحالية تتلوّن. اضغط على أي مازورة وتبدأ منها. زر "الشيت" فوق في الاستوديو.','#studio'],
  ['المدرب يقارن كل ضغطة','صار يقارن قوة ضغطك بالأصل مازورة مازورة، ويقول وين تعلّي ووين تهدّي، ويقارن تغييرات الدواسة بوقتها.','#coach'],
  ['وش هاللحن؟','تدندن أو تصفّر أو تعزف لحن، ويلقاه من المكتبة. والتعرف على أي أغنية في العالم يشتغل بعد ما تحط مفتاح ACRCloud.','#find'],
  ['فيديو MP4 فائق','في تسجيلاتي زر جديد: كل إطار ينرسم بوقته بالضبط ويتشفّر بكرت الشاشة، فما فيه تقطيع، والفريمات ثابتة، والصوت متزامن 100%.','#studio'],
  ['مختبر الصوت','طيف الصوت وهو يطلع، ومنحنى إيكولايزر تسحبه بإيدك، وعدادات للذروة والعلو (LUFS) والستيريو، وتطبيع مستوى الملفات على ‎-14 LUFS.','#studio'],
  ['تأخير صوت نوار','النوتات والشيت يتأخرون بنفس تأخير Kontakt عشان يوصلون الخط مع الصوت بالضبط. والبرنامج يقول لك لو انقطع loopMIDI ويرجع لصوته لحاله.','#studio'],
- ['فلاتر المعزوفات','فلتر "عزف بشري" وفلتر "فيها شيت" في صفحة المعزوفات.','#pieces']];
+ ['نافذة التسجيل','زر «سجّل» يفتح نافذة مرتبة: وش تسجّل، مصدر الصوت، الأبعاد والدقة والفريمات، الشكل والعنوان. وبعدها ملء الشاشة مع عد تنازلي، وجاهز للتصوير.','#studio'],
+ ['الإعدادات السريعة','زر «الإعدادات» تحت في القائمة: الآلة، مستوى الصوت، التوازن يمين ويسار، صوت نوار، الميترونوم، الشكل، الدواسة، الشيت. وفيه «إعدادات متقدمة» مخفية للأشياء الأعمق.','#home'],
+ ['علامات «!»','جنب الإعدادات المعقدة علامة «!»، تضغطها ويطلع لك شرح بسيط.','#studio'],
+ ['خلفيات مرسومة','4 مشاهد متحركة جديدة: جبال وقت الغروب، مطر الليل، درب التبانة مع شهب، وساكورا بستايل الأنمي. كلها مرسومة بدقة شاشتك، فتطلع حادة حتى بـ 4K.','#studio'],
+ ['بريستات جديدة','4 أشكال جاهزة جديدة للنوتات والخلفية: غروب الجبال، ليلة مطر، درب التبانة، ساكورا.','#studio'],
+ ['ترحيب وتاريخ','الرئيسية ترحب فيك باسمك، وتعرض التاريخ الميلادي والهجري والساعة.','#home'],
+ ['حسابي','اسم مستخدم ولون وكلمة مرور تقدر تغيّرها، و«تذكّر هالجهاز» عشان ما يسألك كل مرة.','#account'],
+ ['التحديات','4 ألعاب: سباق قراءة النوتات، لاقِ المفتاح، أذن ذهبية، ونوع الكورد. فيها أعلى نتيجة، وكود تحدي ترسله لصديقك عشان يلعب نفس الأسئلة بالضبط.','#play'],
+ ['معزوفات جديدة','انضافت 52 مازوركا لشوبان، و65 سوناتا لسكارلاتي، وسوناتات هايدن، فصار المجموع {ALL} معزوفة وتمرين.','#pieces'],
+ ['فلاتر المعزوفات','فلتر "عزف بشري" وفلتر "فيها شيت" في صفحة المعزوفات.','#pieces'],
+ ['إصلاح النسخ المبسطة','كان فيه خلل يخرّب نسخ "اللحن بس" و"سهلة" و"متوسطة": انصلح.','#pieces']];
 const TODO_ASK=[
+ {id:'cloud',t:'حساب أونلاين وأصدقاء ولوحة صدارة',d:'عشان تدخل من أي جهاز، وتضيف أصدقاء وتشوف نتايجهم وتحدياتهم، يحتاج البرنامج خادم. أقترح Supabase المجاني: تسوي مشروع وتعطيني رابطه ومفتاحه العام، وأنا أربط التسجيل وكلمة المرور والأصدقاء والتحديات.',who:'أنت ثم أنا'},
  {id:'acr',t:'مفتاح ACRCloud للتعرف على أي أغنية',d:'تسجّل حساب مجاني وتلصق 3 قيم في صفحة "وش هاللحن؟" (الخطوات مكتوبة هناك). بدونه البحث يكون في المكتبة بس.',who:'أنت'},
  {id:'lat',t:'تقليل تأخير Kontakt من 512 إلى 256',d:'يخلي صوت نوار يجيك أسرع بالنص تقريبًا (من حوالي 65 ملي ثانية إلى 35). إعداد في FL Studio ASIO داخل Kontakt. ما ألمسه إلا بإذنك، ولو صار تقطيع أرجّعه.',who:'أنا بإذنك'},
- {id:'rec',t:'تسجيل الفيديو بصوت نوار نفسه',d:'عشان يطلع صوت نوار في فيديوهات البرنامج، Sonar لازم يمرّر Kontakt على قناة Game وقت التسجيل (الحين على Aux)، واختيار مصدر الصوت "صوت النظام" في التسجيل. أقدر أضبطها لك بإذنك، أو أشرح لك خطوة بخطوة.',who:'أنا بإذنك'},
- {id:'more',t:'ربط باقي تسجيلات سوناتات بيتهوفن',d:'فيه تسجيلات بشرية زيادة لسوناتات بيتهوفن، بس ترتيب المكررات فيها يختلف عن نسخ المكتبة. أقدر أربطها بخوارزمية محاذاة أقوى: بس شغل وقت، وما يغيّر شي عندك.',who:'أنا'}];
+ {id:'rec',t:'تسجيل الفيديو بصوت نوار نفسه',d:'عشان يطلع صوت نوار في فيديوهات البرنامج، Sonar لازم يمرّر Kontakt على قناة Game وقت التسجيل (الحين على Aux)، واختيار مصدر الصوت "صوت النظام" في التسجيل. أقدر أضبطها لك بإذنك، أو أشرح لك خطوة بخطوة.',who:'أنا بإذنك'}];
 const TODO_NO=[
  'ما أضفت أغاني محمية الحقوق ولا نقلتها من مقاطع يوتيوب: النوتات نفسها هي اللي عليها الحقوق، حتى لو نزّلها شخص ثاني. بداله: "وش هاللحن؟" يلقى لك الأغنية ويفتح لك شرحها ونوتتها، وتقدر تفتح أي ملف MIDI أو MusicXML عندك ويصير تدريب كامل.',
  'ما أقدر أنزّل مقاطع يوتيوب من داخل البرنامج.',
- 'اليدين الكرتونية: وقفتها مثل ما طلبت.'];
-function renderTodo(){const st=store.get('todoAns',{});
-  $('#todoNew').innerHTML=TODO_NEW.map(([t,d,h])=>`<li><b>${esc(t)}</b><span>${esc(d)}</span><a href="${h}">جرّبها</a></li>`).join('');
+ 'اليدين الكرتونية: وقفتها مثل ما طلبت.',
+ 'خلفيات من قوقل: ما أقدر أنزّلها، لأن أغلبها محمي بحقوق والشبكة عندي ما توصل لها. بدالها رسمت 4 مشاهد عالية الدقة. وتقدر ترفع أي صورة أو فيديو عندك من «الخلفية» في الاستوديو، ولو تبي صور مجانية الحقوق خذها من Unsplash.'];
+function renderTodo(){const st=store.get('todoAns',{});const C=window.LIBCAT&&LIBCAT.items;const fill=t=>C?t.replace('{HUM}',C.filter(x=>x.hp!=null).length).replace('{SHEET}',C.filter(x=>x.sp!=null).length).replace('{ALL}',C.length+ (typeof GENEX!=='undefined'?GENEX.length:0)):t.replace(/\{(HUM|SHEET|ALL)\}/g,'');if(!C&&typeof libLoad==='function')libLoad().then(()=>{if(location.hash==='#todo')renderTodo()}).catch(()=>{});
+  $('#todoNew').innerHTML=TODO_NEW.map(([t,d,h])=>`<li><b>${esc(t)}</b><span>${esc(fill(d))}</span><a href="${h}">جرّبها</a></li>`).join('');
   $('#todoAsk').innerHTML=TODO_ASK.map(x=>`<li data-tid="${x.id}"><div><b>${esc(x.t)}</b><span class="note">مين يسويها: ${esc(x.who)}</span><p>${esc(x.d)}</p></div><div class="row" style="margin:0"><button data-ans="yes" class="${st[x.id]==='yes'?'pri':''}">موافق</button><button data-ans="later" class="${st[x.id]==='later'?'sel':''}">بعدين</button><button data-ans="no" class="${st[x.id]==='no'?'sel':''}">لا</button></div></li>`).join('');
   $('#todoNo').innerHTML=TODO_NO.map(t=>`<li>${esc(t)}</li>`).join('');
   const n=TODO_ASK.filter(x=>!st[x.id]).length;$$('.todoBadge').forEach(b=>{b.textContent=n||'';b.hidden=!n});
   const sum=TODO_ASK.map(x=>`${x.t}: ${{yes:'موافق',no:'لا',later:'بعدين'}[st[x.id]]||'ما قررت'}`).join('\n');$('#todoCopy').onclick=()=>{navigator.clipboard.writeText(sum).then(()=>toast('نسخت ردودك، الصقها لي في المحادثة'))}}
 $('#todoAsk')&&$('#todoAsk').addEventListener('click',e=>{const b=e.target.closest('[data-ans]');if(!b)return;const id=b.closest('[data-tid]').dataset.tid;const st=store.get('todoAns',{});st[id]=b.dataset.ans;store.set('todoAns',st);renderTodo()});
 addEventListener('hashchange',()=>{if(location.hash==='#todo')renderTodo()});setTimeout(renderTodo,300);
+
+/* ---------- painted animated scenes behind the piano (drawn here, sharp at any resolution) ---------- */
+const SCNX={cache:{},drops:[],petals:[],shoot:null};
+function scnLayer(key,draw){const k=key+CW+'x'+CH;if(SCNX.cache[key]&&SCNX.cache[key]._k===k)return SCNX.cache[key];const o=document.createElement('canvas');o.width=CW;o.height=CH;draw(o.getContext('2d'),CW,CH);o._k=k;SCNX.cache[key]=o;return o}
+function srnd(seed){let s=seed;return ()=>(s=(s*16807)%2147483647)/2147483647}
+function ridge(c,W,H,y0,amp,col,seed,rough){const r=srnd(seed);c.fillStyle=col;c.beginPath();c.moveTo(0,H);let y=y0;const pts=[];for(let x=0;x<=W+20;x+=W/90){y+=(r()-.5)*amp*rough;y=Math.max(y0-amp,Math.min(y0+amp*.4,y));pts.push([x,y])}
+  pts.forEach(([x,yy],i)=>i?c.lineTo(x,yy):c.lineTo(0,yy));c.lineTo(W,H);c.closePath();c.fill()}
+const SCENES={
+ mountains(c,t){const o=scnLayer('mtn',(c,W,H)=>{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#141b3a');g.addColorStop(.42,'#3d2f5c');g.addColorStop(.62,'#c06a6a');g.addColorStop(.75,'#f2b27a');g.addColorStop(1,'#2a1e33');c.fillStyle=g;c.fillRect(0,0,W,H);
+    const sun=c.createRadialGradient(W*.62,H*.66,0,W*.62,H*.66,H*.32);sun.addColorStop(0,'rgba(255,226,170,.95)');sun.addColorStop(.12,'rgba(255,200,140,.55)');sun.addColorStop(1,'rgba(255,170,120,0)');c.fillStyle=sun;c.fillRect(0,0,W,H);
+    [['rgba(92,62,110,.75)',.56,.1,3],['rgba(62,42,86,.85)',.62,.09,11],['rgba(40,28,62,.92)',.69,.08,23],['rgba(24,17,38,1)',.77,.07,41]].forEach(([col,y,a,s])=>ridge(c,W,H,H*y,H*a,col,s,.9));
+    for(let i=0;i<3;i++){const m=c.createLinearGradient(0,H*(.6+i*.06),0,H*(.66+i*.06));m.addColorStop(0,'rgba(255,220,220,0)');m.addColorStop(.5,'rgba(255,225,225,.10)');m.addColorStop(1,'rgba(255,220,220,0)');c.fillStyle=m;c.fillRect(0,H*(.6+i*.06),W,H*.06)}});
+  c.drawImage(o,0,0);const x=((t*12*DPR)%(CW*1.4))-CW*.2;const m=c.createLinearGradient(x,0,x+CW*.5,0);m.addColorStop(0,'rgba(255,230,230,0)');m.addColorStop(.5,'rgba(255,230,235,.07)');m.addColorStop(1,'rgba(255,230,230,0)');c.fillStyle=m;c.fillRect(0,CH*.58,CW,CH*.16)},
+ rain(c,t){const o=scnLayer('rain',(c,W,H)=>{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1220');g.addColorStop(.7,'#16233a');g.addColorStop(1,'#0c1018');c.fillStyle=g;c.fillRect(0,0,W,H);const r=srnd(5);
+    /* blurred city lights */
+    for(let i=0;i<90;i++){const x=r()*W,y=H*(.45+r()*.4),rad=(8+r()*36)*DPR,hue=[38,200,330,48][i%4];const gl=c.createRadialGradient(x,y,0,x,y,rad);gl.addColorStop(0,`hsla(${hue},90%,70%,${.18+r()*.25})`);gl.addColorStop(1,`hsla(${hue},90%,60%,0)`);c.fillStyle=gl;c.fillRect(x-rad,y-rad,rad*2,rad*2)}
+    ridge(c,W,H,H*.8,H*.06,'rgba(6,9,16,.9)',9,2.2)});
+  c.drawImage(o,0,0);if(SCNX.drops.length<220){const r=Math.random;for(let i=0;i<220;i++)SCNX.drops.push({x:r(),y:r(),l:.02+r()*.05,s:.55+r()*.6,a:.08+r()*.22})}
+  c.lineCap='round';SCNX.drops.forEach(d=>{const y=((d.y+t*d.s)%1.1)-.05,x=(d.x+y*.08)%1;c.strokeStyle=`rgba(200,220,255,${d.a})`;c.lineWidth=1.1*DPR;c.beginPath();c.moveTo(x*CW,y*CH);c.lineTo((x+.01)*CW,(y+d.l)*CH);c.stroke()})},
+ stars(c,t){const o=scnLayer('stars',(c,W,H)=>{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#03040c');g.addColorStop(.7,'#0b1030');g.addColorStop(1,'#151432');c.fillStyle=g;c.fillRect(0,0,W,H);const r=srnd(13);
+    c.save();c.translate(W*.5,H*.45);c.rotate(-.5);for(let i=0;i<1600;i++){const x=(r()-.5)*W*1.6,y=(r()-.5)*H*.22*(1+Math.abs(x)/W);c.fillStyle=`rgba(${200+r()*55|0},${200+r()*40|0},255,${r()*.5})`;c.fillRect(x,y,DPR*(r()<.05?1.6:.8),DPR*(r()<.05?1.6:.8))}
+    const band=c.createLinearGradient(0,-H*.16,0,H*.16);band.addColorStop(0,'rgba(120,110,200,0)');band.addColorStop(.5,'rgba(170,150,230,.16)');band.addColorStop(1,'rgba(120,110,200,0)');c.fillStyle=band;c.fillRect(-W,-H*.16,W*2,H*.32);c.restore();
+    for(let i=0;i<500;i++){c.fillStyle=`rgba(255,255,255,${.2+r()*.7})`;c.beginPath();c.arc(r()*W,r()*H*.85,(r()*1.1+.2)*DPR,0,6.283);c.fill()}
+    ridge(c,W,H,H*.86,H*.05,'#05060c',31,1.6)});
+  c.drawImage(o,0,0);if(!SCNX.shoot||t>SCNX.shoot.t+1.2){if(Math.random()<.004)SCNX.shoot={t,x:Math.random()*.7+.1,y:Math.random()*.3}}else{const p=(t-SCNX.shoot.t)/1.2,x=(SCNX.shoot.x+p*.25)*CW,y=(SCNX.shoot.y+p*.12)*CH;const g=c.createLinearGradient(x,y,x-CW*.08,y-CH*.04);g.addColorStop(0,`rgba(255,255,255,${.9*(1-p)})`);g.addColorStop(1,'rgba(255,255,255,0)');c.strokeStyle=g;c.lineWidth=2*DPR;c.beginPath();c.moveTo(x,y);c.lineTo(x-CW*.08,y-CH*.04);c.stroke()}},
+ sakura(c,t){const o=scnLayer('sakura',(c,W,H)=>{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2b2a5e');g.addColorStop(.45,'#7a5b9a');g.addColorStop(.75,'#f0a6b8');g.addColorStop(1,'#ffd9c9');c.fillStyle=g;c.fillRect(0,0,W,H);
+    const sun=c.createRadialGradient(W*.25,H*.72,0,W*.25,H*.72,H*.4);sun.addColorStop(0,'rgba(255,245,230,.9)');sun.addColorStop(.15,'rgba(255,220,210,.4)');sun.addColorStop(1,'rgba(255,200,200,0)');c.fillStyle=sun;c.fillRect(0,0,W,H);
+    ridge(c,W,H,H*.8,H*.05,'rgba(90,60,110,.55)',3,1.2);ridge(c,W,H,H*.87,H*.04,'rgba(50,34,70,.85)',8,1.4);
+    /* a branch of blossoms from the corner */
+    const r=srnd(21);c.strokeStyle='#2a1d2e';c.lineWidth=10*DPR;c.lineCap='round';c.beginPath();c.moveTo(W*1.02,H*.05);c.quadraticCurveTo(W*.8,H*.12,W*.62,H*.08);c.stroke();c.lineWidth=5*DPR;c.beginPath();c.moveTo(W*.8,H*.11);c.quadraticCurveTo(W*.74,H*.22,W*.68,H*.25);c.stroke();
+    for(let i=0;i<260;i++){const a=r(),x=W*(.6+.42*a)+(r()-.5)*W*.06,y=H*(.04+.2*r()*(1-a*.4));c.fillStyle=`rgba(255,${180+r()*40|0},${205+r()*30|0},${.5+r()*.45})`;c.beginPath();c.arc(x,y,(3+r()*5)*DPR,0,6.283);c.fill()}});
+  c.drawImage(o,0,0);if(SCNX.petals.length<70){const r=Math.random;for(let i=0;i<70;i++)SCNX.petals.push({x:.55+r()*.5,y:r(),s:.04+r()*.06,w:r()*6.28,z:.6+r()*.8})}
+  SCNX.petals.forEach(p=>{const y=((p.y+t*p.s)%1.1)-.05,x=((p.x-t*p.s*.9+Math.sin(t*.8+p.w)*.03)%1+1)%1;c.save();c.translate(x*CW,y*CH);c.rotate(t*.9+p.w);c.fillStyle='rgba(255,198,214,.85)';c.beginPath();c.ellipse(0,0,4.5*DPR*p.z,2.6*DPR*p.z,0,0,6.283);c.fill();c.restore()})}};
+Object.assign(BGS,{mountains:['جبال وقت الغروب','linear-gradient(#141b3a,#3d2f5c 40%,#c06a6a 62%,#f2b27a)'],rain:['مطر الليل','linear-gradient(#0b1220,#16233a)'],stars:['درب التبانة','radial-gradient(#151432,#03040c)'],sakura:['ساكورا (أنمي)','linear-gradient(#2b2a5e,#7a5b9a 45%,#f0a6b8 75%,#ffd9c9)']});
+window.SCENES=SCENES;
+Object.assign(NPRESETS,{
+ dusk:{n:'غروب الجبال',noteStyle:'glass',c1:'#ffd29a',c2:'#d9a7ff',colorMode:'hands',bg:'mountains',glow:true,glowI:50,hitFx:'beam',parts:true,round:8,noteW:78,fadeTop:true,reflect:true},
+ rainy:{n:'ليلة مطر',noteStyle:'soft',c1:'#9fd3ff',c2:'#ffc98a',colorMode:'hands',bg:'rain',glow:true,glowI:60,hitFx:'ring',parts:false,round:6,noteW:72,fadeTop:true,reflect:true},
+ galaxy:{n:'درب التبانة',noteStyle:'crystal',c1:'#c9d6ff',c2:'#ffb7e6',colorMode:'pitch',bg:'stars',glow:true,glowI:70,hitFx:'spark',parts:true,round:6,noteW:74,fadeTop:true},
+ sakura:{n:'ساكورا',noteStyle:'capsule',c1:'#ffb3c7',c2:'#b7a6ff',colorMode:'hands',bg:'sakura',glow:true,glowI:35,hitFx:'flash',parts:true,round:18,noteW:70,fadeTop:false,kbStyle:'sketch'}});
+try{drawBgBtns();drawNoteUI&&drawNoteUI()}catch(e){}
+
+/* ---------- friendlier app: recording dialog, quick settings, "!" explanations, welcome, local account, share ---------- */
+const HELP={
+ aSrc:['مصدر الصوت في التسجيل','«صوت البرنامج» يسجّل البيانو الداخلي بجودة استوديو. «صوت الجهاز» يسجّل كل اللي يطلع من الكمبيوتر، وهذا اللي يجيب صوت نوار من Kontakt. «جهاز خارجي» يسجّل من مايك أو كرت صوت تختاره.'],
+ q:['جودة الرسم','«عادي» أخف على الجهاز. «عالي» أوضح. «أقصى» يرسم الصورة بدقة أكبر من الشاشة ثم يصغّرها، فتطلع الحواف ناعمة جدًا، بس يحتاج كرت شاشة قوي.'],
+ aspect:['أبعاد الفيديو','16:9 لليوتيوب والشاشات. 9:16 للريلز والتيك توك والستوري. 1:1 للإنستقرام. «حسب الشاشة» ياخذ شكل نافذتك.'],
+ extLat:['تأخير صوت نوار','Kontakt يحتاج وقت قليل عشان يطلع الصوت. هنا تأخّر الرسم بنفس الوقت، عشان النوتة تلمس الخط بنفس اللحظة اللي تسمعها. لو تشوف النوتة توصل قبل الصوت، ارفعه.'],
+ mem:['ذاكرة الصوت','كم من الرام ينحجز لعينات البيانو الأصلية. 2 جيجا كافية لأغلب العزف، و3 جيجا تخلي كل الطبقات جاهزة من أول ضغطة.'],
+ width:['عرض الستيريو','0% يخلي الصوت مونو في النص. 100% زي ما انسجل بالمايكين. فوق 100% يوسّع الصوت أكثر من الطبيعي.'],
+ bal:['التوازن يمين ويسار','حرّكه لليمين يطلع الصوت من اليمين بس، ولليسار من اليسار بس، والنص للثنين بالتساوي.'],
+ res:['رنين الأوتار','لما ترفع إصبعك عن مفتاح، الأوتار الثانية تهتز شوي مثل البيانو الحقيقي. هنا تتحكم بقوته.'],
+ loud:['مستوى الملفات','LUFS هو مقياس العلو اللي تستخدمه يوتيوب وسبوتيفاي. ‎-14 يخلي فيديوك بنفس علو باقي الفيديوهات بدون ما المنصة تخفّضه.'],
+ perf:['الأداء','«عزف بشري» تسمع تسجيل عازف حقيقي بقوة كل ضغطة ودواسته. «تعبيري» البرنامج يعزف بتعبير محسوب. «آلي» كل النوتات بنفس القوة، مفيد لما تبي تسمع النوتات بوضوح.'],
+ ped:['مين يدوس الدواسة','«تلقائي»: البرنامج يدوس عنك إلا إذا كنت تعزف باليدين. «أنا»: أنت تدوس، واللمبة تقول لك متى تدوس ومتى تفك. «البرنامج»: هو يدوس دايم.'],
+ dyn:['تدريب القوة','لون النوتة يقول لك قوتها: الأفتح أقوى. ولما تفعّل التدريب، يطلع فوق كل نوتة تضغطها «أقوى» أو «أخف» أو ✓.'],
+ sheet:['الشيت','نوتة المعزوفة الحقيقية، والمازورة اللي تنعزف تتلوّن ويمشي معها خط ذهبي. اضغط أي مازورة وتبدأ منها.']};
+function helpPop(key,btn){const h=HELP[key];if(!h)return;let p=$('#hlpPop');if(!p){p=document.createElement('div');p.id='hlpPop';p.className='hlpPop';p.setAttribute('role','dialog');document.body.appendChild(p);addEventListener('pointerdown',e=>{if(!e.target.closest('#hlpPop,.hlp'))p.hidden=true},true)}
+  p.innerHTML=`<b>${esc(h[0])}</b><p>${esc(h[1])}</p><div class="hlpDemo" data-demo="${key}"><i></i><i></i><i></i></div>`;p.hidden=false;const r=btn.getBoundingClientRect();p.style.top=Math.min(innerHeight-200,r.bottom+8)+'px';p.style.left=Math.max(10,Math.min(innerWidth-330,r.left-150))+'px'}
+function addHelp(sel,key){const el=typeof sel==='string'?$(sel):sel;if(!el||el.querySelector(':scope > .hlp')||el.nextElementSibling&&el.nextElementSibling.classList&&el.nextElementSibling.classList.contains('hlp'))return;const b=document.createElement('button');b.type='button';b.className='hlp';b.textContent='!';b.setAttribute('aria-label','شرح: '+HELP[key][0]);b.onclick=e=>{e.stopPropagation();helpPop(key,b)};el.insertAdjacentElement('afterend',b)}
+setTimeout(()=>{[['#stASrc','aSrc'],['#stQ','q'],['#stAspect','aspect'],['label[for="extLat"]','extLat'],['label[for="hqMem"]','mem'],['label[for="tnWidth"]','width'],['label[for="tnRes"]','res'],['label[for="stLoud"]','loud'],['#sgPerf','perf'],['#sgPed','ped'],['#sgDyn','dyn'],['#stSheet','sheet']].forEach(([s,k])=>{try{addHelp(s,k)}catch(e){}})},400);
+
+/* ----- recording dialog ----- */
+function recDialog(){let d=$('#recDlg');if(!d){d=document.createElement('dialog');d.id='recDlg';d.className='dlg';document.body.appendChild(d)}
+  const seg=(name,opts,cur)=>`<div class="seg" data-seg="${name}">${opts.map(([v,l,sub])=>`<button type="button" data-v="${v}" class="${String(cur)===String(v)?'sel':''}"><b>${l}</b>${sub?`<small>${sub}</small>`:''}</button>`).join('')}</div>`;
+  const pres=Object.entries(NPRESETS).map(([k,p])=>`<option value="${k}" ${S.preset===k?'selected':''}>${esc(p.n)}</option>`).join('');
+  d.innerHTML=`<form method="dialog" class="dlgIn"><header><h2>تسجيل جديد</h2><button value="x" class="dlgX" aria-label="إغلاق">×</button></header>
+    <section><h3>وش تسجّل؟</h3>${seg('vid',[[1,'فيديو وصوت','للنشر والمشاركة'],[0,'صوت وميدي بس','أخف، وتقدر تطلع فيديو بعدين']],S.vid?1:0)}</section>
+    <section><h3>الصوت <button type="button" class="hlp" data-h="aSrc">!</button></h3>${seg('aSrc',[['internal','صوت البرنامج','بيانو الاستوديو'],['system','صوت الجهاز','يشمل نوار'],['device','جهاز إدخال','مايك أو كرت صوت'],['both','الاثنين','البرنامج + جهاز']],S.aSrc)}</section>
+    <section class="vidOnly"><h3>الصورة <button type="button" class="hlp" data-h="aspect">!</button></h3>${seg('aspect',[['auto','حسب الشاشة'],['16:9','يوتيوب 16:9'],['9:16','ريلز وتيك توك 9:16'],['1:1','مربع 1:1']],S.aspect)}
+      <div class="dlgRow"><label>الدقة ${seg('res',[[720,'720p'],[1080,'1080p'],[1440,'1440p'],[2160,'4K']],S.res)}</label><label>الفريمات ${seg('fps',[[30,'30'],[60,'60'],[120,'120']],S.fps)}</label></div>
+      <div class="dlgRow"><label>الشكل <select name="preset"><option value="">الشكل الحالي</option>${pres}</select></label><label>العنوان على الفيديو <input name="title" value="${esc(S.title||'')}" placeholder="مثلاً: ضوء القمر · بدر"></label></div></section>
+    <section><h3>البداية</h3><div class="dlgRow"><label class="tg"><input type="checkbox" name="full" ${S.recFull!==false?'checked':''}> ملء الشاشة وجاهز للتصوير</label><label class="tg"><input type="checkbox" name="cd" ${S.recCd!==false?'checked':''}> عد تنازلي 3 ثواني</label></div></section>
+    <div class="dlgFoot"><button value="x" class="ghost">إلغاء</button><button value="go" class="recGo">● ابدأ التسجيل</button></div></form>`;
+  const vidOnly=()=>d.querySelectorAll('.vidOnly').forEach(x=>x.hidden=!S.vid);vidOnly();
+  d.querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;g.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));const k=g.dataset.seg,v=b.dataset.v;
+    if(k==='vid'){const c=$('#stVid');c.checked=v==='1';c.dispatchEvent(new Event('change'));vidOnly()}else{const tb=$(`#st${k==='aSrc'?'ASrc':k==='aspect'?'Aspect':k==='res'?'Res':'Fps'} [data-v="${v}"]`);if(tb)tb.click()}});
+  d.querySelectorAll('[data-h]').forEach(b=>b.onclick=e=>{e.preventDefault();helpPop(b.dataset.h,b)});
+  d.onclose=async()=>{if(d.returnValue!=='go')return;const f=d.querySelector('form');const pr=f.preset.value;if(pr)applyPreset(pr);if(f.title.value!==(S.title||'')){$('#stTitle').value=f.title.value;$('#stTitle').dispatchEvent(new Event('input'));const to=$('#stTitleOn');if(to&&!!f.title.value!==to.checked){to.checked=!!f.title.value;to.dispatchEvent(new Event('change'))}}
+    S.recFull=f.full.checked;S.recCd=f.cd.checked;saveS();if(S.recFull)recModeOn();
+    if(S.recCd){REC.cd=performance.now()+3000;try{hudSync()}catch(e){}countdown(3,async()=>{REC.cd=0;await startRec();try{hudSync()}catch(e){}})}else{await startRec();try{hudSync()}catch(e){}}};
+  d.showModal()}
+function countdown(n,done){let o=$('#cdOverlay');if(!o){o=document.createElement('div');o.id='cdOverlay';o.className='cdOverlay';(stage||document.body).appendChild(o)}o.hidden=false;let k=n;const tick=()=>{if(k===0){o.hidden=true;done();return}o.textContent=k;o.classList.remove('pop');void o.offsetWidth;o.classList.add('pop');k--;setTimeout(tick,1000)};tick()}
+$('#stRec').onclick=()=>{eng();if(REC.on){stopRec();try{hudSync()}catch(e){}return}recDialog()};
+
+/* ----- welcome with date and time ----- */
+function greet(){const el=$('#welcome');if(!el)return;const d=new Date(),h=d.getHours();const nm=(store.get('profile',{})||{}).name;const g=h<5?'سهرانين':h<12?'صباح الخير':h<17?'يا هلا':'مساء الخير';
+  let hij='';try{hij=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d)}catch(e){}
+  const greg=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d);const tm=new Intl.DateTimeFormat('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit'}).format(d);
+  el.innerHTML=`<b>${g}${nm?' يا '+esc(nm):''}</b><span>${greg}${hij?' · '+hij:''}</span><span class="ltr clk">${tm}</span>`}
+setInterval(greet,15000);setTimeout(greet,50);
+
+/* ----- quick settings drawer ----- */
+function qsOpen(){let d=$('#qs');if(!d){d=document.createElement('aside');d.id='qs';d.className='qs';d.setAttribute('aria-label','الإعدادات السريعة');document.body.appendChild(d)}const TN=settingsSound.tone;TN.bal??=0;
+  const instOpts=[...document.querySelectorAll('#stInst button')].map(b=>`<option value="${esc(b.dataset.v)}" ${settingsSound.inst===b.dataset.v?'selected':''}>${esc(b.textContent)}</option>`).join('');
+  const P=store.get('profile',{})||{};
+  d.innerHTML=`<header><h2>الإعدادات</h2><button class="dlgX" data-qs="close" aria-label="إغلاق">×</button></header>
+  <div class="qsProf"><i style="background:${esc(P.col||'#d4ad62')}">${esc((P.name||'؟').slice(0,1))}</i><div><b>${esc(P.name||'حسابك')}</b><span>${P.name?(P.lock?'محمي بكلمة مرور':'حساب محلي على هالجهاز'):'سوّ حسابك'}</span></div><a href="#account" data-qs="close">${P.name?'إدارة':'سجّل'}</a></div>
+  <section><h3>الصوت</h3>
+   <label>الآلة<select data-k="inst">${instOpts}</select></label>
+   <label>مستوى الصوت<input type="range" data-k="vol" min="0" max="100" value="${Math.round(settingsSound.vol*100)}"></label>
+   <label>التوازن <button type="button" class="hlp" data-h="bal">!</button><span class="qsBal"><small>يسار</small><input type="range" data-k="bal" min="-100" max="100" step="5" value="${Math.round(TN.bal*100)}"><small>يمين</small></span></label>
+   <label class="tg"><input type="checkbox" data-k="ext" ${EXT.on?'checked':''}> صوت نوار (Kontakt)</label></section>
+  <section><h3>الميترونوم</h3><div class="qsMet"><button type="button" data-qs="met" class="${MET.on?'pri':''}">${MET.on?'وقّف':'شغّل'}</button><button type="button" data-qs="m-">−</button><b class="ltr" id="qsBpm">${MET.bpm}</b><button type="button" data-qs="m+">+</button><select data-k="beats">${[2,3,4,6].map(n=>`<option ${MET.beats===n?'selected':''}>${n}</option>`).join('')}</select><button type="button" data-qs="song" title="خذ السرعة من المعزوفة الحالية">من المعزوفة</button></div></section>
+  <section><h3>الشكل</h3><label>شكل البرنامج<select data-k="look">${[['lacquer','ورنيش وعاج'],['velvet','مخمل'],['paper','ورق'],['night','ليل']].map(([v,l])=>`<option value="${v}" ${(localStorage.getItem('pianoLook')||'lacquer')===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label>شكل النوتات والخلفية<select data-k="preset"><option value="">—</option>${Object.entries(NPRESETS).map(([k,p])=>`<option value="${k}" ${S.preset===k?'selected':''}>${esc(p.n)}</option>`).join('')}</select></label></section>
+  <section><h3>التدريب</h3><label>الدواسة <button type="button" class="hlp" data-h="ped">!</button><select data-k="pedWho">${[['auto','تلقائي'],['app','البرنامج'],['me','أنا']].map(([v,l])=>`<option value="${v}" ${(S.pedWho||'auto')===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label class="tg"><input type="checkbox" data-k="dyn" ${S.dynCoach?'checked':''}> درّبني على قوة الضغط</label><label class="tg"><input type="checkbox" data-k="sheet" ${SHEET.on?'checked':''}> الشيت فوق النوتات</label></section>
+  <details class="qsAdv"><summary>إعدادات متقدمة</summary>
+   <label>تأخير صوت نوار <button type="button" class="hlp" data-h="extLat">!</button><input type="range" data-k="extLat" min="0" max="250" step="5" value="${S.extLat??60}"><output>${S.extLat??60}ms</output></label>
+   <label>عرض الستيريو <button type="button" class="hlp" data-h="width">!</button><input type="range" data-k="width" min="0" max="160" value="${Math.round((TN.width??1)*100)}"></label>
+   <label>رنين الأوتار <button type="button" class="hlp" data-h="res">!</button><input type="range" data-k="res" min="0" max="200" value="${Math.round((TN.res??1)*100)}"></label>
+   <label>السطوع<input type="range" data-k="bright" min="40" max="160" value="${Math.round(TN.bright*100)}"></label>
+   <label>ذاكرة الصوت <button type="button" class="hlp" data-h="mem">!</button><select data-k="mem">${[1,2,3].map(n=>`<option value="${n}" ${(settingsSound.mem||2)===n?'selected':''}>${n} جيجا</option>`).join('')}</select></label>
+   <label>جودة الرسم <button type="button" class="hlp" data-h="q">!</button><select data-k="q">${[['auto','عادي'],['high','عالي'],['max','أقصى']].map(([v,l])=>`<option value="${v}" ${S.q===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label>مستوى الملفات <button type="button" class="hlp" data-h="loud">!</button><select data-k="loud">${[['peak','أعلى مستوى'],['-14','‎-14 LUFS'],['-16','‎-16 LUFS'],['-18','‎-18 LUFS']].map(([v,l])=>`<option value="${v}" ${(S.loud||'peak')===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   <a href="#studio" data-qs="close" class="qsMore" onclick="setTimeout(()=>document.querySelector('[data-tab=sound]')?.click(),200)">كل إعدادات الصوت والأجهزة ←</a></details>
+  <section><button type="button" class="qsShare" data-qs="share">↗ شارك البرنامج</button></section>`;
+  d.classList.add('open');document.body.classList.add('qsOn')}
+function qsClose(){const d=$('#qs');if(d)d.classList.remove('open');document.body.classList.remove('qsOn')}
+document.addEventListener('input',e=>{const el=e.target.closest&&e.target.closest('#qs [data-k]');if(!el)return;const k=el.dataset.k,v=el.type==='checkbox'?el.checked:el.value,TN=settingsSound.tone;
+  if(k==='vol'){settingsSound.vol=v/100;if(ENG)ENG.out.gain.value=settingsSound.vol;store.set('sound',settingsSound);const sv=$('#stVol');if(sv){sv.value=v;sv.dispatchEvent(new Event('input'))}}
+  else if(k==='bal'||k==='width'||k==='res'||k==='bright'){TN[k]=v/100;store.set('sound',settingsSound);if(ENG){ENG.tone=TN;ENG.setStereo()}}
+  else if(k==='extLat'){S.extLat=+v;saveS();el.nextElementSibling.textContent=v+'ms';const x=$('#extLat');if(x){x.value=v;$('#extLatV').textContent=v+'ms'}}});
+document.addEventListener('change',e=>{const el=e.target.closest&&e.target.closest('#qs [data-k]');if(!el)return;const k=el.dataset.k,v=el.type==='checkbox'?el.checked:el.value;
+  if(k==='inst'){const b=$(`#stInst [data-v="${v}"]`);if(b)b.click()}else if(k==='ext'){if(v)$('#extGo').click();else $('#extOff').click()}
+  else if(k==='beats'){const b=$(`[data-mb="${v}"]`);if(b)b.click();else MET.beats=+v}else if(k==='look'){try{setLook(v)}catch(e){document.documentElement.dataset.look=v;localStorage.setItem('pianoLook',v)}}
+  else if(k==='preset'&&v)applyPreset(v);else if(k==='pedWho'){S.pedWho=v;saveS();pedReset(SONG.time);try{$('#sgPed').textContent='الدواسة: '+{auto:'تلقائي',app:'البرنامج',me:'أنا'}[v]}catch(x){}}
+  else if(k==='dyn'){if(!!S.dynCoach!==v)$('#sgDyn').click()}else if(k==='sheet'){if(SHEET.on!==v)$('#stSheet').click()}
+  else if(k==='mem'){const m=$('#hqMem');m.value=v;m.dispatchEvent(new Event('change'))}else if(k==='q'){const b=$(`#stQ [data-v="${v}"]`);if(b)b.click()}else if(k==='loud'){const m=$('#stLoud');m.value=v;m.dispatchEvent(new Event('change'))}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#qs [data-qs],#qs [data-h]');if(!b)return;if(b.dataset.h){e.preventDefault();helpPop(b.dataset.h,b);return}const a=b.dataset.qs;
+  if(a==='close')qsClose();else if(a==='met'){$('#mGo').click();b.textContent=MET.on?'وقّف':'شغّل';b.classList.toggle('pri',MET.on)}else if(a==='m-'||a==='m+'){$(a==='m-'?'#mMinus':'#mPlus').click();$('#qsBpm').textContent=MET.bpm}
+  else if(a==='song'){const bpm=SONG.lib&&LIBX.byId[SONG.lib.id]?LIBX.byId[SONG.lib.id].bpm:null;if(bpm){const sl=$('#mSlider');sl.value=Math.round(bpm*SONG.rate);sl.dispatchEvent(new Event('input'));$('#qsBpm').textContent=MET.bpm;toast('الميترونوم على سرعة المعزوفة')}else toast('افتح معزوفة من المكتبة أول')}
+  else if(a==='share')shareApp()});
+addEventListener('keydown',e=>{if(e.key==='Escape')qsClose()},true);addEventListener('hashchange',()=>qsClose());
+async function shareApp(){const url='https://claude.ai/artifact/Fxn9uqwCddsybeL7iMNadT';const text='بيانو: تعلّم واعزف وسجّل. فيه عزف بشري حقيقي، وشيت يمشي معك، ومدرب يقارن كل ضغطة.';
+  try{if(navigator.share){await navigator.share({title:'بيانو',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+'\n'+url);toast('نسخت الرابط. ملاحظة: الرابط يشتغل لصديقك بعد ما تفعّل المشاركة من زر Share في صفحة البرنامج على claude.ai')}catch(e){toast(url)}}
+
+/* ----- local account: name, colour, optional password lock, remember this device ----- */
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function acctRender(){const P=store.get('profile',{})||{};const el=$('#acctBox');if(!el)return;
+  el.innerHTML=`<div class="acctCard"><i style="background:${esc(P.col||'#d4ad62')}">${esc((P.name||'؟').slice(0,1))}</i><div><b>${esc(P.name||'ما سويت حساب بعد')}</b><span>${P.name?(P.lock?'محمي بكلمة مرور'+(P.remember?' · هالجهاز محفوظ':''):'بدون كلمة مرور'):''}</span></div></div>
+   <form id="acctForm" class="acctForm"><label>اسم المستخدم<input name="name" required maxlength="24" value="${esc(P.name||'')}" autocomplete="username"></label>
+    <label>لونك<input type="color" name="col" value="${esc(P.col||'#d4ad62')}"></label>
+    <label>${P.lock?'كلمة مرور جديدة (اتركها فاضية إذا ما تبي تغيّرها)':'كلمة مرور (اختياري)'}<input type="password" name="pw" minlength="4" autocomplete="new-password"></label>
+    ${P.lock?'<label>كلمة المرور الحالية<input type="password" name="old" autocomplete="current-password"></label>':''}
+    <label class="tg"><input type="checkbox" name="remember" ${P.remember!==false?'checked':''}> تذكّر هالجهاز (ما يسألك كلمة المرور كل مرة)</label>
+    <div class="row"><button class="pri">احفظ</button>${P.lock?'<button type="button" id="acctLockNow">اقفل الحين</button><button type="button" id="acctNoPw">شيل كلمة المرور</button>':''}</div></form>`;
+  $('#acctForm').onsubmit=async e=>{e.preventDefault();const f=e.target,Q={...P};if(P.lock&&(f.pw.value||false)){if(await sha(f.old.value)!==P.lock){toast('كلمة المرور الحالية غلط');return}}
+    Q.name=f.name.value.trim();Q.col=f.col.value;Q.remember=f.remember.checked;if(f.pw.value){Q.lock=await sha(f.pw.value)}store.set('profile',Q);if(Q.remember)localStorage.setItem('pianoTrust','1');toast('انحفظ حسابك ✓');acctRender();greet()};
+  const ln=$('#acctLockNow');if(ln)ln.onclick=()=>{localStorage.removeItem('pianoTrust');lockScreen()};const np=$('#acctNoPw');if(np)np.onclick=async()=>{const o=prompt('اكتب كلمة المرور الحالية');if(o==null)return;if(await sha(o)!==P.lock){toast('غلط');return}delete P.lock;store.set('profile',P);acctRender()}}
+function lockScreen(){const P=store.get('profile',{})||{};if(!P.lock)return;let l=$('#lockScr');if(!l){l=document.createElement('div');l.id='lockScr';l.className='lockScr';document.body.appendChild(l)}
+  l.innerHTML=`<form><i style="background:${esc(P.col||'#d4ad62')}">${esc((P.name||'؟').slice(0,1))}</i><h2>هلا ${esc(P.name||'')}</h2><input type="password" placeholder="كلمة المرور" autocomplete="current-password" autofocus><label class="tg"><input type="checkbox" checked> تذكّر هالجهاز</label><button class="pri">دخول</button><p class="note"></p></form>`;l.hidden=false;
+  l.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.target;if(await sha(f.querySelector('input[type=password]').value)===P.lock){if(f.querySelector('input[type=checkbox]').checked)localStorage.setItem('pianoTrust','1');l.hidden=true}else f.querySelector('.note').textContent='كلمة المرور غلط'}}
+setTimeout(()=>{const P=store.get('profile',{})||{};if(P.lock&&!localStorage.getItem('pianoTrust'))lockScreen()},200);
+addEventListener('hashchange',()=>{if(location.hash==='#account')acctRender()});setTimeout(()=>{if(location.hash==='#account')acctRender()},300);
+(()=>{const b=document.createElement('button');b.className='qsFab';b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>الإعدادات</span>';b.onclick=()=>{$('#qs.open')?qsClose():qsOpen()};
+  const slot=$('#qsSlot');if(slot)slot.replaceWith(b);else document.body.appendChild(b)})();
+
+/* ---------- challenges: quick competitive games with shareable challenge codes ---------- */
+const GAMES={
+ read:{n:'سباق قراءة النوتات',d:'تطلع نوتة على المدرج، اضغطها على البيانو بأسرع ما تقدر. 60 ثانية.',sec:60},
+ find:{n:'لاقِ المفتاح',d:'يطلع اسم نوتة (مثل F#)، اضغطها بأي أوكتاف. 45 ثانية.',sec:45},
+ ear:{n:'أذن ذهبية',d:'أعزف لك مسافة بين نوتتين، وأنت تعرف وش هي. 3 أغلاط وتنتهي.',lives:3},
+ chord:{n:'نوع الكورد',d:'كبير، صغير، مخفّض، أو زايد؟ اسمعه واختر. 3 أغلاط وتنتهي.',lives:3}};
+const GM={on:null,rnd:null,score:0,streak:0,lives:0,t0:0,q:null,code:'',tim:null};
+const IVN=['','نص تون','تون','ثالثة صغيرة','ثالثة كبيرة','رابعة','تريتون','خامسة','سادسة صغيرة','سادسة كبيرة','سابعة صغيرة','سابعة كبيرة','أوكتاف'];
+const CHN={maj:['كبير',[0,4,7]],min:['صغير',[0,3,7]],dim:['مخفّض',[0,3,6]],aug:['زايد',[0,4,8]]};
+function gRng(code){let s=0;for(const ch of code)s=(s*31+ch.charCodeAt(0))>>>0;s=s||1;return ()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return ((s>>>0)%100000)/100000}}
+function newCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function gamesHome(){const best=store.get('gameBest',{});$('#games').innerHTML=Object.entries(GAMES).map(([k,g])=>`<div class="game"><b>${g.n}</b><span>${g.d}</span><em>أعلى نتيجة: ${best[k]||0}</em><div class="row" style="margin:0"><button class="pri" data-gstart="${k}">العب</button><button data-gcode="${k}">عندي كود تحدي</button></div></div>`).join('')}
+function gStart(k,code){GM.on=k;GM.code=code||newCode();GM.rnd=gRng(k+GM.code);GM.score=0;GM.streak=0;GM.lives=GAMES[k].lives||0;GM.t0=performance.now();clearInterval(GM.tim);const st=$('#gameStage');st.hidden=false;st.scrollIntoView({behavior:'smooth',block:'center'});eng();gNext();
+  if(GAMES[k].sec)GM.tim=setInterval(()=>{const left=GAMES[k].sec-(performance.now()-GM.t0)/1000;if(left<=0)gEnd();else{const h=$('#gTime');if(h)h.textContent=Math.ceil(left)+'ث'}},200)}
+function gHud(){return `<div class="hud"><span>النتيجة: <b>${GM.score}</b></span><span>التتابع: <b>${GM.streak}</b></span>${GAMES[GM.on].sec?`<span id="gTime">${GAMES[GM.on].sec}ث</span>`:`<span>${'♥'.repeat(GM.lives)}${'♡'.repeat(GAMES[GM.on].lives-GM.lives)}</span>`}<span class="note">كود التحدي: <b class="ltr">${GM.code}</b></span></div>`}
+function gNext(){const k=GM.on,r=GM.rnd,st=$('#gameStage');
+  if(k==='read'){const clef=r()<.5?'t':'b';const W=[0,2,4,5,7,9,11];const base=clef==='t'?60:43;const m=base+12*Math.floor(r()*2)+W[Math.floor(r()*7)];GM.q={m,any:false};st.innerHTML=gHud()+`<div class="gStaff">${staffSVG(clef,[{m,x:150}],{w:300})}</div><p class="note">اضغط النوتة نفسها (بنفس الأوكتاف)</p>`}
+  else if(k==='find'){const pc=Math.floor(r()*12);GM.q={pc,any:true};st.innerHTML=gHud()+`<div class="big ltr">${N[pc]}</div><p class="note">اضغطها بأي أوكتاف</p>`}
+  else if(k==='ear'){const iv=1+Math.floor(r()*12),lo=55+Math.floor(r()*8);GM.q={iv,lo};const opts=new Set([iv]);while(opts.size<4)opts.add(1+Math.floor(r()*12));const L=[...opts].sort((a,b)=>a-b);
+    st.innerHTML=gHud()+`<div class="big">؟</div><button data-gplay>▶ اسمع مرة ثانية</button><div class="opts">${L.map(x=>`<button data-gans="${x}">${IVN[x]}</button>`).join('')}</div>`;gPlay()}
+  else if(k==='chord'){const keys=Object.keys(CHN),q=keys[Math.floor(r()*4)],root=55+Math.floor(r()*7);GM.q={q,root};st.innerHTML=gHud()+`<div class="big">؟</div><button data-gplay>▶ اسمع مرة ثانية</button><div class="opts">${keys.map(x=>`<button data-gans="${x}">${CHN[x][0]}</button>`).join('')}</div>`;gPlay()}}
+function gPlay(){const q=GM.q;if(GM.on==='ear'){tone(q.lo,0,.9,.7);tone(q.lo+q.iv,.7,1.1,.7)}else if(GM.on==='chord'){CHN[q.q][1].forEach((x,i)=>tone(q.root+x,i*.04,1.6,.6))}}
+function gAnswer(ok){if(ok){GM.streak++;GM.score+=1+Math.floor(GM.streak/5);try{tone(84,0,.12,.4)}catch(e){}}else{GM.streak=0;if(GAMES[GM.on].lives){GM.lives--;if(GM.lives<=0){gEnd();return}}try{tone(40,0,.2,.5)}catch(e){}}
+  const st=$('#gameStage');st.classList.remove('ok','no');void st.offsetWidth;st.classList.add(ok?'ok':'no');setTimeout(gNext,ok?120:500)}
+BUS.on((type,a,b,src)=>{if(type!=='on'||src==='play'||!GM.on||!GM.q||!$('#play.show'))return;const q=GM.q;if(GM.on==='read')gAnswer(a===q.m);else if(GM.on==='find')gAnswer(a%12===q.pc)});
+function gEnd(){clearInterval(GM.tim);const k=GM.on;GM.on=null;const best=store.get('gameBest',{});const rec=GM.score>(best[k]||0);if(rec){best[k]=GM.score;store.set('gameBest',best)}
+  const hist=store.get('gameHist',[]);hist.unshift({k,s:GM.score,code:GM.code,at:Date.now()});store.set('gameHist',hist.slice(0,60));
+  $('#gameStage').innerHTML=`<div class="big">${GM.score}</div><p>${rec?'رقم قياسي جديد 🎉':'نتيجتك'} في «${GAMES[k].n}»</p><p class="note">أرسل الكود لصديقك عشان يلعب نفس الأسئلة بالضبط: <b class="ltr">${k.toUpperCase()}-${GM.code}</b></p><div class="row" style="justify-content:center"><button class="pri" data-gstart="${k}">العب مرة ثانية</button><button data-gcopy="${k.toUpperCase()}-${GM.code}">انسخ كود التحدي</button></div>`;gamesHome()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gstart],[data-gcode],[data-gans],[data-gplay],[data-gcopy]');if(!b)return;
+  if(b.dataset.gstart)gStart(b.dataset.gstart);else if(b.dataset.gcode){const c=prompt('الصق كود التحدي (مثل EAR-K3X9QZ)');if(!c)return;const m=c.trim().toUpperCase().match(/^([A-Z]+)-([A-Z0-9]{4,})$/);const k=m&&m[1].toLowerCase();if(!m||!GAMES[k]){toast('الكود مو صحيح');return}gStart(k,m[2])}
+  else if(b.dataset.gplay!=null)gPlay();else if(b.dataset.gans!=null){const q=GM.q;gAnswer(GM.on==='ear'?+b.dataset.gans===q.iv:b.dataset.gans===q.q)}
+  else if(b.dataset.gcopy){navigator.clipboard.writeText('تحداك '+((store.get('profile',{})||{}).name||'صديقك')+' في تطبيق بيانو! الكود: '+b.dataset.gcopy).then(()=>toast('نسخت الكود'))}});
+addEventListener('hashchange',()=>{if(location.hash==='#play')gamesHome();else if(GM.on){clearInterval(GM.tim);GM.on=null}});setTimeout(()=>{if(location.hash==='#play')gamesHome()},300);
 
 /* ================= SONG ANALYSIS ================= */
 makeKb('kbSong',36,29);

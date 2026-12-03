@@ -78,7 +78,7 @@ let CLOUDS=null;function cloudSky(){const k=CW+'x'+CH;if(CLOUDS&&CLOUDS._k===k)r
       blob(cx,cy,rx,ry,band===2?'rgba(120,104,150,A)':'rgba(96,98,140,A)',.18+rnd()*.18);blob(cx+rx*.2,cy-ry*.35,rx*.6,ry*.5,'rgba(210,190,220,A)',.06+rnd()*.07)}}
   const hz=c.createLinearGradient(0,H*.66,0,H*.78);hz.addColorStop(0,'rgba(255,220,200,0)');hz.addColorStop(.5,'rgba(255,220,210,.08)');hz.addColorStop(1,'rgba(255,220,200,0)');c.fillStyle=hz;c.fillRect(0,H*.66,W,H*.12);
   o._k=k;CLOUDS=o;return o}
-function drawBgInto(c,kind,t){if(kind==='clouds'){const o=cloudSky(),off=((t||0)*6*DPR)%(o.width-CW);c.drawImage(o,off,0,CW,CH,0,0,CW,CH);return}
+function drawBgInto(c,kind,t){if(window.SCENES&&SCENES[kind]){SCENES[kind](c,t||0);return}if(kind==='clouds'){const o=cloudSky(),off=((t||0)*6*DPR)%(o.width-CW);c.drawImage(o,off,0,CW,CH,0,0,CW,CH);return}
   const lin=(a,b,cc)=>{const g=c.createLinearGradient(0,0,0,CH);g.addColorStop(0,a);if(cc){g.addColorStop(.6,b);g.addColorStop(1,cc)}else g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,CW,CH)};
   switch(kind){case 'lacquer':{lin('#161412','#0d0c0b');c.fillStyle='rgba(212,173,98,.035)';c.fillRect(0,CH*.18,CW,1.5*DPR);break}case 'night':lin('#0b0b14','#1d1736');break;case 'sunset':lin('#1d1238','#a23b5b','#f3a35c');break;case 'ocean':lin('#021622','#0b4f6c');break;
     case 'black':c.fillStyle='#000';c.fillRect(0,0,CW,CH);break;case 'paper':c.fillStyle='#f4f1ea';c.fillRect(0,0,CW,CH);break;case 'green':c.fillStyle='#00ff00';c.fillRect(0,0,CW,CH);break;
@@ -87,7 +87,7 @@ function drawBgInto(c,kind,t){if(kind==='clouds'){const o=cloudSky(),off=((t||0)
       stars.forEach(s=>{const a=.35+.65*Math.abs(Math.sin(t*s.s+s.p));c.fillStyle=`rgba(255,255,255,${a})`;c.beginPath();c.arc(s.x*CW,((s.y+t*.004*s.s)%1)*CH,s.r*DPR,0,6.283);c.fill()});break}
     case 'aurora':{c.fillStyle='#050d16';c.fillRect(0,0,CW,CH);[[.3,'rgba(64,255,190,.22)',.13],[.7,'rgba(120,120,255,.2)',.09],[.5,'rgba(60,200,255,.16)',.11]].forEach(([px,col,sp],i)=>{const x=CW*(px+.18*Math.sin(t*sp+i)),y=CH*(.32+.08*Math.cos(t*sp*1.3+i));const g=c.createRadialGradient(x,y,0,x,y,CW*.45);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,CW,CH)});break}}
   if(S.bg==='custom'||kind!=='green'){}}
-const animatedBg=()=>S.bg==='clouds'||S.bg==='space'||S.bg==='aurora'||bgVid;
+const animatedBg=()=>S.bg==='clouds'||S.bg==='space'||S.bg==='aurora'||!!(window.SCENES&&SCENES[S.bg])||bgVid;
 
 /* live notes, particles */
 const live=new Map(),trails=[],parts=[];let lastChord='',chordT=0;

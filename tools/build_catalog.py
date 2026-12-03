@@ -1,6 +1,6 @@
 import json,glob,os,re,math,collections
 IT='/tmp/lib/items';OUT='/home/claude/piano-redesign';os.makedirs(OUT,exist_ok=True)
-COMP={'beethoven':'بيتهوفن','mozart':'موتسارت','chopin':'شوبان','joplin':'سكوت جوبلن','bach':'باخ','schubert':'شوبرت','schumann':'شومان','haydn':'هايدن','liszt':'ليست','debussy':'ديبوسي','ravel':'رافيل','rachmaninoff':'رخمانينوف','brahms':'برامز','satie':'ساتي','tchaikovsky':'تشايكوفسكي','prokofiev':'بروكوفييف','glinka':'غلينكا','balakirev':'بالاكيريف','scriabin':'سكريابين','pachelbel':'باخلبل','petzold':'بيتزولد','handel':'هاندل','traditional':'تراثي'}
+COMP={'beethoven':'بيتهوفن','mozart':'موتسارت','chopin':'شوبان','joplin':'سكوت جوبلن','bach':'باخ','schubert':'شوبرت','schumann':'شومان','haydn':'هايدن','liszt':'ليست','debussy':'ديبوسي','ravel':'رافيل','rachmaninoff':'رخمانينوف','brahms':'برامز','satie':'ساتي','tchaikovsky':'تشايكوفسكي','prokofiev':'بروكوفييف','glinka':'غلينكا','balakirev':'بالاكيريف','scriabin':'سكريابين','pachelbel':'باخلبل','scarlatti':'سكارلاتي','petzold':'بيتزولد','handel':'هاندل','traditional':'تراثي'}
 SKIP={'mt-hungarian-sonata','mt-g-minor-bach-original','mt-g-minor-bach','mt-gymnopdie-no-1-satie','mt-the-entertainer-scott-joplin','mt-maple-leaf-rag-scott-joplin','mt-prlude-opus-28-no-4-in-e-minor-chopin','mt-sonata-no-16-1st-movement-k-545','mt-sonate-no-14-moonlight-1st-movement','mt-sonate-no-14-moonlight-3rd-movement','mt-sonate-no-8-pathetique-2nd-movement','asap-bach-prelude-bwv-846','wam-11-3','jop-entertainer'}
 MT={ # id: (title, arabic, composer key, type)
 'mt-12-variations-of-twinkle-twinkle-little-':('12 Variations on "Ah vous dirai-je, Maman", K. 265','تنويعات نجمة صغيرة','mozart','c'),
@@ -152,6 +152,12 @@ def meta(d):
         m=re.match(r'wam-(\d+)-(\d+)',i);N,M=int(m[1]),int(m[2])
         return (f"Piano Sonata No. {N}, {WAM_K.get(N,'')}, mvt {M}"+(f" – {d.get('movement')}" if d.get('movement') else ''),f"سوناتا رقم {N} ({WAM_K.get(N,'')})، الحركة {ORD[M] if M<5 else M}",COMP['mozart'],'c','نسخة Craig Sapp الرقمية (CC BY-NC-SA 4.0)')
     if src=='chp':N=int(i.split('-')[1]);return (f"Prelude Op. 28 No. {N}",f"مقدمة رقم {N} من Op. 28",COMP['chopin'],'c','نسخة Craig Sapp الرقمية (CC BY-NC-SA 4.0)')
+    if src=='maz':
+        N=int(i.split('-')[1]);t=d.get('title') or f'Mazurka {N}';return (t,'مازوركا'+(f' رقم {N}'),COMP['chopin'],'c','نسخة Craig Sapp الرقمية (CC BY-NC-SA 4.0)')
+    if src=='scl':
+        m=re.match(r'scl-l(\d+)k(\d+)',i);return (f"Sonata K. {int(m[2])} (L. {int(m[1])})" if m else (d.get('title') or i),'سوناتا',COMP['scarlatti'],'c','نسخة Craig Sapp الرقمية (CC BY-NC-SA 4.0)')
+    if src=='hay':
+        m=re.match(r'hay-(\d+)-(\d+)',i);return (f"Piano Sonata No. {int(m[1])}, mvt {int(m[2])}"+(f" – {d.get('movement')}" if d.get('movement') else ''),f"سوناتا رقم {int(m[1])}، الحركة {ORD[int(m[2])] if int(m[2])<5 else m[2]}",COMP['haydn'],'c','نسخة Craig Sapp الرقمية (CC BY-NC-SA 4.0)')
     if src=='jop':return (d.get('title') or i,'راغتايم',COMP['joplin'],'r','نسخة Craig Sapp الرقمية (CC BY-NC-SA 4.0)')
     if src=='asap':
         rel=d['rel'];comp=rel.split('/')[0].lower();rest=rel.split('/',1)[1].replace('_',' ')
@@ -166,7 +172,7 @@ def meta(d):
         return (t,'لحن شعبي إسكتلندي' if 'airds' in b else 'أغنية شعبية ألمانية','تراثي','f','مجموعة music21 (حقوق عامة)')
 cat=[];packs=[];cur={};cursz=0
 TPQ=48
-files=sorted(glob.glob(IT+'/*.json'),key=lambda f:(['mt','fol','bch','jop','chp','wam','lvb','asap'].index(os.path.basename(f).split('-')[0]),f))
+files=sorted(glob.glob(IT+'/*.json'),key=lambda f:(['mt','fol','bch','jop','chp','maz','scl','hay','wam','lvb','asap'].index(os.path.basename(f).split('-')[0]),f))
 cal={}
 for f in files:
     d=json.load(open(f));i=d['id']
