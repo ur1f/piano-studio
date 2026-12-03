@@ -39,3 +39,4 @@ function sheetClick(e){if(!SHEET.ms.length)return;const r=$('#sheetInner').getBo
   const sc=$('#sheetScroll');sc.addEventListener('pointerdown',()=>{SHEET.drag=true});addEventListener('pointerup',()=>{setTimeout(()=>SHEET.drag=false,1500)});
   sheetBoxShow()})();
 window.sheetLoad=sheetLoad;
+Object.assign(window.__dbg,{BUS,songReset,SHEET});

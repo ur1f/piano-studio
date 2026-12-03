@@ -96,25 +96,29 @@ function visOn(m,vel,src){const rc=src==='remote'?REMOTE_COL.get(m):null;if((m<G
 function visOff(m){const n=live.get(m);if(n){live.delete(m);n.t1=T();trails.push(n);if(trails.length>800)trails.splice(0,200)}}
 function burst(m,col,n){const x=G.x[m]+G.w[m]/2,y=G.kbTop;for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*2.4,vy:-Math.random()*3.2-1,l:1,col,r:Math.random()*2+1});if(parts.length>900)parts.splice(0,parts.length-900)}
 const visQ=[];
-BUS.on((type,a,b,src)=>{const f=()=>{if(type==='on')visOn(a,b,src);else if(type==='off')visOff(a)};if(S.lat&&src!=='play'){visQ.push(setTimeout(f,S.lat))}else f();staffDirty=true});
+BUS.on((type,a,b,src,at)=>{const f=()=>{if(type==='on')visOn(a,b,src);else if(type==='off')visOff(a);staffDirty=true};const w=src==='play'&&at!=null?(at-performance.now()/1000)*1000:0;if(w>2)setTimeout(f,w);else if(S.lat&&src!=='play'){visQ.push(setTimeout(f,S.lat));if(visQ.length>64)visQ.splice(0,32)}else f();staffDirty=true});
 
 /* song (learn mode) */
 const SONG={audio:null,audioOn:true,aOff:1,log:[],notes:[],name:'',time:0,playing:false,rate:1,wait:false,hand:'both',A:null,B:null,loop:false,idx:0,need:new Map(),waiting:false,hits:0,miss:0,wrong:0,end:0,sounding:new Map(),recent:new Map()};
 const userHand=h=>SONG.hand==='both'?(SONG.wait):SONG.hand==='all'?true:SONG.hand===h;
+/* song notes are sent with an exact timestamp a little ahead (SCHED_D), so a slow screen frame no longer shifts them: the sound keeps its rhythm even when drawing stutters */
+const SCHED_D=.04;let DUE_MIN=0;
+function songDue(te){if(VCLK!=null)return undefined;const pn=performance.now()/1000;const late=Math.max(0,(SONG.time-te)/(SONG.rate||1));return Math.max(pn,DUE_MIN,Math.min(lastT,pn)+SCHED_D-late)}
 function songReset(t){SONG.time=t;pedReset(t);SONG.idx=SONG.notes.findIndex(n=>n.t>=t-1e-4);if(SONG.idx<0)SONG.idx=SONG.notes.length;SONG.notes.forEach(n=>{n.done=n.t<t-1e-4;n.hit=false});songAllOff();SONG.need.clear();SONG.waiting=false}
-function songAllOff(){SONG.sounding.forEach((v,m)=>BUS.emit('off',m,0,'play'));SONG.sounding.clear();if(SONG.appPed){BUS.emit('pedal',false,0,'play');SONG.appPed=false}}
+function songAllOff(){const at=VCLK!=null?undefined:Math.max(performance.now()/1000+SCHED_D,DUE_MIN)+.001;if(at!=null)DUE_MIN=at+.001;SONG.sounding.forEach((v,m)=>BUS.emit('off',m,0,'play',at));SONG.sounding.clear();SONG.offAt=new Map();if(SONG.appPed){BUS.emit('pedal',false,0,'play',at);SONG.appPed=false}}
 function audioSync(){const a=SONG.audio;if(!a)return;const want=SONG.playing&&!SONG.waiting&&SONG.audioOn;if(!want){if(!a.paused)a.pause();return}
   const at=SONG.time-SONG.aOff;if(at<0||at>a.duration){if(!a.paused)a.pause();return}a.playbackRate=SONG.rate;if('preservesPitch' in a)a.preservesPitch=true;if(Math.abs(a.currentTime-at)>.12)a.currentTime=at;if(a.paused)a.play().catch(()=>{})}
-function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;
+function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;if(ENG&&VCLK==null)CLK.tick(ENG.ctx);
   if(!SONG.waiting)SONG.time+=dt*SONG.rate;
   if(SONG.loop&&SONG.A!=null&&SONG.B!=null&&SONG.time>=SONG.B){loopPass();songReset(SONG.A)}
   pedTick();
   /* releases */
-  SONG.sounding.forEach((end,m)=>{if(SONG.time>=end){BUS.emit('off',m,0,'play');SONG.sounding.delete(m)}});
+  const OA=SONG.offAt||(SONG.offAt=new Map());SONG.sounding.forEach((end,m)=>{if(SONG.time>=end){const at=songDue(end);if(at!=null)OA.set(m,at);BUS.emit('off',m,0,'play',at);SONG.sounding.delete(m)}});
+  const onAt=(n)=>{let at=songDue(n.t);if(at!=null&&OA.has(n.m)){at=Math.max(at,OA.get(n.m)+.0005);OA.delete(n.m)}return at};
   while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t<=SONG.time+1e-4){const n=SONG.notes[SONG.idx];
     if(userHand(n.h)){if(SONG.wait){const pre=SONG.recent.get(n.m);if(BUS.held.has(n.m)&&pre&&T()-pre<.35){n.hit=true;SONG.hits++}else{SONG.need.set(n.m,n);SONG.waiting=true;SONG.time=n.t}}}
-    else{if(SONG.sounding.has(n.m))BUS.emit('off',n.m,0,'play');BUS.emit('on',n.m,n.v||.7,'play');SONG.sounding.set(n.m,n.t+n.d)}
-    SONG.idx++;if(SONG.waiting){/* gather notes that start together */while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t-n.t<.06){const k=SONG.notes[SONG.idx];if(userHand(k.h))SONG.need.set(k.m,k);else{BUS.emit('on',k.m,k.v||.7,'play');SONG.sounding.set(k.m,k.t+k.d)}SONG.idx++}break}}
+    else{const at=onAt(n);if(SONG.sounding.has(n.m))BUS.emit('off',n.m,0,'play',at);BUS.emit('on',n.m,n.v||.7,'play',at);SONG.sounding.set(n.m,n.t+n.d)}
+    SONG.idx++;if(SONG.waiting){/* gather notes that start together */while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t-n.t<.06){const k=SONG.notes[SONG.idx];if(userHand(k.h))SONG.need.set(k.m,k);else{const at=onAt(k);if(SONG.sounding.has(k.m))BUS.emit('off',k.m,0,'play',at);BUS.emit('on',k.m,k.v||.7,'play',at);SONG.sounding.set(k.m,k.t+k.d)}SONG.idx++}break}}
   /* misses (no-wait mode) */
   if(!SONG.wait)SONG.notes.forEach(n=>{if(!n.done&&userHand(n.h)&&n.t<SONG.time-avLag()-.3){n.done=true;if(!n.hit){SONG.miss++;SONG.log.push({m:n.m,exp:n.t,h:n.h,f:n.f,miss:1})}}});
   if(SONG.time>SONG.end+1.2){if(SONG.loop&&SONG.A!=null){loopPass();songReset(SONG.A)}else{SONG.playing=false;songAllOff();updSongUI();showScore(true)}}

@@ -169,17 +169,20 @@ function click(t,acc){const e=eng(),c=AC,o=c.createOscillator(),g=c.createGain()
 
 /* ---------- input bus (MIDI, computer keys, screen) ---------- */
 const BUS={fns:[],held:new Map(),pedal:false,on(f){this.fns.push(f)},
-  emit(type,a,b,src){if(type==='on'){this.held.set(a,b)}else if(type==='off'){this.held.delete(a)}else if(type==='pedal'){this.pedal=a}
-    this.fns.forEach(f=>{try{f(type,a,b,src)}catch(e){console.error(e)}})}};
+  emit(type,a,b,src,at){if(type==='on'){this.held.set(a,b)}else if(type==='off'){this.held.delete(a)}else if(type==='pedal'){this.pedal=a}
+    this.fns.forEach(f=>{try{f(type,a,b,src,at)}catch(e){console.error(e)}})}};
+/* steady map between the page clock and the audio clock: ctx.currentTime moves in steps of one audio buffer (about 10 ms on Windows), so it can't be used as 'now' for precise scheduling */
+const CLK={s:[],o:0,tick(ctx){const p=performance.now()/1000,d=ctx.currentTime-p,s=this.s;while(s.length&&p-s[0][0]>.3)s.shift();if(!s.length||p-s[s.length-1][0]>.002)s.push([p,d]);else if(d>s[s.length-1][1])s[s.length-1][1]=d;let m=-1e9;for(const x of s)if(x[1]>m)m=x[1];this.o=m;return m},
+  toCtx(ctx,p){return p+this.tick(ctx)},toPerf(ctx,t){return (t-this.tick(ctx))*1000}};
 /* sound follows bus for live sources */
-BUS.on((type,a,b,src)=>{if(src==='silent')return;if(src==='play'&&window.__mute)return;if(src==='midi'&&EXT.on&&EXT.out())return;const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';if(type==='on'&&sound)eng().noteOn(a,b);else if(type==='off'&&ENG)ENG.noteOff(a);else if(type==='pedal'&&ENG)ENG.pedal(a,undefined,b>0?b:null)});
+BUS.on((type,a,b,src,at)=>{if(src==='silent')return;if(src==='play'&&window.__mute)return;if(src==='midi'&&EXT.on&&EXT.out())return;const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';const tt=e=>at!=null&&e?CLK.toCtx(e.ctx,at):undefined;if(type==='on'&&sound){const e=eng();e.noteOn(a,b,tt(e))}else if(type==='off'&&ENG)ENG.noteOff(a,tt(ENG));else if(type==='pedal'&&ENG)ENG.pedal(a,tt(ENG),b>0?b:null)});
 const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut',''),thru:store.get('midiThru',true),state:'idle',err:'',listeners:[],
   async connect(){if(!navigator.requestMIDIAccess){this.state='unsupported';this.upd();return false}
     try{this.access=await navigator.requestMIDIAccess({sysex:false});this.state='ok';this.access.onstatechange=()=>this.scan();this.scan();return true}
     catch(e){this.state='denied';this.err=String(e&&e.message||e);this.upd();return false}},
   scan(){this.inputs=[...this.access.inputs.values()];this.outputs=[...this.access.outputs.values()];this.busy=this.busy||new Set();this.inputs.forEach(i=>{i.onmidimessage=ev=>this.msg(ev,i);if(i.open)i.open().then(()=>{this.busy.delete(i.id);this.upd()}).catch(()=>{this.busy.add(i.id);this.upd()})});this.upd()},
   out(){return this.outSel&&this.access?this.access.outputs.get(this.outSel):null},
-  send(bytes){const o=this.out();if(o){try{o.send(bytes)}catch(e){}}},
+  send(bytes,ts){const o=this.out();if(o){try{o.send(bytes,ts)}catch(e){}}},
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);for(let m=21;m<=108;m++)o.send([0x80,m,0])}catch(e){}},
   /* never listen to a port we send to: loopMIDI hands our own notes straight back and they would loop forever */
   isLoop(inp){const n=inp&&inp.name;if(!n)return false;const outs=[];if(typeof EXT!=='undefined'&&EXT.on){const o=EXT.out();outs.push(o?o.name:'');if(EXT.port){const p=this.outputs.find(x=>x.id===EXT.port);if(p)outs.push(p.name)}}const so=this.out();if(so&&/loopmidi|loopbe|virtual/i.test(so.name))outs.push(so.name);return outs.some(x=>x&&x===n)||(typeof EXT!=='undefined'&&EXT.on&&/loopmidi|loopbe|virtual/i.test(n))},
@@ -187,13 +190,13 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
     if(cmd===0x90&&d2>0)BUS.emit('on',d1,d2/127,'midi');else if(cmd===0x80||(cmd===0x90&&d2===0))BUS.emit('off',d1,0,'midi');
     else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,d2/127,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
   upd(){const d=$('#midiDot');if(d){const real=this.inputs.filter(i=>!this.isLoop(i)),n=real.length,busy=this.busy&&this.inputs.length&&this.inputs.every(i=>this.busy.has(i.id));d.classList.toggle('on',n>0&&!busy);d.classList.toggle('busy',!!busy);$('span',d).textContent=busy?'الميدي مستخدم في برنامج ثاني':n?(n===1?real[0].name:n+' أجهزة ميدي'):'وصّل الميدي';d.title=busy?'سكّر البرنامج الثاني اللي ماسك البيانو (مثل النسخة القديمة أو برنامج الصوت)، وبعدين اضغط هنا':'توصيل الميدي'}this.listeners.forEach(f=>f())}};
-BUS.on((type,a,b,src)=>{if(src==='silent'||!MIDI.outSel)return;if(src==='play'&&window.__mute)return;if(EXT.on&&EXT.port===MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
-  if(type==='on')MIDI.send([0x90,a,Math.max(1,Math.round(b*127))]);else if(type==='off')MIDI.send([0x80,a,0]);else if(type==='pedal')MIDI.send([0xb0,64,a?127:0])});
+BUS.on((type,a,b,src,at)=>{if(src==='silent'||!MIDI.outSel)return;const ts=at!=null?at*1000:undefined;if(src==='play'&&window.__mute)return;if(EXT.on&&EXT.port===MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
+  if(type==='on')MIDI.send([0x90,a,Math.max(1,Math.round(b*127))],ts);else if(type==='off')MIDI.send([0x80,a,0],ts);else if(type==='pedal')MIDI.send([0xb0,64,a?127:0],ts)});
 /* external sound: Noire (or any Kontakt / VST library) through a virtual MIDI cable; every note the app makes goes there with sample-accurate timestamps */
 const EXT={on:store.get('extOn',false),port:store.get('extPort',''),pname:store.get('extName',''),
   out(){if(!MIDI.access)return null;let o=this.port?MIDI.access.outputs.get(this.port):null;if(!o&&this.pname){o=[...MIDI.access.outputs.values()].find(x=>x.name===this.pname)||null;if(o){this.port=o.id;store.set('extPort',o.id)}}return o||null},
   live(e){return this.on&&!!ENG&&e===ENG&&!!this.out()},
-  send(b,e,t){const o=this.out();if(!o)return;try{const ts=e&&t!=null?performance.now()+Math.max(0,t-e.ctx.currentTime)*1000:undefined;o.send(b,ts)}catch(x){}},
+  send(b,e,t){const o=this.out();if(!o)return;try{const ts=e&&t!=null?CLK.toPerf(e.ctx,t):undefined;o.send(b,ts!=null&&ts>performance.now()+.5?ts:undefined)}catch(x){}},
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);o.send([0xb0,120,0])}catch(e){}},
   /* the keyboard's own bytes go straight through: exact velocity, continuous (half) pedal, soft and sostenuto pedals, timing untouched */
   raw(d){const o=this.out();if(o)try{o.send(d)}catch(e){}},

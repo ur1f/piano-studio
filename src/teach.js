@@ -7,9 +7,9 @@ function pedReset(t){if(!SONG.ped)return;SONG.pidx=SONG.ped.findIndex(p=>p.t>=t-
   if(SONG.appPed){BUS.emit('pedal',false,0,'play');SONG.appPed=false}if(st.on&&!pedMine()&&SONG.playing){BUS.emit('pedal',true,(st.val||127)/127,'play');SONG.appPed=true}
   SONG.sidx=(SONG.soft||[]).findIndex(p=>p.t>=t-1e-4);if(SONG.sidx<0)SONG.sidx=(SONG.soft||[]).length}
 function pedTick(){const P=SONG.ped;if(P&&P.length){while(SONG.pidx<P.length&&P[SONG.pidx].t<=SONG.time+1e-4){const p=P[SONG.pidx++];const was=SONG.pState;SONG.pState=p.on;
-      if(!pedMine()){if(p.on!==SONG.appPed||p.val!=null){BUS.emit('pedal',p.on,(p.val??(p.on?127:0))/127,'play');SONG.appPed=p.on}}
+      if(!pedMine()){if(p.on!==SONG.appPed||p.val!=null){BUS.emit('pedal',p.on,(p.val??(p.on?127:0))/127,'play',songDue(p.t));SONG.appPed=p.on}}
       else if(was!==p.on)SONG.pedCue={on:p.on,at:SONG.time}}}
-  const F=SONG.soft;if(F&&F.length){while(SONG.sidx<F.length&&F[SONG.sidx].t<=SONG.time+1e-4){const p=F[SONG.sidx++];if(ENG){ENG.softPed=p.val>=64;if(EXT.live(ENG))EXT.send([0xb0,67,p.val],ENG,ENG.now())}}}}
+  const F=SONG.soft;if(F&&F.length){while(SONG.sidx<F.length&&F[SONG.sidx].t<=SONG.time+1e-4){const p=F[SONG.sidx++];if(ENG){ENG.softPed=p.val>=64;if(EXT.live(ENG)){const at=songDue(p.t);EXT.send([0xb0,67,p.val],ENG,at!=null?CLK.toCtx(ENG.ctx,at):ENG.now())}}}}}
 /* your own pedal, and your touch compared with the piece */
 BUS.on((type,a,b,src)=>{if(type!=='pedal'||src==='play'||src==='silent')return;USERPED={on:!!a,at:SONG.time};if(SONG.playing&&SONG.notes.length)SONG.log.push({ped:a?1:0,at:SONG.time,want:SONG.pState?1:0})});
 function dynNote(m,played,want){if(!S.dynCoach||want==null||played==null)return;const d=played-want;const txt=Math.abs(d)<.1?'✓':d>0?'أخف':'أقوى';DYNFX.push({m,t0:T(),txt,good:Math.abs(d)<.1});if(DYNFX.length>24)DYNFX.shift()}
@@ -51,7 +51,7 @@ window.dynStats=dynStats;window.pedStats=pedStats;
 window.__SONG=SONG;
 
 /* what you see waits for what you hear: Kontakt (or any external synth) answers later than the screen */
-function avLag(){try{if(EXT.on&&ENG&&EXT.live(ENG))return (S.extLat??60)/1000;if(AC)return Math.min(.08,(AC.outputLatency||0)+(AC.baseLatency||0))}catch(e){}return 0}
+function avLag(){const d=VCLK==null&&!SONG.wait?SCHED_D:0;try{if(EXT.on&&ENG&&EXT.live(ENG))return d+(S.extLat??60)/1000;if(AC)return d+Math.min(.08,(AC.outputLatency||0)+(AC.baseLatency||0))}catch(e){}return d}
 /* external sound watchdog */
 (()=>{let was=null;const chk=()=>{const now=!!(EXT.on&&EXT.out());if(was!==null&&now!==was&&EXT.on)toast(now?'رجع صوت نوار ✓':'انقطع loopMIDI: رجعت لصوت البرنامج لين يرجع');was=now};MIDI.listeners.push(chk);EXT.listeners.push(chk)})();
 (()=>{const el=$('#extLat'),o=$('#extLatV');if(!el)return;el.value=S.extLat??60;o.textContent=el.value+'ms';el.oninput=()=>{S.extLat=+el.value;o.textContent=el.value+'ms';saveS()}})();

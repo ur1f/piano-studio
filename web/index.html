@@ -1624,17 +1624,20 @@ function click(t,acc){const e=eng(),c=AC,o=c.createOscillator(),g=c.createGain()
 
 /* ---------- input bus (MIDI, computer keys, screen) ---------- */
 const BUS={fns:[],held:new Map(),pedal:false,on(f){this.fns.push(f)},
-  emit(type,a,b,src){if(type==='on'){this.held.set(a,b)}else if(type==='off'){this.held.delete(a)}else if(type==='pedal'){this.pedal=a}
-    this.fns.forEach(f=>{try{f(type,a,b,src)}catch(e){console.error(e)}})}};
+  emit(type,a,b,src,at){if(type==='on'){this.held.set(a,b)}else if(type==='off'){this.held.delete(a)}else if(type==='pedal'){this.pedal=a}
+    this.fns.forEach(f=>{try{f(type,a,b,src,at)}catch(e){console.error(e)}})}};
+/* steady map between the page clock and the audio clock: ctx.currentTime moves in steps of one audio buffer (about 10 ms on Windows), so it can't be used as 'now' for precise scheduling */
+const CLK={s:[],o:0,tick(ctx){const p=performance.now()/1000,d=ctx.currentTime-p,s=this.s;while(s.length&&p-s[0][0]>.3)s.shift();if(!s.length||p-s[s.length-1][0]>.002)s.push([p,d]);else if(d>s[s.length-1][1])s[s.length-1][1]=d;let m=-1e9;for(const x of s)if(x[1]>m)m=x[1];this.o=m;return m},
+  toCtx(ctx,p){return p+this.tick(ctx)},toPerf(ctx,t){return (t-this.tick(ctx))*1000}};
 /* sound follows bus for live sources */
-BUS.on((type,a,b,src)=>{if(src==='silent')return;if(src==='play'&&window.__mute)return;if(src==='midi'&&EXT.on&&EXT.out())return;const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';if(type==='on'&&sound)eng().noteOn(a,b);else if(type==='off'&&ENG)ENG.noteOff(a);else if(type==='pedal'&&ENG)ENG.pedal(a,undefined,b>0?b:null)});
+BUS.on((type,a,b,src,at)=>{if(src==='silent')return;if(src==='play'&&window.__mute)return;if(src==='midi'&&EXT.on&&EXT.out())return;const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';const tt=e=>at!=null&&e?CLK.toCtx(e.ctx,at):undefined;if(type==='on'&&sound){const e=eng();e.noteOn(a,b,tt(e))}else if(type==='off'&&ENG)ENG.noteOff(a,tt(ENG));else if(type==='pedal'&&ENG)ENG.pedal(a,tt(ENG),b>0?b:null)});
 const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut',''),thru:store.get('midiThru',true),state:'idle',err:'',listeners:[],
   async connect(){if(!navigator.requestMIDIAccess){this.state='unsupported';this.upd();return false}
     try{this.access=await navigator.requestMIDIAccess({sysex:false});this.state='ok';this.access.onstatechange=()=>this.scan();this.scan();return true}
     catch(e){this.state='denied';this.err=String(e&&e.message||e);this.upd();return false}},
   scan(){this.inputs=[...this.access.inputs.values()];this.outputs=[...this.access.outputs.values()];this.busy=this.busy||new Set();this.inputs.forEach(i=>{i.onmidimessage=ev=>this.msg(ev,i);if(i.open)i.open().then(()=>{this.busy.delete(i.id);this.upd()}).catch(()=>{this.busy.add(i.id);this.upd()})});this.upd()},
   out(){return this.outSel&&this.access?this.access.outputs.get(this.outSel):null},
-  send(bytes){const o=this.out();if(o){try{o.send(bytes)}catch(e){}}},
+  send(bytes,ts){const o=this.out();if(o){try{o.send(bytes,ts)}catch(e){}}},
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);for(let m=21;m<=108;m++)o.send([0x80,m,0])}catch(e){}},
   /* never listen to a port we send to: loopMIDI hands our own notes straight back and they would loop forever */
   isLoop(inp){const n=inp&&inp.name;if(!n)return false;const outs=[];if(typeof EXT!=='undefined'&&EXT.on){const o=EXT.out();outs.push(o?o.name:'');if(EXT.port){const p=this.outputs.find(x=>x.id===EXT.port);if(p)outs.push(p.name)}}const so=this.out();if(so&&/loopmidi|loopbe|virtual/i.test(so.name))outs.push(so.name);return outs.some(x=>x&&x===n)||(typeof EXT!=='undefined'&&EXT.on&&/loopmidi|loopbe|virtual/i.test(n))},
@@ -1642,13 +1645,13 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
     if(cmd===0x90&&d2>0)BUS.emit('on',d1,d2/127,'midi');else if(cmd===0x80||(cmd===0x90&&d2===0))BUS.emit('off',d1,0,'midi');
     else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,d2/127,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
   upd(){const d=$('#midiDot');if(d){const real=this.inputs.filter(i=>!this.isLoop(i)),n=real.length,busy=this.busy&&this.inputs.length&&this.inputs.every(i=>this.busy.has(i.id));d.classList.toggle('on',n>0&&!busy);d.classList.toggle('busy',!!busy);$('span',d).textContent=busy?'الميدي مستخدم في برنامج ثاني':n?(n===1?real[0].name:n+' أجهزة ميدي'):'وصّل الميدي';d.title=busy?'سكّر البرنامج الثاني اللي ماسك البيانو (مثل النسخة القديمة أو برنامج الصوت)، وبعدين اضغط هنا':'توصيل الميدي'}this.listeners.forEach(f=>f())}};
-BUS.on((type,a,b,src)=>{if(src==='silent'||!MIDI.outSel)return;if(src==='play'&&window.__mute)return;if(EXT.on&&EXT.port===MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
-  if(type==='on')MIDI.send([0x90,a,Math.max(1,Math.round(b*127))]);else if(type==='off')MIDI.send([0x80,a,0]);else if(type==='pedal')MIDI.send([0xb0,64,a?127:0])});
+BUS.on((type,a,b,src,at)=>{if(src==='silent'||!MIDI.outSel)return;const ts=at!=null?at*1000:undefined;if(src==='play'&&window.__mute)return;if(EXT.on&&EXT.port===MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
+  if(type==='on')MIDI.send([0x90,a,Math.max(1,Math.round(b*127))],ts);else if(type==='off')MIDI.send([0x80,a,0],ts);else if(type==='pedal')MIDI.send([0xb0,64,a?127:0],ts)});
 /* external sound: Noire (or any Kontakt / VST library) through a virtual MIDI cable; every note the app makes goes there with sample-accurate timestamps */
 const EXT={on:store.get('extOn',false),port:store.get('extPort',''),pname:store.get('extName',''),
   out(){if(!MIDI.access)return null;let o=this.port?MIDI.access.outputs.get(this.port):null;if(!o&&this.pname){o=[...MIDI.access.outputs.values()].find(x=>x.name===this.pname)||null;if(o){this.port=o.id;store.set('extPort',o.id)}}return o||null},
   live(e){return this.on&&!!ENG&&e===ENG&&!!this.out()},
-  send(b,e,t){const o=this.out();if(!o)return;try{const ts=e&&t!=null?performance.now()+Math.max(0,t-e.ctx.currentTime)*1000:undefined;o.send(b,ts)}catch(x){}},
+  send(b,e,t){const o=this.out();if(!o)return;try{const ts=e&&t!=null?CLK.toPerf(e.ctx,t):undefined;o.send(b,ts!=null&&ts>performance.now()+.5?ts:undefined)}catch(x){}},
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);o.send([0xb0,120,0])}catch(e){}},
   /* the keyboard's own bytes go straight through: exact velocity, continuous (half) pedal, soft and sostenuto pedals, timing untouched */
   raw(d){const o=this.out();if(o)try{o.send(d)}catch(e){}},
@@ -2132,25 +2135,29 @@ function visOn(m,vel,src){const rc=src==='remote'?REMOTE_COL.get(m):null;if((m<G
 function visOff(m){const n=live.get(m);if(n){live.delete(m);n.t1=T();trails.push(n);if(trails.length>800)trails.splice(0,200)}}
 function burst(m,col,n){const x=G.x[m]+G.w[m]/2,y=G.kbTop;for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*2.4,vy:-Math.random()*3.2-1,l:1,col,r:Math.random()*2+1});if(parts.length>900)parts.splice(0,parts.length-900)}
 const visQ=[];
-BUS.on((type,a,b,src)=>{const f=()=>{if(type==='on')visOn(a,b,src);else if(type==='off')visOff(a)};if(S.lat&&src!=='play'){visQ.push(setTimeout(f,S.lat))}else f();staffDirty=true});
+BUS.on((type,a,b,src,at)=>{const f=()=>{if(type==='on')visOn(a,b,src);else if(type==='off')visOff(a);staffDirty=true};const w=src==='play'&&at!=null?(at-performance.now()/1000)*1000:0;if(w>2)setTimeout(f,w);else if(S.lat&&src!=='play'){visQ.push(setTimeout(f,S.lat));if(visQ.length>64)visQ.splice(0,32)}else f();staffDirty=true});
 
 /* song (learn mode) */
 const SONG={audio:null,audioOn:true,aOff:1,log:[],notes:[],name:'',time:0,playing:false,rate:1,wait:false,hand:'both',A:null,B:null,loop:false,idx:0,need:new Map(),waiting:false,hits:0,miss:0,wrong:0,end:0,sounding:new Map(),recent:new Map()};
 const userHand=h=>SONG.hand==='both'?(SONG.wait):SONG.hand==='all'?true:SONG.hand===h;
+/* song notes are sent with an exact timestamp a little ahead (SCHED_D), so a slow screen frame no longer shifts them: the sound keeps its rhythm even when drawing stutters */
+const SCHED_D=.04;let DUE_MIN=0;
+function songDue(te){if(VCLK!=null)return undefined;const pn=performance.now()/1000;const late=Math.max(0,(SONG.time-te)/(SONG.rate||1));return Math.max(pn,DUE_MIN,Math.min(lastT,pn)+SCHED_D-late)}
 function songReset(t){SONG.time=t;pedReset(t);SONG.idx=SONG.notes.findIndex(n=>n.t>=t-1e-4);if(SONG.idx<0)SONG.idx=SONG.notes.length;SONG.notes.forEach(n=>{n.done=n.t<t-1e-4;n.hit=false});songAllOff();SONG.need.clear();SONG.waiting=false}
-function songAllOff(){SONG.sounding.forEach((v,m)=>BUS.emit('off',m,0,'play'));SONG.sounding.clear();if(SONG.appPed){BUS.emit('pedal',false,0,'play');SONG.appPed=false}}
+function songAllOff(){const at=VCLK!=null?undefined:Math.max(performance.now()/1000+SCHED_D,DUE_MIN)+.001;if(at!=null)DUE_MIN=at+.001;SONG.sounding.forEach((v,m)=>BUS.emit('off',m,0,'play',at));SONG.sounding.clear();SONG.offAt=new Map();if(SONG.appPed){BUS.emit('pedal',false,0,'play',at);SONG.appPed=false}}
 function audioSync(){const a=SONG.audio;if(!a)return;const want=SONG.playing&&!SONG.waiting&&SONG.audioOn;if(!want){if(!a.paused)a.pause();return}
   const at=SONG.time-SONG.aOff;if(at<0||at>a.duration){if(!a.paused)a.pause();return}a.playbackRate=SONG.rate;if('preservesPitch' in a)a.preservesPitch=true;if(Math.abs(a.currentTime-at)>.12)a.currentTime=at;if(a.paused)a.play().catch(()=>{})}
-function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;
+function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;if(ENG&&VCLK==null)CLK.tick(ENG.ctx);
   if(!SONG.waiting)SONG.time+=dt*SONG.rate;
   if(SONG.loop&&SONG.A!=null&&SONG.B!=null&&SONG.time>=SONG.B){loopPass();songReset(SONG.A)}
   pedTick();
   /* releases */
-  SONG.sounding.forEach((end,m)=>{if(SONG.time>=end){BUS.emit('off',m,0,'play');SONG.sounding.delete(m)}});
+  const OA=SONG.offAt||(SONG.offAt=new Map());SONG.sounding.forEach((end,m)=>{if(SONG.time>=end){const at=songDue(end);if(at!=null)OA.set(m,at);BUS.emit('off',m,0,'play',at);SONG.sounding.delete(m)}});
+  const onAt=(n)=>{let at=songDue(n.t);if(at!=null&&OA.has(n.m)){at=Math.max(at,OA.get(n.m)+.0005);OA.delete(n.m)}return at};
   while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t<=SONG.time+1e-4){const n=SONG.notes[SONG.idx];
     if(userHand(n.h)){if(SONG.wait){const pre=SONG.recent.get(n.m);if(BUS.held.has(n.m)&&pre&&T()-pre<.35){n.hit=true;SONG.hits++}else{SONG.need.set(n.m,n);SONG.waiting=true;SONG.time=n.t}}}
-    else{if(SONG.sounding.has(n.m))BUS.emit('off',n.m,0,'play');BUS.emit('on',n.m,n.v||.7,'play');SONG.sounding.set(n.m,n.t+n.d)}
-    SONG.idx++;if(SONG.waiting){/* gather notes that start together */while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t-n.t<.06){const k=SONG.notes[SONG.idx];if(userHand(k.h))SONG.need.set(k.m,k);else{BUS.emit('on',k.m,k.v||.7,'play');SONG.sounding.set(k.m,k.t+k.d)}SONG.idx++}break}}
+    else{const at=onAt(n);if(SONG.sounding.has(n.m))BUS.emit('off',n.m,0,'play',at);BUS.emit('on',n.m,n.v||.7,'play',at);SONG.sounding.set(n.m,n.t+n.d)}
+    SONG.idx++;if(SONG.waiting){/* gather notes that start together */while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t-n.t<.06){const k=SONG.notes[SONG.idx];if(userHand(k.h))SONG.need.set(k.m,k);else{const at=onAt(k);if(SONG.sounding.has(k.m))BUS.emit('off',k.m,0,'play',at);BUS.emit('on',k.m,k.v||.7,'play',at);SONG.sounding.set(k.m,k.t+k.d)}SONG.idx++}break}}
   /* misses (no-wait mode) */
   if(!SONG.wait)SONG.notes.forEach(n=>{if(!n.done&&userHand(n.h)&&n.t<SONG.time-avLag()-.3){n.done=true;if(!n.hit){SONG.miss++;SONG.log.push({m:n.m,exp:n.t,h:n.h,f:n.f,miss:1})}}});
   if(SONG.time>SONG.end+1.2){if(SONG.loop&&SONG.A!=null){loopPass();songReset(SONG.A)}else{SONG.playing=false;songAllOff();updSongUI();showScore(true)}}
@@ -3043,9 +3050,9 @@ function pedReset(t){if(!SONG.ped)return;SONG.pidx=SONG.ped.findIndex(p=>p.t>=t-
   if(SONG.appPed){BUS.emit('pedal',false,0,'play');SONG.appPed=false}if(st.on&&!pedMine()&&SONG.playing){BUS.emit('pedal',true,(st.val||127)/127,'play');SONG.appPed=true}
   SONG.sidx=(SONG.soft||[]).findIndex(p=>p.t>=t-1e-4);if(SONG.sidx<0)SONG.sidx=(SONG.soft||[]).length}
 function pedTick(){const P=SONG.ped;if(P&&P.length){while(SONG.pidx<P.length&&P[SONG.pidx].t<=SONG.time+1e-4){const p=P[SONG.pidx++];const was=SONG.pState;SONG.pState=p.on;
-      if(!pedMine()){if(p.on!==SONG.appPed||p.val!=null){BUS.emit('pedal',p.on,(p.val??(p.on?127:0))/127,'play');SONG.appPed=p.on}}
+      if(!pedMine()){if(p.on!==SONG.appPed||p.val!=null){BUS.emit('pedal',p.on,(p.val??(p.on?127:0))/127,'play',songDue(p.t));SONG.appPed=p.on}}
       else if(was!==p.on)SONG.pedCue={on:p.on,at:SONG.time}}}
-  const F=SONG.soft;if(F&&F.length){while(SONG.sidx<F.length&&F[SONG.sidx].t<=SONG.time+1e-4){const p=F[SONG.sidx++];if(ENG){ENG.softPed=p.val>=64;if(EXT.live(ENG))EXT.send([0xb0,67,p.val],ENG,ENG.now())}}}}
+  const F=SONG.soft;if(F&&F.length){while(SONG.sidx<F.length&&F[SONG.sidx].t<=SONG.time+1e-4){const p=F[SONG.sidx++];if(ENG){ENG.softPed=p.val>=64;if(EXT.live(ENG)){const at=songDue(p.t);EXT.send([0xb0,67,p.val],ENG,at!=null?CLK.toCtx(ENG.ctx,at):ENG.now())}}}}}
 /* your own pedal, and your touch compared with the piece */
 BUS.on((type,a,b,src)=>{if(type!=='pedal'||src==='play'||src==='silent')return;USERPED={on:!!a,at:SONG.time};if(SONG.playing&&SONG.notes.length)SONG.log.push({ped:a?1:0,at:SONG.time,want:SONG.pState?1:0})});
 function dynNote(m,played,want){if(!S.dynCoach||want==null||played==null)return;const d=played-want;const txt=Math.abs(d)<.1?'✓':d>0?'أخف':'أقوى';DYNFX.push({m,t0:T(),txt,good:Math.abs(d)<.1});if(DYNFX.length>24)DYNFX.shift()}
@@ -3087,7 +3094,7 @@ window.dynStats=dynStats;window.pedStats=pedStats;
 window.__SONG=SONG;
 
 /* what you see waits for what you hear: Kontakt (or any external synth) answers later than the screen */
-function avLag(){try{if(EXT.on&&ENG&&EXT.live(ENG))return (S.extLat??60)/1000;if(AC)return Math.min(.08,(AC.outputLatency||0)+(AC.baseLatency||0))}catch(e){}return 0}
+function avLag(){const d=VCLK==null&&!SONG.wait?SCHED_D:0;try{if(EXT.on&&ENG&&EXT.live(ENG))return d+(S.extLat??60)/1000;if(AC)return d+Math.min(.08,(AC.outputLatency||0)+(AC.baseLatency||0))}catch(e){}return d}
 /* external sound watchdog */
 (()=>{let was=null;const chk=()=>{const now=!!(EXT.on&&EXT.out());if(was!==null&&now!==was&&EXT.on)toast(now?'رجع صوت نوار ✓':'انقطع loopMIDI: رجعت لصوت البرنامج لين يرجع');was=now};MIDI.listeners.push(chk);EXT.listeners.push(chk)})();
 (()=>{const el=$('#extLat'),o=$('#extLatV');if(!el)return;el.value=S.extLat??60;o.textContent=el.value+'ms';el.oninput=()=>{S.extLat=+el.value;o.textContent=el.value+'ms';saveS()}})();
@@ -3135,6 +3142,7 @@ function sheetClick(e){if(!SHEET.ms.length)return;const r=$('#sheetInner').getBo
   const sc=$('#sheetScroll');sc.addEventListener('pointerdown',()=>{SHEET.drag=true});addEventListener('pointerup',()=>{setTimeout(()=>SHEET.drag=false,1500)});
   sheetBoxShow()})();
 window.sheetLoad=sheetLoad;
+Object.assign(window.__dbg,{BUS,songReset,SHEET});
 
 /* ---------- "what is this tune?": Shazam-style recognition ----------
    1) a song playing near the mic, or humming: ACRCloud (needs the user's own free keys; the call goes through the desktop app)
