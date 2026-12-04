@@ -37,6 +37,7 @@ setInterval(()=>{let rec=false;try{rec=!!(REC&&REC.on)}catch(e){}const want=EXT.
   function paint(){if(box.closest('[hidden]')||!$('#nxDiag').open)return;NOIRE.dirty=false;const n=NOIRE.n,L=NOIRE.lag(),warn=[];
     if(n.dup>2)warn.push(`وصلت ${n.dup} نوتة مرتين ورا بعض. اضغط «فحص التكرار» تحت.`);
     if(L&&L.n>30&&L.p90>12)warn.push(`المتصفح يتأخر في تسليم عزفك (أغلب الوقت ${Math.round(L.p90)}ms). البرنامج يثبّت التوقيت، بس الأصفى إن البيانو يروح لنوار مباشرة.`);
+    if(n.twin)warn.push(`عزفك كان يوصل مرتين من نفس البيانو، وشلت النسخة الثانية ${n.twin} مرة. كذا كل نوتة تنعزف مرة وحدة.`);
     if(n.pedHeld)warn.push(`البرنامج سكت عن دواسته ${n.pedHeld} مرة لأن رجلك كانت على الدواسة. ممتاز، كذا ما يتضاربون.`);
     $('#nxStats').innerHTML=[['عزفك اللي وصل',n.you],['نوتات البرنامج',n.app],['تكرار',n.dup],['نوتات حميتها لك',n.kept],['تأخير المتصفح',L&&L.n>8?`${L.avg.toFixed(1)} / ${Math.round(L.max)}ms`:'—'],['تثبيت التوقيت',EXT.mode==='thru'?EXT.leadMs.toFixed(1)+'ms':'مباشر']].map(([k,v])=>`<div><b>${esc(String(v))}</b><span>${k}</span></div>`).join('');
     $('#nxWarn').innerHTML=warn.map(w=>`<p class="note" style="margin:4px 0">• ${esc(w)}</p>`).join('');

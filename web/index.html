@@ -1833,16 +1833,23 @@ BUS.on((type,a,b,src,at)=>{if(src==='silent')return;if(src==='play'&&window.__mu
   /* a key you are holding belongs to you: the song never re-strikes it or lets it go under your finger (that choked held notes on Noire) */
   if(src==='play'&&(type==='on'||type==='off')&&EXT.on&&EXT.userHeld.has(a)&&EXT.out()){if(window.NOIRE)NOIRE.count('kept');return}const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';const tt=e=>at!=null&&e?CLK.toCtx(e.ctx,at):undefined;if(type==='on'&&sound){const e=eng();e.noteOn(a,b,tt(e))}else if(type==='off'&&ENG)ENG.noteOff(a,tt(ENG));else if(type==='pedal'&&ENG)ENG.pedal(a,tt(ENG),b>0?b:null)});
 const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut',''),thru:store.get('midiThru',true),state:'idle',err:'',listeners:[],
+  /* one connection only: two at once (the start-up auto-connect racing the Noire auto-connect, or a click on the MIDI button) left two
+     listeners on the same keyboard, so every note, release and pedal went to Noire twice and the sound piled up */
   async connect(){if(!navigator.requestMIDIAccess){this.state='unsupported';this.upd();return false}
-    try{this.access=await navigator.requestMIDIAccess({sysex:false});this.state='ok';this.access.onstatechange=()=>this.scan();this.scan();return true}
-    catch(e){this.state='denied';this.err=String(e&&e.message||e);this.upd();return false}},
+    if(this.access){this.scan();return true}if(this._busyP)return this._busyP;
+    this._busyP=(async()=>{try{const acc=await navigator.requestMIDIAccess({sysex:false});if(this.access&&this.access!==acc){this.scan();return true}
+        this.access=acc;this.state='ok';acc.onstatechange=()=>this.scan();this.scan();return true}
+      catch(e){this.state='denied';this.err=String(e&&e.message||e);this.upd();return false}finally{this._busyP=null}})();
+    return this._busyP},
   scan(){this.inputs=[...this.access.inputs.values()];this.outputs=[...this.access.outputs.values()];this.busy=this.busy||new Set();this.inputs.forEach(i=>{i.onmidimessage=ev=>this.msg(ev,i);if(i.open)i.open().then(()=>{this.busy.delete(i.id);this.upd()}).catch(()=>{this.busy.add(i.id);this.upd()})});this.upd()},
   out(){return this.outSel&&this.access?this.access.outputs.get(this.outSel):null},
   send(bytes,ts){const o=this.out();if(o){try{o.send(bytes,ts)}catch(e){}}},
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);for(let m=21;m<=108;m++)o.send([0x80,m,0])}catch(e){}},
   /* never listen to a port we send to: loopMIDI hands our own notes straight back and they would loop forever */
   isLoop(inp){const n=inp&&inp.name;if(!n)return false;const outs=[];if(typeof EXT!=='undefined'&&EXT.on){const o=EXT.out();outs.push(o?o.name:'');if(EXT.port){const p=this.outputs.find(x=>x.id===EXT.port);if(p)outs.push(p.name)}}const so=this.out();if(so&&/loopmidi|loopbe|virtual/i.test(so.name))outs.push(so.name);return outs.some(x=>x&&x===n)||(typeof EXT!=='undefined'&&EXT.on&&/loopmidi|loopbe|virtual/i.test(n))},
-  msg(ev,inp){if(this.isLoop(inp))return;this.lastMsg=performance.now();const dd=document.getElementById('midiDot');if(dd&&(ev.data[0]&0xf0)===0x90){dd.classList.add('hit');clearTimeout(this._ht);this._ht=setTimeout(()=>dd.classList.remove('hit'),120)}if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;if(EXT.on&&EXT.out()&&s<0xf0)EXT.fwd(ev);
+  /* the same bytes from a second copy of the same port within a couple of ms are one message, not two (some systems list a keyboard twice) */
+  dup(ev,inp){const d=ev.data,k=d[0]+','+d[1]+','+d[2],ts=ev.timeStamp||performance.now(),R=this._recent||(this._recent=[]);while(R.length&&(ts-R[0].ts>6||R.length>48))R.shift();const twin=R.some(r=>r.k===k&&r.inp!==inp&&Math.abs(ts-r.ts)<2.5);if(!twin)R.push({k,ts,inp});return twin},
+  msg(ev,inp){if(this.isLoop(inp))return;if(this.dup(ev,inp)){if(window.NOIRE)NOIRE.count('twin');return}this.lastMsg=performance.now();const dd=document.getElementById('midiDot');if(dd&&(ev.data[0]&0xf0)===0x90){dd.classList.add('hit');clearTimeout(this._ht);this._ht=setTimeout(()=>dd.classList.remove('hit'),120)}if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;if(EXT.on&&EXT.out()&&s<0xf0)EXT.fwd(ev);
     if(cmd===0x90&&d2>0)BUS.emit('on',d1,d2/127,'midi');else if(cmd===0x80||(cmd===0x90&&d2===0))BUS.emit('off',d1,0,'midi');
     else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,d2/127,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
   upd(){const d=$('#midiDot');if(d){const real=this.inputs.filter(i=>!this.isLoop(i)),n=real.length,busy=this.busy&&this.inputs.length&&this.inputs.every(i=>this.busy.has(i.id));d.classList.toggle('on',n>0&&!busy);d.classList.toggle('busy',!!busy);$('span',d).textContent=busy?'الميدي مستخدم في برنامج ثاني':n?(n===1?real[0].name:n+' أجهزة ميدي'):'وصّل الميدي';d.title=busy?'سكّر البرنامج الثاني اللي ماسك البيانو (مثل النسخة القديمة أو برنامج الصوت)، وبعدين اضغط هنا':'توصيل الميدي'}this.listeners.forEach(f=>f())}};
@@ -2369,15 +2376,15 @@ function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;if
   const OA=SONG.offAt||(SONG.offAt=new Map());SONG.sounding.forEach((end,m)=>{if(SONG.time>=end){const at=songDue(end);if(at!=null)OA.set(m,at);BUS.emit('off',m,0,'play',at);SONG.sounding.delete(m)}});
   const onAt=(n)=>{let at=songDue(n.t);if(at!=null&&OA.has(n.m)){at=Math.max(at,OA.get(n.m)+.0005);OA.delete(n.m)}return at};
   while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t<=SONG.time+1e-4){const n=SONG.notes[SONG.idx];
-    if(userHand(n.h)){if(SONG.wait){const pre=SONG.recent.get(n.m);if(BUS.held.has(n.m)&&pre&&T()-pre<.35){n.hit=true;SONG.hits++}else{SONG.need.set(n.m,n);SONG.waiting=true;SONG.time=n.t}}}
+    if(userHand(n.h)){if(SONG.wait){/* a press a moment early counts even if the key was already let go (a quick tap on a repeated note used to stop the song); each press counts for one note only */const pre=SONG.recent.get(n.m);if(pre&&!pre.used&&T()-pre.t<.35){pre.used=true;n.hit=true;SONG.hits++;SONG.log.push({m:n.m,exp:n.t,v:pre.v,tv:n.v,h:n.h,f:n.f,ok:1,wait:1})}else{SONG.need.set(n.m,n);SONG.waiting=true;SONG.time=n.t}}}
     else{const at=onAt(n);if(SONG.sounding.has(n.m))BUS.emit('off',n.m,0,'play',at);BUS.emit('on',n.m,n.v||.7,'play',at);SONG.sounding.set(n.m,n.t+n.d)}
     SONG.idx++;if(SONG.waiting){/* gather notes that start together */while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t-n.t<.06){const k=SONG.notes[SONG.idx];if(userHand(k.h))SONG.need.set(k.m,k);else{const at=onAt(k);if(SONG.sounding.has(k.m))BUS.emit('off',k.m,0,'play',at);BUS.emit('on',k.m,k.v||.7,'play',at);SONG.sounding.set(k.m,k.t+k.d)}SONG.idx++}break}}
   /* misses (no-wait mode) */
   if(!SONG.wait)SONG.notes.forEach(n=>{if(!n.done&&userHand(n.h)&&n.t<SONG.time-avLag()-.3){n.done=true;if(!n.hit){SONG.miss++;SONG.log.push({m:n.m,exp:n.t,h:n.h,f:n.f,miss:1})}}});
   if(SONG.time>SONG.end+1.2){if(SONG.loop&&SONG.A!=null){loopPass();songReset(SONG.A)}else{SONG.playing=false;songAllOff();updSongUI();if(window.__plBg&&window.__plEnd)window.__plEnd();else showScore(true)}}
   $('#sgPos').value=Math.round(SONG.time/SONG.end*1000)}
-BUS.on((type,a,b,src)=>{if(type!=='on'||src==='play'||!SONG.notes.length)return;SONG.recent.set(a,T());
-  if(SONG.waiting){if(SONG.need.has(a)){const n=SONG.need.get(a);n.hit=true;SONG.need.delete(a);SONG.hits++;SONG.log.push({m:a,exp:n.t,v:b,tv:n.v,h:n.h,f:n.f,ok:1,wait:1});dynNote(a,b,n.v);if(!SONG.need.size)SONG.waiting=false}else{SONG.wrong++;SONG.log.push({m:a,at:SONG.time,v:b,ok:0,want:[...SONG.need.keys()]})}showScore();return}
+BUS.on((type,a,b,src)=>{if(type!=='on'||src==='play'||!SONG.notes.length)return;const press={t:T(),v:b,used:false};SONG.recent.set(a,press);
+  if(SONG.waiting){if(SONG.need.has(a)){press.used=true;const n=SONG.need.get(a);n.hit=true;SONG.need.delete(a);SONG.hits++;SONG.log.push({m:a,exp:n.t,v:b,tv:n.v,h:n.h,f:n.f,ok:1,wait:1});dynNote(a,b,n.v);if(!SONG.need.size)SONG.waiting=false}else{SONG.wrong++;SONG.log.push({m:a,at:SONG.time,v:b,ok:0,want:[...SONG.need.keys()]})}showScore();return}
   if(SONG.playing&&!SONG.wait){const ut=SONG.time-avLag();const n=SONG.notes.find(n=>n.m===a&&!n.hit&&userHand(n.h)&&Math.abs(n.t-ut)<.22);if(n){n.hit=true;n.done=true;SONG.hits++;SONG.log.push({m:a,exp:n.t,dt:ut-n.t,v:b,tv:n.v,h:n.h,f:n.f,ok:1});dynNote(a,b,n.v)}else{SONG.wrong++;SONG.log.push({m:a,at:SONG.time,v:b,ok:0})}showScore()}});
 function showScore(final){if(SONG.log.length===6||final)updSongUI();const tot=SONG.hits+SONG.miss+(SONG.wait?0:0),acc=SONG.hits+SONG.miss+SONG.wrong?Math.round(100*SONG.hits/(SONG.hits+SONG.miss+SONG.wrong)):0;
   $('#sgScore').textContent=(SONG.hand==='both'&&!SONG.wait)?'':`صح ${SONG.hits} · غلط ${SONG.wrong}${SONG.wait?'':' · فاتك '+SONG.miss} · الدقة ${acc}%`+(()=>{const d=dynStats(),p=pedStats();let x='';if(d&&S.dynCoach)x+=` · القوة ${Math.round(d.ok*100)}%`+(Math.abs(d.bias)>.08?(d.bias>0?' (أقوى من اللازم)':' (أخف من اللازم)'):'');if(p)x+=` · الدواسة ${Math.round(p.rate*100)}%`;return x})()+(final?' — انتهت':'')}
@@ -3431,6 +3438,7 @@ setInterval(()=>{let rec=false;try{rec=!!(REC&&REC.on)}catch(e){}const want=EXT.
   function paint(){if(box.closest('[hidden]')||!$('#nxDiag').open)return;NOIRE.dirty=false;const n=NOIRE.n,L=NOIRE.lag(),warn=[];
     if(n.dup>2)warn.push(`وصلت ${n.dup} نوتة مرتين ورا بعض. اضغط «فحص التكرار» تحت.`);
     if(L&&L.n>30&&L.p90>12)warn.push(`المتصفح يتأخر في تسليم عزفك (أغلب الوقت ${Math.round(L.p90)}ms). البرنامج يثبّت التوقيت، بس الأصفى إن البيانو يروح لنوار مباشرة.`);
+    if(n.twin)warn.push(`عزفك كان يوصل مرتين من نفس البيانو، وشلت النسخة الثانية ${n.twin} مرة. كذا كل نوتة تنعزف مرة وحدة.`);
     if(n.pedHeld)warn.push(`البرنامج سكت عن دواسته ${n.pedHeld} مرة لأن رجلك كانت على الدواسة. ممتاز، كذا ما يتضاربون.`);
     $('#nxStats').innerHTML=[['عزفك اللي وصل',n.you],['نوتات البرنامج',n.app],['تكرار',n.dup],['نوتات حميتها لك',n.kept],['تأخير المتصفح',L&&L.n>8?`${L.avg.toFixed(1)} / ${Math.round(L.max)}ms`:'—'],['تثبيت التوقيت',EXT.mode==='thru'?EXT.leadMs.toFixed(1)+'ms':'مباشر']].map(([k,v])=>`<div><b>${esc(String(v))}</b><span>${k}</span></div>`).join('');
     $('#nxWarn').innerHTML=warn.map(w=>`<p class="note" style="margin:4px 0">• ${esc(w)}</p>`).join('');
@@ -3707,6 +3715,8 @@ const TODO_OLD=[
  ['فلاتر المعزوفات','فلتر "عزف بشري" وفلتر "فيها شيت" في صفحة المعزوفات.','#pieces'],
  ['إصلاح النسخ المبسطة','كان فيه خلل يخرّب نسخ "اللحن بس" و"سهلة" و"متوسطة": انصلح.','#pieces']];
 const TODO_NEW=[
+ ['الصوت ما عاد يتكرر','كان كل شي تعزفه يوصل نوار مرتين بنفس اللحظة (الميدي كان ينفتح مرتين لما يشتغل البرنامج)، فالصوت يطلع فوق بعض وكأن البدل معلّق. الحين يوصل مرة وحدة بس، ولو جهازك عرض البيانو مرتين يتجاهل النسخة الثانية.'],
+ ['الزر المتكرر ما يوقف الأغنية','في وضع الانتظار، لو نوتة تتكرر ولمستها لمسة سريعة قبل وقتها بشوي، كان البرنامج ما يحسبها ويوقف. الحين يقبلها، وكل ضغطة تنحسب لنوتة وحدة بس (ما تمشي نوتتين بضغطة وحدة ماسكها).'],
  ['صوت نوار أصفى','صار فيه «كيف يوصل عزفك لنوار؟»: تخلي البيانو يروح لنوار مباشرة والبرنامج يسمع بس (أصفى صوت)، أو البرنامج يوصّله بتوقيت ثابت ما يتلخبط لو الشاشة مشغولة. وفيه فحص يكشف لو النوتات توصل مرتين. ورجلك صارت تملك الدواسة إذا عندك دواسة، والأغنية ما تقطع نوتة أنت ماسكها. ووقت نوار البرنامج يرسم 60 فريم بس عشان يخلي المعالج لـ Kontakt.','#studio'],
  ['المدرّب يفهمك لو غيّرت المقام',"لو عزفت الأغنية بمقام ثاني (مثلًا نسخة ميوز سكور بمقام غير الأصل) أو أوكتاف أعلى، كان يحسبها كلها غلط. الحين يعرف كم نقلتها ويقارنك على مقامك، ويقول لك «عزفتها أعلى من الأصل بتون كامل». ويتعرف على الأغنية حتى لو مقامها مختلف.",'#coach'],
  ['الأغاني الجديدة أول شي في التنزيل','حطيت أغاني «تبهر الناس» (Golden وSoda Pop وAPT. وأغاني الأنمي وغيرها) في أول قائمة التنزيل التلقائي من MuseScore. ينزّلها لما يكون الكمبيوتر وكروم شغالين.','#pieces'],
