@@ -92,7 +92,7 @@ b,strong{font-weight:600}
 .kb .ok rect{fill:#3fbf98}.kb .bad rect{fill:#e2574a}
 
 /* ---------- controls ---------- */
-button,select,input[type=text],input[type=search],input[type=number],textarea{font:inherit;font-size:15.5px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);transition:border-color .18s var(--ease),background .18s var(--ease),color .18s var(--ease)}
+button,select,input[type=text],input:not([type]),input[type=search],input[type=number],textarea{font:inherit;font-size:15.5px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);transition:border-color .18s var(--ease),background .18s var(--ease),color .18s var(--ease)}
 button{cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 button:hover{border-color:var(--goldd)}
 button:active{transform:translateY(1px)}
@@ -174,13 +174,14 @@ svg.ill{width:100%;height:auto;display:block}
 .pc .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px}
 .pc .acts a,.pc .acts button{font-size:14px;min-height:40px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .pc .acts a:hover{border-color:var(--goldd)}
+.pc .acts.msr{margin-top:0;padding-top:6px}.pc .acts.msr .best{border-color:var(--goldd);font-weight:600}
 .pc .acts .st.s1{background:var(--minbg);color:var(--min)}.pc .acts .st.s2{background:var(--majbg);color:var(--maj)}
 .empty{padding:34px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
 
 /* ---------- the stage: studio and editors (lacquer) ---------- */
 .studio,#edit{background:var(--lac);color:var(--link);min-height:calc(100vh - var(--topH));--line:var(--lline);--mute:var(--lmute);--ink:var(--link);--soft:var(--lac3);--card:var(--lac2)}
 .studio .bar1{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px clamp(10px,2vw,20px);border-bottom:1px solid var(--lline);background:var(--lac)}
-.studio button,.studio select,.studio input[type=text],.studio input[type=number],.studio textarea{background:var(--lac3);color:var(--link);border-color:var(--lac4)}
+.studio button,.studio select,.studio input[type=text],.studio input:not([type]),.studio input[type=number],.studio textarea{background:var(--lac3);color:var(--link);border-color:var(--lac4)}
 .studio button:hover{border-color:var(--goldd)}
 .studio button.pri{background:var(--gold);color:var(--onGold);border-color:var(--gold)}
 .studio button.pri:hover{background:var(--goldHi)}
@@ -607,3 +608,5 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 .lfbub{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-radius:14px;background:rgba(14,13,12,.88);color:#f5efe2;border:1px solid rgba(212,173,98,.45);box-shadow:0 8px 30px #0008;backdrop-filter:blur(6px);font-size:15px;animation:lfIn .35s var(--ease) both}
 .lfbub b{color:#f1d28c}.lfbub button{min-height:34px;padding:4px 12px}
 @keyframes lfIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+.todoAsk.done li{opacity:.9}.todoAsk .tag.ans-yes{background:var(--majbg);color:var(--maj)}.todoAsk .tag.ans-no{background:var(--minbg);color:var(--min)}.todoAsk li.empty{list-style:none;color:var(--muted,#888)}

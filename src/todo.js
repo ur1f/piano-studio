@@ -47,8 +47,8 @@ const TODO_NEW=[
 const TODO_ASK=[
  {id:'cloud',t:'حساب أونلاين وأصدقاء ولوحة صدارة',d:'عشان تدخل من أي جهاز، وتضيف أصدقاء وتشوف نتايجهم وتحدياتهم، يحتاج البرنامج خادم. أقترح Supabase المجاني: تسوي مشروع وتعطيني رابطه ومفتاحه العام، وأنا أربط التسجيل وكلمة المرور والأصدقاء والتحديات.',who:'أنت ثم أنا'},
  {id:'acr',t:'مفاتيح ACRCloud للتعرف على أي أغنية',d:'تسجّل وتسوي مشروع Recorded Audio بقاعدة ACRCloud Music، وتلصق 3 قيم في «وش هاللحن؟» وتضغط «جرّب المفاتيح». أول 14 يوم مجانية بدون بطاقة، وبعدها بفلوس على قد الاستخدام. ولو طلع لك إنها ترفض الاتصال، شوف البند اللي تحته.',who:'أنت (بكرة سوا)'},
- {id:'shell22',t:'تحديث صغير لبرنامج الويندوز (2.2.0) لو احتجناه لـ ACRCloud',d:'ما قدرت أتأكد الليلة إذا ACRCloud تسمح للبرنامج يكلمها مباشرة. زر «جرّب المفاتيح» صار يقول لك السبب بالضبط. لو طلعت ترفض، جهّزت جسر صغير داخل البرنامج يرسل الطلب بنفسه (مقفول على ACRCloud بس، وجرّبته). يحتاج تنزّل نسخة تثبيت جديدة مرة وحدة.',who:'وافقت ✓ أجهّزه لو احتجناه'},
- {id:'kontakt',t:'ضبط Kontakt عشان ما ينكتم الصوت',d:'ثلاث أشياء: مصدر MIDI واحد بس (ما يسمع البيانو ومن البرنامج بنفس الوقت)، عدد الأصوات Max Voices على 256، وحماية المعالج CPU overload protection على Off. وخل ماستر FL على 0dB. أو جرّب «فحص التكرار» في صفحة الصوت أول.',who:'وافقت ✓ أضبطه أول ما يكون الكمبيوتر شغال'},
+ {id:'shell22',t:'تحديث صغير لبرنامج الويندوز (2.2.0) لو احتجناه لـ ACRCloud',d:'ما قدرت أتأكد الليلة إذا ACRCloud تسمح للبرنامج يكلمها مباشرة. زر «جرّب المفاتيح» صار يقول لك السبب بالضبط. لو طلعت ترفض، جهّزت جسر صغير داخل البرنامج يرسل الطلب بنفسه (مقفول على ACRCloud بس، وجرّبته). يحتاج تنزّل نسخة تثبيت جديدة مرة وحدة.',who:'أنا بإذنك'},
+ {id:'kontakt',t:'ضبط Kontakt عشان ما ينكتم الصوت',d:'ثلاث أشياء: مصدر MIDI واحد بس (ما يسمع البيانو ومن البرنامج بنفس الوقت)، عدد الأصوات Max Voices على 256، وحماية المعالج CPU overload protection على Off. وخل ماستر FL على 0dB. أو جرّب «فحص التكرار» في صفحة الصوت أول.',who:'أنا وأنت على الكمبيوتر'},
  {id:'lat',t:'تقليل تأخير Kontakt من 512 إلى 256',d:'يخلي صوت نوار يجيك أسرع بالنص تقريبًا (من حوالي 65 ملي ثانية إلى 35). إعداد في FL Studio ASIO داخل Kontakt. ما ألمسه إلا بإذنك، ولو صار تقطيع أرجّعه.',who:'أنا بإذنك'},
  {id:'rec',t:'تسجيل الفيديو بصوت نوار نفسه',d:'عشان يطلع صوت نوار في فيديوهات البرنامج، Sonar لازم يمرّر Kontakt على قناة Game وقت التسجيل (الحين على Aux)، واختيار مصدر الصوت "صوت النظام" في التسجيل. أقدر أضبطها لك بإذنك، أو أشرح لك خطوة بخطوة.',who:'أنا بإذنك'}];
 const TODO_NO=[
@@ -57,12 +57,18 @@ const TODO_NO=[
  'ما أضفت نوتات أغاني محمية الحقوق: النوتات نفسها عليها حقوق حتى لو نزّلها شخص ثاني. بداله جهّزت لها خانات في «أغانيي» وتحط ملفاتها من حسابك.',
  'ما أقدر أنزّل مقاطع يوتيوب من داخل البرنامج.',
  'اليدين الكرتونية: وقفتها مثل ما طلبت.'];
-function renderTodo(){const st=store.get('todoAns',{});const C=window.LIBCAT&&LIBCAT.items;const fill=t=>C?t.replace('{HUM}',C.filter(x=>x.hp!=null).length).replace('{SHEET}',C.filter(x=>x.sp!=null).length).replace('{ALL}',C.length+ (typeof GENEX!=='undefined'?GENEX.length:0)):t.replace(/\{(HUM|SHEET|ALL)\}/g,'');if(!C&&typeof libLoad==='function')libLoad().then(()=>{if(location.hash==='#todo')renderTodo()}).catch(()=>{});
+/* what Badr already answered in the chat (4 Dec), so every device shows it; a tap on the page still wins */
+const TODO_DONE={cloud:'later',acr:'yes',shell22:'later',kontakt:'yes',lat:'no',rec:'later'};
+const ANS={yes:'موافق ✓',later:'بعدين',no:'لا'};
+function renderTodo(){const st={...TODO_DONE,...store.get('todoAns',{})};const C=window.LIBCAT&&LIBCAT.items;const fill=t=>C?t.replace('{HUM}',C.filter(x=>x.hp!=null).length).replace('{SHEET}',C.filter(x=>x.sp!=null).length).replace('{ALL}',C.length+ (typeof GENEX!=='undefined'?GENEX.length:0)):t.replace(/\{(HUM|SHEET|ALL)\}/g,'');if(!C&&typeof libLoad==='function')libLoad().then(()=>{if(location.hash==='#todo')renderTodo()}).catch(()=>{});
   $('#todoNew').innerHTML=TODO_NEW.map(([t,d,h])=>`<li><b>${esc(t)}</b><span>${esc(fill(d))}</span><a href="${h}">جرّبها</a></li>`).join('');
-  $('#todoAsk').innerHTML=TODO_ASK.map(x=>`<li data-tid="${x.id}"><div><b>${esc(x.t)}</b><span class="note">مين يسويها: ${esc(x.who)}</span><p>${esc(x.d)}</p></div><div class="row" style="margin:0"><button data-ans="yes" class="${st[x.id]==='yes'?'pri':''}">موافق</button><button data-ans="later" class="${st[x.id]==='later'?'sel':''}">بعدين</button><button data-ans="no" class="${st[x.id]==='no'?'sel':''}">لا</button></div></li>`).join('');
+  const itemOf=x=>`<li data-tid="${x.id}"><div><b>${esc(x.t)}</b><span class="note">مين يسويها: ${esc(x.who)}</span><p>${esc(x.d)}</p></div><div class="row" style="margin:0"><button data-ans="yes" class="${st[x.id]==='yes'?'pri':''}">موافق</button><button data-ans="later" class="${st[x.id]==='later'?'sel':''}">بعدين</button><button data-ans="no" class="${st[x.id]==='no'?'sel':''}">لا</button></div></li>`;
+  const open=TODO_ASK.filter(x=>!st[x.id]),done=TODO_ASK.filter(x=>st[x.id]);
+  $('#todoAsk').innerHTML=open.length?open.map(itemOf).join(''):'<li class="empty">ما فيه شي ينتظرك ✓</li>';$('#todoCopyRow').hidden=!open.length;
+  $('#todoDone').innerHTML=done.map(x=>itemOf(x).replace('<div><b>',`<div><span class="tag ans-${st[x.id]}">${ANS[st[x.id]]}</span> <b>`)).join('');$('#todoDoneN').textContent=done.length?`(${done.length})`:'';$('#todoDoneBox').hidden=!done.length;
   $('#todoNo').innerHTML=TODO_NO.map(t=>`<li>${esc(t)}</li>`).join('');
   const oL=$('#todoOld');if(oL)oL.innerHTML=TODO_OLD.map(([t,d,h])=>`<li><b>${esc(t)}</b><span>${esc(fill(d))}</span><a href="${h}">جرّبها</a></li>`).join('');
   const n=TODO_ASK.filter(x=>!st[x.id]).length;$$('.todoBadge').forEach(b=>{b.textContent=n||'';b.hidden=!n});
   const sum=TODO_ASK.map(x=>`${x.t}: ${{yes:'موافق',no:'لا',later:'بعدين'}[st[x.id]]||'ما قررت'}`).join('\n');$('#todoCopy').onclick=()=>{navigator.clipboard.writeText(sum).then(()=>toast('نسخت ردودك، الصقها لي في المحادثة'))}}
-$('#todoAsk')&&$('#todoAsk').addEventListener('click',e=>{const b=e.target.closest('[data-ans]');if(!b)return;const id=b.closest('[data-tid]').dataset.tid;const st=store.get('todoAns',{});st[id]=b.dataset.ans;store.set('todoAns',st);renderTodo()});
+['#todoAsk','#todoDone'].forEach(sel=>$(sel)&&$(sel).addEventListener('click',e=>{const b=e.target.closest('[data-ans]');if(!b)return;const id=b.closest('[data-tid]').dataset.tid;const st=store.get('todoAns',{});st[id]=b.dataset.ans;store.set('todoAns',st);renderTodo()}));
 addEventListener('hashchange',()=>{if(location.hash==='#todo')renderTodo()});setTimeout(renderTodo,300);
