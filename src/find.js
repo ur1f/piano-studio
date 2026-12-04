@@ -1,5 +1,5 @@
 /* ---------- "what is this tune?": Shazam-style recognition ----------
-   1) a song playing near the mic, or humming: ACRCloud (needs the user's own free keys; the call goes through the desktop app)
+   1) a song playing near the mic, or humming: ACRCloud (needs the user's own keys; the desktop app's bridge makes the call when it has one, else a direct fetch)
    2) a tune hummed, whistled or played on the piano: matched against the whole library offline, any key and any tempo */
 const FIND={mode:store.get('findMode','song'),rec:null,busy:false,notes:[],live:false,cfg:store.get('acr',{})};
 /* ----- pitch tracking for humming / whistling (YIN, 16 kHz) ----- */
@@ -40,7 +40,7 @@ async function findListen(){if(FIND.busy)return;const btn=$('#findGo');FIND.busy
   try{const buf=await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer());ctx.close();await findRun(buf)}catch(e){console.warn(e);st.textContent='صار خطأ بالتسجيل، جرّب مرة ثانية.'}finally{FIND.busy=false}}
 async function findRun(buf){const st=$('#findState'),out=$('#findOut');out.innerHTML='';const parts=[];
   /* global recognition first when keys are set */
-  if(FIND.cfg.key||FIND.cfg.hkey){st.textContent='أسأل خدمة التعرف…';try{const wav=await toWav8k(buf);const j=await acrIdentify(wav,FIND.mode==='hum');parts.push(acrHTML(j))}catch(e){parts.push(`<div class="panel"><p style="margin:0">${e.message==='nokey'?'':'ما قدرت أوصل لخدمة التعرف. تأكد من المفاتيح ومن الإنترنت.'}</p></div>`)}}
+  if(FIND.cfg.key||FIND.cfg.hkey){st.textContent='أسأل خدمة التعرف…';try{const wav=await toWav8k(buf);const j=await acrIdentify(wav,FIND.mode==='hum');parts.push(acrHTML(j))}catch(e){if(e.message!=='nokey'){const why=typeof acrWhy==='function'?await acrWhy(e,FIND.mode==='hum'):'ما قدرت أوصل لخدمة التعرف. تأكد من المفاتيح ومن الإنترنت.';parts.push(`<div class="panel"><p style="margin:0">${esc(why)}</p></div>`)}}}
   else parts.push(`<div class="panel"><p style="margin:0"><b>التعرف على أي أغنية في العالم</b> يحتاج مفتاح خدمة ACRCloud (مجاني). شوف الخطوات تحت في "الإعداد".</p></div>`);
   if(FIND.mode!=='song'){st.textContent='أحوّل صوتك لنوتات…';const ns=await hummedNotes(buf);FIND.notes=ns;parts.push(await libMatchHTML(ns))}
   out.innerHTML=parts.join('');st.textContent='';bindFindOut()}

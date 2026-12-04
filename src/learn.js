@@ -27,8 +27,8 @@ const chordNotes=()=>{const c=CHORDS.find(c=>c[0]===qual);let ns=c[1].map(i=>60+
 function renderChord(){const ns=chordNotes(),c=CHORDS.find(c=>c[0]===qual),minor=isMinQ(qual),cls=minor?'mn':'ma';
   $$('#roots button').forEach(b=>b.classList.toggle('sel',+b.dataset.r===root));$$('#qualities button').forEach(b=>b.classList.toggle('sel',b.dataset.q===qual));
   $$('[data-inv]').forEach(b=>b.classList.toggle('sel',+b.dataset.inv===inv));
-  const nm=(minor?NF:N)[root]+c[2];$('#cName').textContent=chordName(ns)||nm;
-  let h='';ns.forEach((m,i)=>{if(i)h+=`<span class="gap">${m-ns[i-1]} نصف →</span>`;h+=`<span class="chip ${cls}">${(minor?NF:N)[m%12]}</span>`});$('#cChips').innerHTML=h;
+  const rn=rootName(root,minor),nm=rn+c[2];$('#cName').textContent=chordName(ns)||nm;
+  let h='';ns.forEach((m,i)=>{if(i)h+=`<span class="gap">${m-ns[i-1]} نصف →</span>`;h+=`<span class="chip ${cls}">${spellIv(rn,m-60-root,qual)}</span>`});$('#cChips').innerHTML=h;
   const fg=ns.length===3?(inv===0?'1-3-5':inv===1?'1-2-5':'1-3-5'):ns.length===4?'1-2-3-5':'1-5';
   $('#cFing').textContent=`أصابع اليد اليمين: ${fg}  ·  ${c[3]}: ${c[1].join(' · ')} أنصاف تون من الجذر`;
   mark('kbBuild',ns,minor?'mi':'on');const fm={};const fa=fg.split('-');ns.forEach((m,i)=>fm[m]=fa[i]);fingers('kbBuild',fm)}

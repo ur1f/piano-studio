@@ -23,12 +23,12 @@ function detectChords(frames,dt){const n=frames.length;const sm=frames.map((f,i)
   segs=segs.reduce((a,g)=>{if(a.length&&(g.e-g.b)*dt<.55){a[a.length-1].e=g.e}else a.push(g);return a},[]);
   const merged=[];segs.forEach(g=>{const l=merged[merged.length-1];if(l&&l.s===g.s)l.e=g.e;else merged.push(g)});
   return merged.map(g=>{if(g.s===S)return {t:g.b*dt,d:(g.e-g.b)*dt,name:'N'};const st=states[g.s],q=KQ[st.qi];const bb=new Float32Array(12);for(let i=g.b;i<g.e;i++)for(let p=0;p<12;p++)bb[p]+=sm[i].b[p];
-    const bass=bb.indexOf(Math.max(...bb)),flat=q[0].startsWith('m')&&q[0]!=='maj7';const nm=(flat?NF:N)[st.r]+q[0];const slash=bass!==st.r&&q[1].some(iv=>(st.r+iv)%12===bass)?'/'+(flat?NF:N)[bass]:'';
+    const bass=bb.indexOf(Math.max(...bb)),mi=q[0].startsWith('m')&&q[0]!=='maj7';const rn=rootName(st.r,mi),nm=rn+q[0];const slash=bass!==st.r&&q[1].some(iv=>(st.r+iv)%12===bass)?'/'+spellIv(rn,bass-st.r,q[0]):'';
     return {t:g.b*dt,d:(g.e-g.b)*dt,name:nm+slash,r:st.r,iv:q[1],bass}})}
 function detectKey(frames){const tot=new Float32Array(12);frames.forEach(f=>{for(let p=0;p<12;p++)tot[p]+=f.ch[p]});const MJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MN=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
   const corr=(a,b)=>{const ma=a.reduce((s,v)=>s+v,0)/12,mb=b.reduce((s,v)=>s+v,0)/12;let n=0,da=0,db=0;for(let i=0;i<12;i++){n+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}return n/Math.sqrt(da*db)};
   let best={s:-2};for(let r=0;r<12;r++){const rot=p=>Array.from({length:12},(_,i)=>p[(i-r+12)%12]);const a=corr([...tot],rot(MJ)),b=corr([...tot],rot(MN));if(a>best.s)best={s:a,r,m:0};if(b>best.s)best={s:b,r,m:1}}
-  return best.m?NF[best.r]+' ماينور':N[best.r]+' ميجر'}
+  return best.m?rootName(best.r,true)+' ماينور':rootName(best.r,false)+' ميجر'}
 async function detectTempo(x,sr){const N2=1024,hop=256,win=new Float32Array(N2).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/N2)),re=new Float32Array(N2),im=new Float32Array(N2);let prev=new Float32Array(N2/2);const env=[];
   const lim=Math.min(x.length-N2,sr*90);for(let o=0;o<lim;o+=hop){for(let i=0;i<N2;i++){re[i]=x[o+i]*win[i];im[i]=0}fftReal(re,im);let fl=0;const cur=new Float32Array(N2/2);for(let k=1;k<N2/2;k++){cur[k]=Math.log1p(Math.hypot(re[k],im[k])*10);fl+=Math.max(0,cur[k]-prev[k])}prev=cur;env.push(fl);if(env.length%400===0)await yieldUI()}
   const mean=env.reduce((a,b)=>a+b,0)/env.length;const e=env.map(v=>Math.max(0,v-mean));const fdt=hop/sr;let best={v:-1,b:0};

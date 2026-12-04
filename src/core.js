@@ -1,6 +1,19 @@
-(()=>{const raf0=window.requestAnimationFrame.bind(window),MIN=1000/250;window.requestAnimationFrame=cb=>{const req=performance.now();const w=t=>{if(performance.now()-req<MIN-.5)return raf0(w);cb(t)};return raf0(w)}})();
+/* error log: the last 60 script errors stay on this device so a problem can be described exactly (حسابي ← سجل الأخطاء) */
+const ERRLOG=(()=>{try{return JSON.parse(localStorage.getItem('pianoErr')||'[]')}catch(e){return []}})();
+function logErr(k,m,src){try{const last=ERRLOG[ERRLOG.length-1],msg=String(m||'').slice(0,300);if(last&&last.m===msg&&Date.now()-last.t<2000){last.n=(last.n||1)+1}else ERRLOG.push({t:Date.now(),k,m:msg,s:String(src||'').slice(0,120),p:location.hash});if(ERRLOG.length>60)ERRLOG.splice(0,ERRLOG.length-60);localStorage.setItem('pianoErr',JSON.stringify(ERRLOG))}catch(e){}}
+addEventListener('error',e=>{if(e&&e.message)logErr('خطأ',e.message,(e.lineno?'سطر '+e.lineno:'')+(e.colno?':'+e.colno:''))});
+addEventListener('unhandledrejection',e=>{const r=e&&e.reason;logErr('وعد',r&&(r.message||r))});
+/* frame pacing: never faster than 250 fps; and while Noire (Kontakt) is playing, about 60 so a 144/165 Hz screen doesn't take CPU time the piano needs */
+(()=>{const raf0=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>{const req=performance.now(),MIN=window.__fpsCapMs||4;const w=t=>{if(performance.now()-req<MIN-.5)return raf0(w);cb(t)};return raf0(w)}})();
 const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const NF=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+/* chords and keys the way musicians write them: Bb, Eb, Ab major (not A#, D#, G#) and C#m, F#m, G#m (not Dbm, Gbm, Abm),
+   and chord tones spelled from the root (Eb major = Eb G Bb, B major = B D# F#, F#dim7 = F# A C Eb) */
+const RMAJ=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'],RMIN=['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+const rootName=(pc,minorish)=>(minorish?RMIN:RMAJ)[((pc%12)+12)%12];
+function spellIv(root,iv,q){const L='CDEFGAB',LPC=[0,2,4,5,7,9,11],li=L.indexOf(root[0]),rpc=(LPC[li]+(root[1]==='#'?1:root[1]==='b'?-1:0)+12)%12;
+  iv=((iv%12)+12)%12;const deg=[0,1,1,2,2,3,4,4,4,q==='dim7'?6:5,6,6][iv],l2=(li+deg)%7;let acc=((rpc+iv-LPC[l2])%12+12)%12;if(acc>6)acc-=12;
+  return L[l2]+(acc===1?'#':acc===2?'##':acc===-1?'b':acc===-2?'bb':'')}
 const SOL=['دو','دو#','ري','ري#','مي','فا','فا#','صول','صول#','لا','لا#','سي'];
 const BL=[1,3,6,8,10];
 const isBlack=m=>BL.includes(((m%12)+12)%12);
@@ -183,7 +196,9 @@ const BUS={fns:[],held:new Map(),pedal:false,on(f){this.fns.push(f)},
 const CLK={s:[],o:0,tick(ctx){const p=performance.now()/1000,d=ctx.currentTime-p,s=this.s;while(s.length&&p-s[0][0]>.3)s.shift();if(!s.length||p-s[s.length-1][0]>.002)s.push([p,d]);else if(d>s[s.length-1][1])s[s.length-1][1]=d;let m=-1e9;for(const x of s)if(x[1]>m)m=x[1];this.o=m;return m},
   toCtx(ctx,p){return p+this.tick(ctx)},toPerf(ctx,t){return (t-this.tick(ctx))*1000}};
 /* sound follows bus for live sources */
-BUS.on((type,a,b,src,at)=>{if(src==='silent')return;if(src==='play'&&window.__mute)return;if(src==='midi'&&EXT.on&&EXT.out())return;const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';const tt=e=>at!=null&&e?CLK.toCtx(e.ctx,at):undefined;if(type==='on'&&sound){const e=eng();e.noteOn(a,b,tt(e))}else if(type==='off'&&ENG)ENG.noteOff(a,tt(ENG));else if(type==='pedal'&&ENG)ENG.pedal(a,tt(ENG),b>0?b:null)});
+BUS.on((type,a,b,src,at)=>{if(src==='silent')return;if(src==='play'&&window.__mute)return;if(src==='midi'&&EXT.on&&EXT.out())return;
+  /* a key you are holding belongs to you: the song never re-strikes it or lets it go under your finger (that choked held notes on Noire) */
+  if(src==='play'&&(type==='on'||type==='off')&&EXT.on&&EXT.userHeld.has(a)&&EXT.out()){if(window.NOIRE)NOIRE.count('kept');return}const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';const tt=e=>at!=null&&e?CLK.toCtx(e.ctx,at):undefined;if(type==='on'&&sound){const e=eng();e.noteOn(a,b,tt(e))}else if(type==='off'&&ENG)ENG.noteOff(a,tt(ENG));else if(type==='pedal'&&ENG)ENG.pedal(a,tt(ENG),b>0?b:null)});
 const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut',''),thru:store.get('midiThru',true),state:'idle',err:'',listeners:[],
   async connect(){if(!navigator.requestMIDIAccess){this.state='unsupported';this.upd();return false}
     try{this.access=await navigator.requestMIDIAccess({sysex:false});this.state='ok';this.access.onstatechange=()=>this.scan();this.scan();return true}
@@ -194,7 +209,7 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
   panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);for(let m=21;m<=108;m++)o.send([0x80,m,0])}catch(e){}},
   /* never listen to a port we send to: loopMIDI hands our own notes straight back and they would loop forever */
   isLoop(inp){const n=inp&&inp.name;if(!n)return false;const outs=[];if(typeof EXT!=='undefined'&&EXT.on){const o=EXT.out();outs.push(o?o.name:'');if(EXT.port){const p=this.outputs.find(x=>x.id===EXT.port);if(p)outs.push(p.name)}}const so=this.out();if(so&&/loopmidi|loopbe|virtual/i.test(so.name))outs.push(so.name);return outs.some(x=>x&&x===n)||(typeof EXT!=='undefined'&&EXT.on&&/loopmidi|loopbe|virtual/i.test(n))},
-  msg(ev,inp){if(this.isLoop(inp))return;this.lastMsg=performance.now();const dd=document.getElementById('midiDot');if(dd&&(ev.data[0]&0xf0)===0x90){dd.classList.add('hit');clearTimeout(this._ht);this._ht=setTimeout(()=>dd.classList.remove('hit'),120)}if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;if(EXT.on&&EXT.out()&&s<0xf0)EXT.raw(ev.data);
+  msg(ev,inp){if(this.isLoop(inp))return;this.lastMsg=performance.now();const dd=document.getElementById('midiDot');if(dd&&(ev.data[0]&0xf0)===0x90){dd.classList.add('hit');clearTimeout(this._ht);this._ht=setTimeout(()=>dd.classList.remove('hit'),120)}if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;if(EXT.on&&EXT.out()&&s<0xf0)EXT.fwd(ev);
     if(cmd===0x90&&d2>0)BUS.emit('on',d1,d2/127,'midi');else if(cmd===0x80||(cmd===0x90&&d2===0))BUS.emit('off',d1,0,'midi');
     else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,d2/127,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
   upd(){const d=$('#midiDot');if(d){const real=this.inputs.filter(i=>!this.isLoop(i)),n=real.length,busy=this.busy&&this.inputs.length&&this.inputs.every(i=>this.busy.has(i.id));d.classList.toggle('on',n>0&&!busy);d.classList.toggle('busy',!!busy);$('span',d).textContent=busy?'الميدي مستخدم في برنامج ثاني':n?(n===1?real[0].name:n+' أجهزة ميدي'):'وصّل الميدي';d.title=busy?'سكّر البرنامج الثاني اللي ماسك البيانو (مثل النسخة القديمة أو برنامج الصوت)، وبعدين اضغط هنا':'توصيل الميدي'}this.listeners.forEach(f=>f())}};
@@ -204,10 +219,21 @@ BUS.on((type,a,b,src,at)=>{if(src==='silent'||!MIDI.outSel)return;const ts=at!=n
 const EXT={on:store.get('extOn',false),port:store.get('extPort',''),pname:store.get('extName',''),
   out(){if(!MIDI.access)return null;let o=this.port?MIDI.access.outputs.get(this.port):null;if(!o&&this.pname){o=[...MIDI.access.outputs.values()].find(x=>x.name===this.pname)||null;if(o){this.port=o.id;store.set('extPort',o.id)}}return o||null},
   live(e){return this.on&&!!ENG&&e===ENG&&!!this.out()},
-  send(b,e,t){const o=this.out();if(!o)return;try{const ts=e&&t!=null?CLK.toPerf(e.ctx,t):undefined;o.send(b,ts!=null&&ts>performance.now()+.5?ts:undefined)}catch(x){}},
-  panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,123,0]);o.send([0xb0,120,0])}catch(e){}},
+  send(b,e,t){const o=this.out();if(!o)return;if(window.NOIRE)NOIRE.sent(b,'app');try{const ts=e&&t!=null?CLK.toPerf(e.ctx,t):undefined;o.send(b,ts!=null&&ts>performance.now()+.5?ts:undefined)}catch(x){}},
+  /* panic also lifts the soft and sostenuto pedals: a soft pedal left down from a recording kept Noire muffled until the next restart */
+  panic(){const o=this.out();if(!o)return;try{o.send([0xb0,64,0]);o.send([0xb0,66,0]);o.send([0xb0,67,0]);o.send([0xb0,123,0]);o.send([0xb0,120,0])}catch(e){}try{if(ENG)ENG.softPed=false}catch(e){}},
   /* the keyboard's own bytes go straight through: exact velocity, continuous (half) pedal, soft and sostenuto pedals, timing untouched */
   raw(d){const o=this.out();if(o)try{o.send(d)}catch(e){}},
+  /* how your own playing reaches Noire.
+     'thru'  : this app passes every byte on. The browser hands MIDI to us on the page's main thread, so a busy frame can hold a note back
+               for a few ms; each message is re-sent at (its real arrival time + a small steady lead) so chords stay tight and rhythm stays even.
+     'direct': the keyboard is wired to Kontakt itself and the app only listens (cleanest; nothing is ever sent twice). */
+  mode:store.get('extMode','thru'),userHeld:new Set(),userPed:0,pedSeen:false,lagS:[],leadMs:2,
+  fwd(ev){const d=ev.data,s=d[0],cmd=s&0xf0;
+    if(cmd===0x90&&d[2]>0)this.userHeld.add(d[1]);else if(cmd===0x80||(cmd===0x90&&d[2]===0))this.userHeld.delete(d[1]);else if(cmd===0xb0&&d[1]===64){this.userPed=d[2];this.pedSeen=true}
+    if(this.mode==='direct')return;const o=this.out();if(!o)return;const now=performance.now(),ts=ev.timeStamp;
+    const ok=ts>0&&ts<=now+2,lag=ok?now-ts:0;if(ok){const L=this.lagS;L.push(lag);if(L.length>240)L.shift();if((this._n=(this._n||0)+1)%24===0){const q=[...L].sort((a,b)=>a-b),p90=q[Math.floor(q.length*.9)]||0;this.leadMs=Math.max(1,Math.min(25,this.leadMs*.7+(p90+1)*.3))}}
+    if(window.NOIRE)NOIRE.sent(d,'you',lag);try{if(ok&&ts+this.leadMs>now+.5)o.send(d,ts+this.leadMs);else o.send(d)}catch(e){}},
   pick(){const ins=new Set(MIDI.inputs.map(i=>i.name)),outs=MIDI.outputs.filter(o=>!/wavetable|microsoft gs/i.test(o.name));
     return outs.find(o=>/loopmidi|loopbe|virtual|kontakt|noire/i.test(o.name))||null},
   set(on,port){if(this.on&&!on)this.panic();if(on&&MIDI.outSel){MIDI.panic();MIDI.outSel='';store.set('midiOut','');const so=document.getElementById('stOut');if(so)so.value=''}try{[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'silent'))}catch(e){}this.on=on;if(port!==undefined){this.port=port;const o=MIDI.access&&MIDI.access.outputs.get(port);this.pname=o?o.name:'';store.set('extName',this.pname)}store.set('extOn',this.on);store.set('extPort',this.port);if(this.on&&MIDI.outSel===this.port){}this.listeners.forEach(f=>f())},
@@ -250,7 +276,7 @@ function chordName(notes){const ns=[...new Set(notes)].sort((a,b)=>a-b);if(!ns.l
   const pcs=[...new Set(ns.map(m=>m%12))];const bass=ns[0]%12;
   if(pcs.length===1)return N[bass]+' (أوكتاف)';
   for(const r of [bass,...pcs.filter(p=>p!==bass)]){const set=pcs.map(p=>(p-r+12)%12).sort((a,b)=>a-b).join(',');const c=CHORDS.find(c=>c[1].join(',')===set);
-    if(c){const flat=isMinQ(c[0]);const name=(flat?NF:N)[r]+c[2];return r===bass?name:name+'/'+(flat?NF:N)[bass]}}
+    if(c){const rn=rootName(r,isMinQ(c[0])),name=rn+c[2];return r===bass?name:name+'/'+spellIv(rn,bass-r,c[0])}}
   if(pcs.length===2){const iv=(pcs[1]-pcs[0]+12)%12;const I=['','نصف تون','تون','ثالثة صغيرة','ثالثة كبيرة','رابعة','تريتون','خامسة','سادسة صغيرة','سادسة كبيرة','سابعة صغيرة','سابعة كبيرة'];return I[Math.min(iv,12-iv)===iv?iv:iv]}
   return ''}
 
@@ -283,7 +309,7 @@ addEventListener('hashchange',route);
  scan(document.body);new MutationObserver(ms=>{for(const m of ms){scan(m.target)}}).observe(document.body,{subtree:true,childList:true,characterData:true});}
 
 /* look picker */
-{const LOOKS=['lacquer','velvet','paper','night'],TC={lacquer:'#0d0c0b',velvet:'#1f0b10',paper:'#efe8da',night:'#0c1116'};
+{const LOOKS=['lacquer','velvet','paper','night','desert','emerald','sakura','oled'],TC={lacquer:'#0d0c0b',velvet:'#1f0b10',paper:'#efe8da',night:'#0c1116',desert:'#0d0b1a',emerald:'#08140f',sakura:'#f6e9ee',oled:'#000000'};
  const setLook=(k,save)=>{if(!LOOKS.includes(k))k='lacquer';document.documentElement.dataset.look=k;try{if(save){localStorage.setItem('pianoLook',k);kvMirror()}}catch(e){}
    const sl=document.getElementById('lookSel');if(sl)sl.value=k;document.querySelectorAll('#looks [data-look]').forEach(b=>b.classList.toggle('sel',b.dataset.look===k));
    const m=document.querySelector('meta[name=theme-color]');if(m)m.content=TC[k];document.dispatchEvent(new Event('look'))};

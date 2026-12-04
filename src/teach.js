@@ -1,17 +1,20 @@
 /* ---------- pedal teaching (lamp + lane), pedal playback, and dynamics coaching ---------- */
 let USERPED={on:false,at:-9};const DYNFX=[];
 /* who presses the pedal: the app while you only listen or play one hand; you when you play both (or chose to) */
-function pedMine(){const pm=S.pedWho||'auto';if(pm==='me')return true;if(pm==='app')return false;return SONG.hand==='all'}
+function pedMine(){const pm=S.pedWho||'auto';if(pm==='me')return true;if(pm==='app')return false;
+  /* auto: you pedal when you play both hands, and also when you play one hand on a keyboard that has a real pedal you've used */
+  return SONG.hand==='all'||(SONG.hand!=='both'&&!!(window.__pedSeen||EXT.pedSeen))}
 function pedState(t){let on=false,val=0;for(const p of SONG.ped||[]){if(p.t>t+1e-4)break;on=p.on;val=p.val??(p.on?127:0)}return {on,val}}
 function pedReset(t){if(!SONG.ped)return;SONG.pidx=SONG.ped.findIndex(p=>p.t>=t-1e-4);if(SONG.pidx<0)SONG.pidx=SONG.ped.length;const st=pedState(t-1e-3);SONG.pState=st.on;
   if(SONG.appPed){BUS.emit('pedal',false,0,'play');SONG.appPed=false}if(st.on&&!pedMine()&&SONG.playing){BUS.emit('pedal',true,(st.val||127)/127,'play');SONG.appPed=true}
   SONG.sidx=(SONG.soft||[]).findIndex(p=>p.t>=t-1e-4);if(SONG.sidx<0)SONG.sidx=(SONG.soft||[]).length}
 function pedTick(){const P=SONG.ped;if(P&&P.length){while(SONG.pidx<P.length&&P[SONG.pidx].t<=SONG.time+1e-4){const p=P[SONG.pidx++];const was=SONG.pState;SONG.pState=p.on;
-      if(!pedMine()){if(p.on!==SONG.appPed||p.val!=null){BUS.emit('pedal',p.on,(p.val??(p.on?127:0))/127,'play',songDue(p.t));SONG.appPed=p.on}}
+      /* never fight your foot: while your real pedal is down the app's pedal stays quiet */
+      if(!pedMine()){if(USERPED.on&&window.__pedSeen){if(window.NOIRE)NOIRE.count('pedHeld')}else if(p.on!==SONG.appPed||p.val!=null){BUS.emit('pedal',p.on,(p.val??(p.on?127:0))/127,'play',songDue(p.t));SONG.appPed=p.on}}
       else if(was!==p.on)SONG.pedCue={on:p.on,at:SONG.time}}}
   const F=SONG.soft;if(F&&F.length){while(SONG.sidx<F.length&&F[SONG.sidx].t<=SONG.time+1e-4){const p=F[SONG.sidx++];if(ENG){ENG.softPed=p.val>=64;if(EXT.live(ENG)){const at=songDue(p.t);EXT.send([0xb0,67,p.val],ENG,at!=null?CLK.toCtx(ENG.ctx,at):ENG.now())}}}}}
 /* your own pedal, and your touch compared with the piece */
-BUS.on((type,a,b,src)=>{if(type!=='pedal'||src==='play'||src==='silent')return;USERPED={on:!!a,at:SONG.time};if(SONG.playing&&SONG.notes.length)SONG.log.push({ped:a?1:0,at:SONG.time,want:SONG.pState?1:0})});
+BUS.on((type,a,b,src)=>{if(type!=='pedal'||src==='play'||src==='silent')return;if(src==='midi')window.__pedSeen=true;USERPED={on:!!a,at:SONG.time};if(SONG.playing&&SONG.notes.length)SONG.log.push({ped:a?1:0,at:SONG.time,want:SONG.pState?1:0})});
 function dynNote(m,played,want){if(!S.dynCoach||want==null||played==null)return;const d=played-want;const txt=Math.abs(d)<.1?'✓':d>0?'أخف':'أقوى';DYNFX.push({m,t0:T(),txt,good:Math.abs(d)<.1});if(DYNFX.length>24)DYNFX.shift()}
 /* lane on the left edge: gold where the pedal is held, marks where it goes down and up; the lamp shows what it should be right now */
 function pedIntervals(){if(SONG._pivFor===SONG.ped)return SONG._piv;const iv=[];let s=null;(SONG.ped||[]).forEach(p=>{if(p.on&&s==null)s=p.t;else if(!p.on&&s!=null){iv.push([s,p.t]);s=null}});if(s!=null)iv.push([s,SONG.end+2]);SONG._pivFor=SONG.ped;SONG._piv=iv;return iv}

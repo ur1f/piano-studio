@@ -24,8 +24,9 @@ function melodyFlags(N){const two=N.some(n=>n.h==='L'),g=new Map();N.forEach((n,
   const bass=new Set();const gl=new Map();N.forEach((n,i)=>{if(two&&n.h!=='L')return;const k=Math.round(n.t*96);const c=gl.get(k);if(c==null||N[c].m>n.m)gl.set(k,i)});gl.forEach(i=>bass.add(i));return {mel,bass,two}}
 function beatWeight(q,meas,ts){let i=0;while(i+1<meas.length&&meas[i+1]<=q+1e-6)i++;const pos=q-(meas[i]||0);const [num,den]=(ts||'4/4').split('/').map(Number);const beat=4/(den||4),comp=num%3===0&&num>3;const grp=comp?beat*3:beat;
   if(Math.abs(pos)<1e-3)return 1;const half=(num*beat)/2;if(num%2===0&&Math.abs(pos-half)<1e-3)return .55;if(Math.abs(pos/grp-Math.round(pos/grp))<1e-3)return .3;if(Math.abs(pos/beat-Math.round(pos/beat))<1e-3)return .1;return -.25}
+/* the model, v1 (kept for comparison) */
 /* the model: returns notes in seconds with velocity, plus pedal events */
-function expressModel(N,meas,bpm,it,opt={}){const end=Math.max(...N.map(n=>n.t+n.d)),style=opt.rubato??1;const tm=rubatoMap(meas,bpm,end,style);const R=rnd(hashStr((it&&it.id)||'x'));
+function expressModel1(N,meas,bpm,it,opt={}){const end=Math.max(...N.map(n=>n.t+n.d)),style=opt.rubato??1;const tm=rubatoMap(meas,bpm,end,style);const R=rnd(hashStr((it&&it.id)||'x'));
   const M=meas&&meas.length>1?meas:[...Array(Math.ceil(end/4)+1)].map((_,i)=>i*4);const {mel,bass,two}=melodyFlags(N);
   const slow=bpm<72,fast=bpm>132,base=slow?.44:fast?.56:.5,pl=M.length>40?8:4;
   const mIdx=q=>{let lo=0,hi=M.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(M[m]<=q+1e-6)lo=m;else hi=m}return lo};
@@ -51,6 +52,54 @@ function expressModel(N,meas,bpm,it,opt={}){const end=Math.max(...N.map(n=>n.t+n
     return {...n,t,d:Math.max(.05,d),v:Math.max(.16,Math.min(.94,v))}});
   const ped=PEDAL_STYLE(it)&&opt.pedal!==false?autoPedal(N,M,tm,PEDAL_STYLE(it),bpm):[];
   return {notes:out,meas:M.map(tm),ped,tm}}
+/* ---------- the model, v2: each piece played the way its style asks ----------
+   baroque: terraced levels, crisp detached notes, almost no rubato, no pedal; classical: clear tune over a light Alberti bass,
+   small arcs; romantic: singing tune well above the rest, wide phrase swells, push-and-pull rubato, the tune leading the beat;
+   impressionist: soft and blended, long pedal; ragtime: steady beat, strong oom-pah, syncopations leaned on; pop / modern /
+   game and anime songs: steady tempo, verse softer and chorus fuller, soft legato accompaniment under a clear melody. */
+const XSTY={
+ /* baroque tuned against 58 ASAP recordings of Bach (modern pianists): they shape lines and bend time, they don't play in terraces.
+    Old settings: velocity match 0.12, timing variation 15% of theirs. Now: 0.35 and 43% (the old v1 model: 0.31 and 44%). */
+ baroque:{n:'باروك',base:.52,arc:.08,melB:.15,acc:-.04,beat:.03,rub:1,lead:-.004,legM:.86,legA:.8,jT:.006,jV:.03,sect:.015,terr:0,ped:0},
+ classical:{n:'كلاسيكي',base:.5,arc:.09,melB:.11,acc:-.12,beat:.05,rub:.6,lead:-.01,legM:1.03,legA:.88,jT:.008,jV:.035,sect:.05,ped:1},
+ beethoven:{n:'بيتهوفن',base:.5,arc:.12,melB:.13,acc:-.11,beat:.05,rub:.85,lead:-.014,legM:1.05,legA:.92,jT:.009,jV:.04,sect:.08,ped:2},
+ romantic:{n:'رومانسي',base:.48,arc:.14,melB:.15,acc:-.1,beat:.035,rub:1.35,lead:-.022,legM:1.08,legA:.98,jT:.012,jV:.045,sect:.07,ped:2,agogic:1},
+ impress:{n:'انطباعي',base:.41,arc:.1,melB:.1,acc:-.12,beat:.02,rub:1.1,lead:-.015,legM:1.1,legA:1.05,jT:.012,jV:.035,sect:.06,ped:2},
+ rag:{n:'راغتايم',base:.55,arc:.05,melB:.07,acc:-.06,beat:.11,rub:.15,lead:-.004,legM:.92,legA:.75,jT:.005,jV:.03,sect:.04,ped:1,off:.05},
+ pop:{n:'بوب',base:.5,arc:.08,melB:.13,acc:-.12,beat:.04,rub:.4,lead:-.012,legM:1.04,legA:.97,jT:.009,jV:.04,sect:.09,ped:2,chorus:1},
+ modern:{n:'بيانو حديث',base:.45,arc:.12,melB:.14,acc:-.13,beat:.025,rub:.9,lead:-.016,legM:1.07,legA:1,jT:.01,jV:.04,sect:.1,ped:2,chorus:1},
+ game:{n:'ألعاب وأنمي',base:.52,arc:.1,melB:.13,acc:-.1,beat:.05,rub:.5,lead:-.012,legM:1.03,legA:.95,jT:.009,jV:.04,sect:.09,ped:2,chorus:1},
+ study:{n:'تمرين',base:.52,arc:.05,melB:.06,acc:-.05,beat:.05,rub:.25,lead:-.006,legM:1,legA:.95,jT:.006,jV:.025,sect:.03,ped:0}};
+function styleOf(it){const by=(it&&it.by)||'',ty=it&&it.ty;
+  if(ty==='s'){let g='';try{const w=WISH.find(x=>x.id===it.id);g=w&&w.g||''}catch(e){}return g==='modern'?'modern':g==='game'||g==='film'?'game':'pop'}
+  if(ty==='e'||ty==='h'||ty==='f')return 'study';
+  if(/باخ|هاندل|باخلبل|بيتزولد|سكارلاتي|كوبران/.test(by))return 'baroque';if(/سكوت جوبلن/.test(by)||ty==='r')return 'rag';if(/ديبوسي|رافيل|ساتي/.test(by))return 'impress';
+  if(/موتسارت|هايدن/.test(by))return 'classical';if(/بيتهوفن/.test(by))return 'beethoven';return by?'romantic':'classical'}
+function expressModel(N,meas,bpm,it,opt={}){if(opt.v1||!N.length)return expressModel1(N,meas,bpm,it,opt);const st=styleOf(it),P=XSTY[st];
+  const end=Math.max(...N.map(n=>n.t+n.d)),tm0=rubatoMap(meas,bpm,end,(opt.rubato??1)*P.rub);const R=rnd(hashStr(((it&&it.id)||'x')+st));
+  const M=meas&&meas.length>1?meas:[...Array(Math.ceil(end/4)+1)].map((_,i)=>i*4);const {mel,bass,two}=melodyFlags(N);
+  const fast=bpm>132,pl=M.length>40?8:4,base=P.base+(fast?.03:0)-(bpm<60?.03:0);
+  const mIdx=q=>{let lo=0,hi=M.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(M[m]<=q+1e-6)lo=m;else hi=m}return lo};
+  const phMean=new Map(),phTop=new Map();N.forEach((n,i)=>{if(!mel.has(i))return;const p=Math.floor(mIdx(n.t)/pl);const a=phMean.get(p)||[0,0];a[0]+=n.m;a[1]++;phMean.set(p,a);const tp=phTop.get(p);if(tp==null||N[tp].m<n.m)phTop.set(p,i)});
+  /* long-range plan: blocks of 8 bars (songs) or 16 (classical forms), louder where the tune sits higher and the texture is fuller */
+  const BL=P.chorus?8:16,blk=new Map();N.forEach((n,i)=>{const b=Math.floor(mIdx(n.t)/BL);const a=blk.get(b)||{n:0,p:0,c:0};a.n++;if(mel.has(i)){a.p+=n.m;a.c++}blk.set(b,a)});
+  const bs=[...blk.entries()].map(([b,a])=>({b,d:a.n,p:a.c?a.p/a.c:0})),mu=k=>bs.reduce((s,x)=>s+x[k],0)/Math.max(1,bs.length),sdv=k=>{const m=mu(k);return Math.sqrt(bs.reduce((s,x)=>s+(x[k]-m)**2,0)/Math.max(1,bs.length))||1};
+  const md=mu('d'),sd=sdv('d'),mp=mu('p'),sp=sdv('p'),lvl=new Map();bs.forEach(x=>{let z=(P.chorus?.6:.3)*(x.d-md)/sd+(P.chorus?.4:.7)*(x.p-mp)/sp;z=Math.max(-1.5,Math.min(1.5,z));if(P.terr)z=Math.round(z);lvl.set(x.b,z*P.sect)});
+  /* romantic agogic: the high point of each phrase arrives a breath late */
+  const late=new Map();if(P.agogic)phTop.forEach(i=>{const q=N[i].t;late.set(Math.round(q*96),.028)});
+  const lateQ=[...late.keys()].map(k=>k/96).sort((a,b)=>a-b);const tm=q=>{let t=tm0(q);for(const q0 of lateQ){if(q>=q0-1e-6)t+=.028;else break}return t};
+  const out=N.map((n,i)=>{const mi=mIdx(n.t),ph=Math.floor(mi/pl),pos=((mi%pl)+(n.t-M[mi])/Math.max(1e-3,(M[mi+1]??M[mi]+4)-M[mi]))/pl;
+    let v=base+P.arc*Math.sin(Math.PI*Math.pow(Math.min(1,Math.max(0,pos)),.85))-P.arc*.32+(lvl.get(Math.floor(mi/BL))||0);
+    const isMel=mel.has(i),isBass=bass.has(i);
+    if(isMel){v+=two?P.melB:P.melB*.55;const pm=phMean.get(ph);if(pm)v+=Math.max(-.06,Math.min(.06,(n.m-pm[0]/pm[1])*.0075*(P.arc/.1)));if(n.d>=1.5)v+=.03;if(P.off&&n.d>=.5&&Math.abs((n.t-M[mi])%1)>.2)v+=P.off}
+    else if(two&&n.h==='R')v+=P.acc;else if(isBass)v+=.02;else v+=P.acc-.02;
+    v+=P.beat*beatWeight(n.t,M,it&&it.ts);if(n.d<.2&&!isMel)v-=.02;v+=(R()-.5)*2*P.jV;
+    if(mi>=M.length-3)v-=.04*(mi-(M.length-4));
+    let t=tm(n.t);const t2=tm(n.t+n.d);let d=t2-t;t+=isMel?P.lead:isBass?P.lead*.3:-P.lead*.3;t+=(R()-.5)*2*P.jT;
+    d*=isMel?P.legM:P.legA;return {...n,t,d:Math.max(.05,d),v:Math.max(.16,Math.min(.94,v))}});
+  const ps=PEDAL_STYLE(it)===0?0:Math.min(P.ped,2),pst=ps&&st==='beethoven'&&bpm>=96?1:ps;
+  const ped=pst&&opt.pedal!==false?autoPedal(N,M,tm,pst,bpm):[];return {notes:out,meas:M.map(tm),ped,tm,style:st}}
+window.styleOf=styleOf;window.XSTY=XSTY;
 /* harmonic pedalling: change with the bass/harmony, lift through scale runs and rests */
 function autoPedal(N,M,tm,style,bpm){const ev=[];const beatsPer=bpm<80?1:2;const segs=[];
   M.forEach((s,i)=>{const e=M[i+1]??s+4;const len=e-s;const parts=Math.max(1,Math.round(len/beatsPer));for(let k=0;k<parts;k++)segs.push([s+k*len/parts,s+(k+1)*len/parts])});

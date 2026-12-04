@@ -363,6 +363,40 @@ body:has(#studio.show) footer,body:has(#edit.show) footer{display:none}
 :root[data-look=night] .staffQ,:root[data-look=night] #staffPlay{background:#fbf7ee;color:#141210}
 :root[data-look=night] svg.ill{color:var(--ink)}
 :root[data-look=night] .pc h3{font-family:var(--ui);font-weight:600}
+:root[data-look=desert]{color-scheme:dark;--lac:#0d0b1a;--lac2:#141126;--lac3:#1b1733;--lac4:#2a2448;--lline:#2c2647;--link:#efe6d8;--lmute:#a89fb8;
+ --gold:#d9a35b;--goldd:#b98436;--goldbg:#2a2130;--onGold:#140f1c;--goldHi:#ecc084;--goldA:#d9a35b44;--scroll:#d9a35b55;
+ --bg:#100e1c;--soft:#161327;--card:#1a1730;--ink:#efe6d8;--mute:#a59cb6;--line:#2c2647;
+ --maj:#7fd6b0;--majbg:#12302a;--min:#b7a6ff;--minbg:#221d42;--warn:#f0b36b;--bad:#ff8a7c;
+ --heroBg:linear-gradient(180deg,#1d1740 0%,#0d0b1a 80%);--caseBg:#0a0915;--heroInk:#f5ecdf;--heroMute:#b9afc8;--stLabel:#cfc5dc;--well:#07060f}
+:root[data-look=desert] .hero::after{height:2px;border:0;background:linear-gradient(to left,var(--gold),transparent 70%)}
+:root[data-look=desert] .lv3{background:#43201d}:root[data-look=desert] .tip.w{background:#3a2414}
+:root[data-look=desert] .staffQ,:root[data-look=desert] #staffPlay{background:#fbf7ee;color:#141210}
+:root[data-look=desert] svg.ill{color:var(--ink)}
+:root[data-look=emerald]{color-scheme:dark;--lac:#08140f;--lac2:#0d1d16;--lac3:#12271e;--lac4:#1c3a2d;--lline:#1d3a2e;--link:#e9f1ea;--lmute:#9fb8aa;
+ --gold:#d4b062;--goldd:#b08d3e;--goldbg:#22301f;--onGold:#08140f;--goldHi:#e6c784;--goldA:#d4b06244;--scroll:#d4b06255;
+ --bg:#0b1712;--soft:#10201a;--card:#13251d;--ink:#e9f1ea;--mute:#9db5a7;--line:#1f3a2f;
+ --maj:#6fe0b0;--majbg:#10332a;--min:#b3a2ff;--minbg:#221e40;--warn:#f0b36b;--bad:#ff8a7c;
+ --heroBg:linear-gradient(180deg,#143326 0%,#08140f 80%);--caseBg:#06100c;--heroInk:#f1f7f2;--heroMute:#acc4b6;--stLabel:#c3d6ca;--well:#040b08}
+:root[data-look=emerald] .hero::after{height:2px;border:0;background:linear-gradient(to left,var(--gold),transparent 70%)}
+:root[data-look=emerald] .lv3{background:#43201d}:root[data-look=emerald] .tip.w{background:#3a2414}
+:root[data-look=emerald] .staffQ,:root[data-look=emerald] #staffPlay{background:#fbf7ee;color:#141210}
+:root[data-look=emerald] svg.ill{color:var(--ink)}
+:root[data-look=oled]{color-scheme:dark;--lac:#000;--lac2:#070707;--lac3:#0e0e0e;--lac4:#1a1a1a;--lline:#1c1c1c;--link:#f2f2f2;--lmute:#9a9a9a;
+ --gold:#f2f2f2;--goldd:#d0d0d0;--goldbg:#1a1a1a;--onGold:#000;--goldHi:#fff;--goldA:#ffffff33;--scroll:#ffffff44;
+ --bg:#000;--soft:#0a0a0a;--card:#0d0d0d;--ink:#f2f2f2;--mute:#9a9a9a;--line:#1f1f1f;
+ --maj:#5cd6b0;--majbg:#0f2a23;--min:#ad9fff;--minbg:#1f1b3a;--warn:#f0b36b;--bad:#ff8a7c;
+ --heroBg:#000;--caseBg:#000;--heroInk:#fff;--heroMute:#b0b0b0;--stLabel:#c8c8c8;--well:#000;--inlay:#fff;--inlay2:transparent;--inlayBg:transparent}
+:root[data-look=oled] .hero::after{height:2px;border:0;background:linear-gradient(to left,var(--gold),transparent 70%)}
+:root[data-look=oled] .lv3{background:#43201d}:root[data-look=oled] .tip.w{background:#3a2414}
+:root[data-look=oled] .staffQ,:root[data-look=oled] #staffPlay{background:#fbf7ee;color:#141210}
+:root[data-look=oled] svg.ill{color:var(--ink)}
+:root[data-look=sakura]{--lac:#f6e9ee;--lac2:#f1dfe6;--lac3:#ead3dc;--lac4:#dcbcc9;--lline:#e3c8d3;--link:#2b1a22;--lmute:#7a5f6b;
+ --gold:#c2416f;--goldd:#a5335c;--goldbg:#f9dde7;--onGold:#fff;--goldHi:#d65a86;--goldA:#c2416f33;--scroll:#a5335c55;
+ --bg:#fdf6f8;--soft:#f7eaef;--card:#fffafc;--ink:#2b1a22;--mute:#76606a;--line:#ecd6df;
+ --heroBg:linear-gradient(180deg,#fbe6ee 0%,#fdf6f8 80%);--caseBg:linear-gradient(#f1dfe6,#e3c8d3);--heroInk:#2b1a22;--heroMute:#6e5560;--stLabel:#4d3742;--well:#1a0f14}
+:root[data-look=sakura] .case .kb svg{filter:drop-shadow(0 4px 6px #0003)}
+:root[data-look=sakura] .studio button.pri,:root[data-look=sakura] #edit button.pri{color:#fff}
+:root[data-look=sakura] .midiDot.on{color:var(--ink)}
 /* look picker */
 .lookSel{display:flex;align-items:center;gap:8px;color:var(--lmute);font-size:13px;flex:none}
 .lookSel select{min-height:38px;padding:4px 10px;font-size:13.5px;background:var(--lac2);color:var(--link);border-color:var(--lline);border-radius:10px}
@@ -553,3 +587,23 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 .wnF{display:flex;flex-direction:column;gap:10px;min-width:min(420px,86vw)}.wnF label{display:flex;flex-direction:column;gap:4px}
 .wnDrop{border:2px dashed rgba(127,127,127,.45);border-radius:12px;padding:18px;text-align:center;cursor:pointer;align-items:center}.wnDrop.on{border-color:#d4ad62;background:rgba(212,173,98,.1)}
 .wnF input:not([type=file]){min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:inherit;color:inherit;font:inherit}
+/* Noire health check */
+.nxbox{margin-top:16px;padding-top:14px;border-top:1px solid var(--lline,#0002)}
+.nxbox h4{margin:0 0 8px}
+.nxstats{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))!important}
+.nxlog{width:100%;border-collapse:collapse;font-size:13px}.nxlog th,.nxlog td{padding:3px 6px;border-bottom:1px solid var(--lline,#0002);text-align:start}
+/* my looks: delete mark on saved look cards */
+.mylooks button{position:relative}
+.mylooks button i[data-mld]{position:absolute;top:4px;inset-inline-end:4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:#0009;color:#fff;opacity:.75}
+.mylooks button i[data-mld]:hover{opacity:1;background:#b3261e}
+/* crowd-pleaser badge */
+.tag.wow{background:linear-gradient(90deg,#ffe8a3,#ffd0e0);color:#4a2a00;font-weight:600}
+:root[data-look=night] .tag.wow,:root[data-look=desert] .tag.wow,:root[data-look=emerald] .tag.wow,:root[data-look=oled] .tag.wow{background:linear-gradient(90deg,#5b4410,#5a2742);color:#ffe9b0}
+.errlist{margin:0;padding-inline-start:20px;display:grid;gap:8px;font-size:13px}.errlist code{font-size:12px;word-break:break-word}
+/* sidebar groups (desktop rail only) */
+.navh{display:none}
+@media(min-width:1100px){.navh{display:block;font:600 11.5px var(--ui);color:var(--lmute);opacity:.75;letter-spacing:.02em;padding:14px 12px 4px}}
+/* "you seem to be playing…" bubble */
+.lfbub{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-radius:14px;background:rgba(14,13,12,.88);color:#f5efe2;border:1px solid rgba(212,173,98,.45);box-shadow:0 8px 30px #0008;backdrop-filter:blur(6px);font-size:15px;animation:lfIn .35s var(--ease) both}
+.lfbub b{color:#f1d28c}.lfbub button{min-height:34px;padding:4px 12px}
+@keyframes lfIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}

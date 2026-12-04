@@ -1,6 +1,8 @@
 /* ---------- painted animated scenes behind the piano (drawn here, sharp at any resolution) ---------- */
 const SCNX={cache:{},drops:[],petals:[],shoot:null};
-function scnLayer(key,draw){const k=key+CW+'x'+CH;if(SCNX.cache[key]&&SCNX.cache[key]._k===k)return SCNX.cache[key];const o=document.createElement('canvas');o.width=CW;o.height=CH;draw(o.getContext('2d'),CW,CH);o._k=k;SCNX.cache[key]=o;return o}
+/* scenes are composed for the part you actually see: above the keyboard (or the whole picture when saved as an image) */
+function sceneVH(){const v=(typeof S2X!=='undefined'&&S2X.vh)||(G&&G.kbTop>0?G.kbTop+Math.round((CH-G.kbTop)*.12):0)||CH*.82;return Math.round(Math.min(CH,v))}
+function scnLayer(key,draw,clear){const VH=sceneVH(),k=key+CW+'x'+CH+'v'+VH;if(SCNX.cache[key]&&SCNX.cache[key]._k===k)return SCNX.cache[key];const o=document.createElement('canvas');o.width=CW;o.height=CH;const c=o.getContext('2d');if(!clear){c.fillStyle='#05050a';c.fillRect(0,0,CW,CH)}draw(c,CW,VH);o._k=k;SCNX.cache[key]=o;return o}
 function srnd(seed){let s=seed;return ()=>(s=(s*16807)%2147483647)/2147483647}
 function ridge(c,W,H,y0,amp,col,seed,rough){const r=srnd(seed);c.fillStyle=col;c.beginPath();c.moveTo(0,H);let y=y0;const pts=[];for(let x=0;x<=W+20;x+=W/90){y+=(r()-.5)*amp*rough;y=Math.max(y0-amp,Math.min(y0+amp*.4,y));pts.push([x,y])}
   pts.forEach(([x,yy],i)=>i?c.lineTo(x,yy):c.lineTo(0,yy));c.lineTo(W,H);c.closePath();c.fill()}

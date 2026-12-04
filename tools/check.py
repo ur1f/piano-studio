@@ -1,0 +1,50 @@
+# one command before any release: build, syntax, markup sanity, then the browser tests.  python3 /home/claude/tools/check.py [--quick]
+import subprocess,re,sys,os,collections,time
+ROOT='/home/claude/piano-redesign';SRC=ROOT+'/src';T='/home/claude/test'
+ok=True
+def step(name,fn):
+    global ok
+    t=time.time();r=fn();print(('PASS ' if r[0] else 'FAIL ')+name.ljust(34)+f'{time.time()-t:5.1f}s  '+r[1]);ok&=r[0]
+def build():
+    o=subprocess.run(['python3','build.py'],cwd=ROOT,capture_output=True,text=True);return (o.returncode==0,o.stdout.strip()[-60:] if o.returncode==0 else o.stderr[-300:])
+def syntax():
+    o=subprocess.run(['node','--check','/tmp/all.js'],capture_output=True,text=True);return (o.returncode==0,'ok' if o.returncode==0 else o.stderr[-400:])
+def ids():
+    body=open(SRC+'/body.html').read();c=collections.Counter(re.findall(r'\bid="([^"]+)"',body));d=[k for k,v in c.items() if v>1]
+    return (not d,'duplicate ids: '+', '.join(d[:8]) if d else f'{len(c)} ids, no duplicates')
+def refs():
+    body=open(SRC+'/body.html').read();js=''.join(open(os.path.join(SRC,f)).read() for f in os.listdir(SRC) if f.endswith('.js'))
+    have=set(re.findall(r'\bid="([^"]+)"',body))|set(re.findall(r'\bid="([^"$]+)"',js))|set(re.findall(r"\.id\s*=\s*'([^']+)'",js))
+    want=set(re.findall(r"\$\('#([A-Za-z][\w-]*)'\)",js));miss=sorted(w for w in want if w not in have)
+    return (len(miss)<=12,f'{len(want)} element lookups, {len(miss)} not found statically'+(': '+', '.join(miss[:10]) if miss else ''))
+def server():
+    subprocess.run(['sh',T+'/srv.sh']);return (True,'http://localhost:8766')
+def test(name,script,needles=('PASS',),timeout=400,args=()):
+    def f():
+        try:o=subprocess.run(['python3',script,*args],cwd=T,capture_output=True,text=True,timeout=timeout)
+        except subprocess.TimeoutExpired:return (False,'timeout')
+        out=o.stdout+o.stderr;good=all(n in out for n in needles) and 'FAIL' not in out and 'Traceback' not in out
+        last=[l for l in out.strip().splitlines() if l.strip()][-1:] ;return (good,(last[0][:110] if last else ''))
+    step(name,f)
+step('build',build);step('javascript syntax',syntax);step('unique element ids',ids);step('element lookups',refs);step('local server',server)
+test('every page opens (smoke)','smoke.py')
+test('Noire MIDI path','t71_noire.py')
+test('new looks render','t72_looks.py')
+test('ACRCloud key check','t77_acr.py',needles=('Access Secret',))
+test('ACRCloud says why it failed','t84_acrwhy.py',needles=('ACRWHY PASS',))
+test('crowd-pleaser filter','t78_wow.py',needles=('errors []',))
+test('backup round trip','t81_backup.py',needles=('hello','errors []'))
+test('knows what you play','t82_livefind.py',needles=('"shown": true','loaded','errors []'))
+test('no false recognition','t82_random.py',needles=('"shown": false','errors []'))
+if '--quick' not in sys.argv:
+    test('coach benchmark','t74_coach.py',needles=('MEAN new','errors []'))
+    test('song identification','t75_ident.py',needles=('top1',))
+    test('identification, other key','t75b_ident_transposed.py',needles=('top1',))
+    test('coach: other key or octave','t85_transpose.py',needles=('TRANSPOSE PASS',))
+    test('coach page, other key','t87_coach_key.py',needles=('COACHKEY PASS',))
+    test('coach page, one hand an octave up','t88_coach_rh_octave.py',needles=('RHOCT PASS',))
+    test('expression vs real pianists','t89_expr_human.py',args=['80'],needles=('EXPR PASS',))
+    test('My Songs expression','t80_wishx.py',needles=('"grid": true','errors []'))
+    test('press every button','t83_clickall.py',needles=('CLICKALL PASS',),timeout=1200)
+print('\nALL GOOD' if ok else '\nSOMETHING FAILED')
+sys.exit(0 if ok else 1)

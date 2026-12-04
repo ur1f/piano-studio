@@ -1,0 +1,22 @@
+/* ---------- backup and restore of everything that lives on this device, and the error log view ---------- */
+const BK={};
+function bkEnc(v){if(v instanceof ArrayBuffer)return {__ab:bkB64(new Uint8Array(v))};if(ArrayBuffer.isView(v))return {__ta:v.constructor.name,__ab:bkB64(new Uint8Array(v.buffer,v.byteOffset,v.byteLength))};
+  if(Array.isArray(v))return v.map(bkEnc);if(v&&typeof v==='object'&&!(v instanceof Blob)){const o={};for(const k in v)o[k]=bkEnc(v[k]);return o}return v}
+function bkB64(u){let s='';const C=0x8000;for(let i=0;i<u.length;i+=C)s+=String.fromCharCode.apply(null,u.subarray(i,i+C));return btoa(s)}
+function bkUnB64(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function bkDec(v){if(Array.isArray(v))return v.map(bkDec);if(v&&typeof v==='object'){if(v.__ab!=null){const u=bkUnB64(v.__ab);if(v.__ta&&window[v.__ta])return new window[v.__ta](u.buffer);return u.buffer}if(v.__blob!=null)return new Blob([bkUnB64(v.__blob)],{type:v.type||''});const o={};for(const k in v)o[k]=bkDec(v[k]);return o}return v}
+async function bkBlobs(v){if(v instanceof Blob)return {__blob:bkB64(new Uint8Array(await v.arrayBuffer())),type:v.type};if(Array.isArray(v))return Promise.all(v.map(bkBlobs));if(v&&typeof v==='object'&&!(v instanceof ArrayBuffer)&&!ArrayBuffer.isView(v)){const o={};for(const k in v)o[k]=await bkBlobs(v[k]);return o}return v}
+async function bkAllIdb(){const db=await IDB.open();return new Promise(res=>{const out={},t=db.transaction('blobs').objectStore('blobs').openCursor();t.onsuccess=e=>{const c=e.target.result;if(c){out[c.key]=c.value;c.continue()}else res(out)};t.onerror=()=>res(out)})}
+async function bkSave(){const st=$('#bkState');st.textContent='أجمع بياناتك…';try{const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('pianoAr.')||k==='pianoLook')ls[k]=localStorage.getItem(k)}
+    const raw=await bkAllIdb(),idb={};let n=0;for(const [k,v] of Object.entries(raw)){idb[k]=bkEnc(await bkBlobs(v));if(++n%10===0){st.textContent=`أجمع بياناتك… ${n}`;await new Promise(r=>setTimeout(r,0))}}
+    const doc={app:'piano-studio',v:1,at:new Date().toISOString(),ls,idb},b=new Blob([JSON.stringify(doc)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);
+    const d=new Date();a.download=`نسخة بيانو ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.pianobackup`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);
+    st.textContent=`انحفظت ✓ (${Object.keys(ls).length} إعداد و${n} ملف، ${(b.size/1048576).toFixed(1)} ميقا)`}catch(e){st.textContent='ما قدرت أحفظ النسخة: '+(e.message||e)}}
+async function bkLoad(f){const st=$('#bkState');st.textContent='أقرا النسخة…';try{const doc=JSON.parse(await f.text());if(!doc||doc.app!=='piano-studio')throw new Error('هذا مو ملف نسخة من البرنامج');
+    Object.entries(doc.ls||{}).forEach(([k,v])=>{try{localStorage.setItem(k,v)}catch(e){}});let n=0;for(const [k,v] of Object.entries(doc.idb||{})){await IDB.put(k,bkDec(v));n++}
+    try{kvMirror()}catch(e){}st.textContent=`رجعت ${Object.keys(doc.ls||{}).length} إعداد و${n} ملف ✓ أعيد تشغيل البرنامج…`;setTimeout(()=>location.reload(),1400)}catch(e){st.textContent='ما قدرت أرجعها: '+(e.message||e)}}
+function errUI(){const L=ERRLOG.slice().reverse();$('#errCount').textContent=L.length?`(${L.length})`:'(فاضي، ممتاز)';$('#errList').innerHTML=L.slice(0,30).map(e=>`<li><span class="ltr">${new Date(e.t).toLocaleString('ar-SA-u-nu-latn')}</span> · ${esc(e.k)}${e.n>1?' ×'+e.n:''} · ${esc(e.p||'')}<br><code class="ltr">${esc(e.m)}</code> <span class="note ltr">${esc(e.s||'')}</span></li>`).join('')}
+(()=>{if(!$('#bkBox'))return;$('#bkSave').onclick=bkSave;$('#bkLoad').onclick=()=>$('#bkFile').click();$('#bkFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)bkLoad(f)};
+  $('#errCopy').onclick=()=>{const txt=ERRLOG.map(e=>`${new Date(e.t).toISOString()} [${e.k}${e.n>1?' x'+e.n:''}] ${e.p||''} ${e.m} ${e.s||''}`).join('\n')||'ما فيه أخطاء';navigator.clipboard.writeText(txt).then(()=>toast('نسخت السجل، الصقه لي في المحادثة'))};
+  $('#errClear').onclick=()=>{ERRLOG.length=0;try{localStorage.setItem('pianoErr','[]')}catch(e){}errUI()};errUI();document.addEventListener('page',e=>{if(e.detail==='account')errUI()})})();
+window.__bk={bkEnc,bkDec,bkAllIdb,save:bkSave};
