@@ -152,7 +152,7 @@ function chordRegions(notes,meas){const out=[];if(!notes.length)return out;const
   segs.forEach(([a,b])=>{const pc=new Array(12).fill(0);let lo=999,hi=0,bass=null,bt=1e9;notes.forEach(n=>{const ov=Math.min(b,n.t+n.d)-Math.max(a,n.t);if(ov<=0)return;pc[n.m%12]+=ov;if(n.m<lo)lo=n.m;if(n.m>hi)hi=n.m;if(n.t<bt+.05&&(bass==null||n.m<bass)){bass=n.m;bt=Math.min(bt,n.t)}});
     const tot=pc.reduce((x,y)=>x+y,0);if(!tot)return;let best=null;for(let r=0;r<12;r++)for(const q of Q){const iv=q.slice(0,-1);const sc=iv.reduce((x,k)=>x+pc[(r+k)%12],0)/tot-(iv.length>3?.08:0)+(bass!=null&&bass%12===r?.08:0);if(!best||sc>best.sc)best={sc,name:NM[r]+q[q.length-1]}}
     if(best&&best.sc>.55){const prev=out[out.length-1];if(prev&&prev.name===best.name&&Math.abs(prev.e-a)<.01){prev.e=b;prev.lo=Math.min(prev.lo,lo);prev.hi=Math.max(prev.hi,hi)}else out.push({t:a,e:b,name:best.name,lo,hi})}});return out}
-function setSong(notes,name,audio){SONG.meas=SONG._meas||[];SONG.ped=SONG._ped||[];SONG._ped=null;SONG.soft=SONG._soft||[];SONG._soft=null;SONG.perf=SONG._perf||null;SONG._perf=null;try{SONG.chords=chordRegions(notes.slice().sort((a,b)=>a.t-b.t),SONG.meas)}catch(e){SONG.chords=null}SONG._meas=null;SONG.lib=SONG._lib||null;SONG._lib=null;try{$('#sgVerW').hidden=!SONG.lib}catch(e){}SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
+function setSong(notes,name,audio){SONG.meas=SONG._meas||[];SONG.measMap=SONG._measMap||null;SONG._measMap=null;SONG.ped=SONG._ped||[];SONG._ped=null;SONG.soft=SONG._soft||[];SONG._soft=null;SONG.perf=SONG._perf||null;SONG._perf=null;try{SONG.chords=chordRegions(notes.slice().sort((a,b)=>a.t-b.t),SONG.meas)}catch(e){SONG.chords=null}SONG._meas=null;SONG.lib=SONG._lib||null;SONG._lib=null;try{$('#sgVerW').hidden=!SONG.lib}catch(e){}SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
   $('#songBar').hidden=false;$('#stPlay').disabled=false;{const sel=$('#stSong');let o=$('option[value="custom"]',sel);if(!o){o=document.createElement('option');o.value='custom';sel.insertBefore(o,sel.children[1])}o.textContent='أغنيتك: '+name;sel.value='custom'}$('#sgAudio').hidden=!SONG.audio;$('#sgAudVolW').hidden=!SONG.audio;try{updMeasUI()}catch(e){}updSongUI();showScore();msg(name+' جاهزة. اضغط تشغيل.');try{if(SHEET.on)setTimeout(()=>sheetLoad(),30)}catch(e){}}
 Object.values(DEMOS).forEach(d=>{if(!d.meas){const L=Math.max(...d.n.map(n=>n[1]+n[2]));d.meas=[...Array(Math.ceil(L/4))].map((_,i)=>i*4)}});
 /* demos: the two built-in beginner songs; everything else comes from the library (library.js) */
@@ -169,9 +169,9 @@ function parseMidi(buf){const d=new DataView(buf);let p=0;const str=n=>{let s=''
   const vlq=()=>{let v=0,b;do{b=d.getUint8(p++);v=(v<<7)|(b&127)}while(b&128);return v};
   if(str(4)!=='MThd')throw new Error('مو ملف MIDI');const hl=u32(),fmt=u16(),nt=u16(),div=u16();p=8+hl;const evs=[];let trackNotes=[];
   for(let ti=0;ti<nt&&p<buf.byteLength;ti++){if(str(4)!=='MTrk')break;const len=u32(),end=p+len;let tick=0,rs=0,cnt=0;
-    while(p<end){tick+=vlq();let st=d.getUint8(p);if(st&128){p++;rs=st}else st=rs;const ty=st&0xf0,ch=st&15;
+    while(p<end){tick+=vlq();let st=d.getUint8(p);if(st&128){p++;if(st<0xf0)rs=st}else st=rs;const ty=st&0xf0,ch=st&15;
       if(st===0xff){const mt=d.getUint8(p++),ml=vlq();if(mt===0x51)evs.push({tick,k:'tempo',v:(d.getUint8(p)<<16)|(d.getUint8(p+1)<<8)|d.getUint8(p+2)});p+=ml}
-      else if(st===0xf0||st===0xf7){p+=vlq()}
+      else if(st===0xf0||st===0xf7){/* read the length first: `p+=vlq()` used p from before the length byte, so every SysEx shifted the rest of the track (a piano part started 41 minutes late) */const sl=vlq();p+=sl}
       else if(ty===0x90||ty===0x80){const m=d.getUint8(p++),v=d.getUint8(p++);if(ch!==9){evs.push({tick,k:(ty===0x90&&v>0)?'on':'off',m,v,tr:ti,ch});if(ty===0x90&&v>0)cnt++}}
       else if(ty===0xb0){const cc=d.getUint8(p++),cv=d.getUint8(p++);if(cc===64&&ch!==9)evs.push({tick,k:'ped',v:cv})}else if(ty===0xa0||ty===0xe0){p+=2}else if(ty===0xc0||ty===0xd0){p+=1}else p++}
     p=end;if(cnt)trackNotes.push(ti)}
@@ -632,30 +632,10 @@ async function unzipFirstScore(buf){const u=new Uint8Array(buf),dv=new DataView(
     const ds=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(ds).text()};
   let target=null;const cont=files.find(f=>f.name==='META-INF/container.xml');if(cont){const m=(await read(cont)).match(/full-path="([^"]+)"/);if(m)target=files.find(f=>f.name===m[1])}
   target=target||files.find(f=>/\.(musicxml|xml)$/i.test(f.name)&&!f.name.startsWith('META-INF'));if(!target)throw new Error('ما لقيت نوتة داخل الملف');return read(target)}
-function parseMusicXML(txt){const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.querySelector('parsererror'))throw new Error('الملف مو MusicXML صحيح');
-  const parts=[...doc.querySelectorAll('part')];if(!parts.length)throw new Error('ما فيه أجزاء');const STEP={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
-  let tempo=+(doc.querySelector('sound[tempo]')?.getAttribute('tempo')||0)||100;const notes=[],measQ=[];let twoStaff=false;
-  parts.slice(0,2).forEach((part,pi)=>{let div=1,mStart=0;const ties=new Map();
-    [...part.querySelectorAll(':scope>measure')].forEach((meas,mi)=>{let cur=0,maxc=0,lastStart=0;if(pi===0)measQ.push(mStart);
-      for(const el of meas.children){const tg=el.tagName;
-        if(tg==='attributes'){const d=el.querySelector('divisions');if(d)div=+d.textContent||div;const sv=el.querySelector('staves');if(sv&&+sv.textContent>1)twoStaff=true}
-        else if(tg==='backup'){cur-=+el.querySelector('duration').textContent}
-        else if(tg==='forward'){cur+=+el.querySelector('duration').textContent;maxc=Math.max(maxc,cur)}
-        else if(tg==='note'){if(el.querySelector('grace'))continue;const dur=+(el.querySelector(':scope>duration')?.textContent||0),isCh=!!el.querySelector(':scope>chord');const st=isCh?lastStart:cur;if(!isCh){lastStart=cur;cur+=dur;maxc=Math.max(maxc,cur)}
-          const pt=el.querySelector(':scope>pitch');if(!pt)continue;const m=12*(+pt.querySelector('octave').textContent+1)+STEP[pt.querySelector('step').textContent.trim()]+(+(pt.querySelector('alter')?.textContent||0));
-          const staff=+(el.querySelector(':scope>staff')?.textContent||1),h=parts.length>1&&!twoStaff?(pi?'L':'R'):(staff>=2?'L':'R');
-          const tq=(mStart+st/div),dq=dur/div,tieT=[...el.querySelectorAll(':scope>tie')].map(t=>t.getAttribute('type')),fg=+(el.querySelector('fingering')?.textContent||0)||undefined;
-          const k=m+h;if(tieT.includes('stop')&&ties.has(k)){const prev=ties.get(k);prev.dq+=dq;if(!tieT.includes('start'))ties.delete(k);continue}
-          const n={m,tq,dq,h,f:fg&&fg<=5?fg:undefined};notes.push(n);if(tieT.includes('start'))ties.set(k,n)}
-        else if(tg==='direction'){const s=el.querySelector('sound[tempo]');if(s&&mi===0&&pi===0)tempo=+s.getAttribute('tempo')||tempo}}
-      mStart+=Math.max(maxc,0)/div})});
-  if(!notes.length)throw new Error('ما لقيت نوتات');
-  if(!notes.some(n=>n.h==='L')){notes.forEach(n=>n.h=n.m<60?'L':'R')}
-  const sb=60/tempo;const name=(doc.querySelector('work-title')||doc.querySelector('movement-title'))?.textContent?.trim();
-  return {notes:notes.map(n=>({m:n.m,t:n.tq*sb+1,d:Math.max(.05,n.dq*sb*.95),h:n.h,f:n.f,v:.7})),meas:measQ.map(q=>q*sb+1),name,tempo}}
+/* the MusicXML reader lives in mxl.js */
 {const inp=$('#stMidFile');inp.accept='.mid,.midi,audio/midi,.json,.mxl,.musicxml,.xml';const prev=inp.onchange;
  inp.onchange=async e=>{const f=e.target.files[0];if(!f||!/\.(mxl|musicxml|xml)$/i.test(f.name))return prev.call(inp,e);
-   try{const txt=/\.mxl$/i.test(f.name)?await unzipFirstScore(await f.arrayBuffer()):await f.text();const r=parseMusicXML(txt);SONG._meas=r.meas;setSong(r.notes,r.name||f.name.replace(/\.(mxl|musicxml|xml)$/i,''));location.hash='#studio';msg(`انفتحت النوتة · ${r.notes.length} نوتة · ${r.meas.length} مازورة`,4000)}catch(err){msg('ما قدرت أقرا النوتة: '+err.message,5000)}e.target.value=''}}
+   try{const txt=/\.mxl$/i.test(f.name)?await unzipFirstScore(await f.arrayBuffer()):await f.text();const r=parseMusicXML(txt);SONG._meas=r.meas;SONG._ped=r.notes.ped||[];SONG._measMap=r.measMap;setSong(r.notes,r.name||f.name.replace(/\.(mxl|musicxml|xml)$/i,''));location.hash='#studio';msg(`انفتحت النوتة · ${r.notes.length} نوتة · ${r.meas.length} مازورة`,4000)}catch(err){msg('ما قدرت أقرا النوتة: '+err.message,5000)}e.target.value=''}}
 
 /* ---------- falling-note styles ---------- */
 function noteShape(c,st,bx,y,bw,h,col,o){if(!col||col[0]!=='#')col=S.c1;if(window.NSHAPES&&NSHAPES[st]){c.globalAlpha=o.a??1;try{NSHAPES[st](c,bx,y,bw,h,col,o)}finally{c.globalAlpha=1;c.globalCompositeOperation='source-over';c.shadowBlur=0}return}const r=Math.min(o.r,bw/2),k=o.sc,G0=o.glow,A=o.a??1,lt=o.light;

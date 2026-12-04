@@ -2410,7 +2410,7 @@ function chordRegions(notes,meas){const out=[];if(!notes.length)return out;const
   segs.forEach(([a,b])=>{const pc=new Array(12).fill(0);let lo=999,hi=0,bass=null,bt=1e9;notes.forEach(n=>{const ov=Math.min(b,n.t+n.d)-Math.max(a,n.t);if(ov<=0)return;pc[n.m%12]+=ov;if(n.m<lo)lo=n.m;if(n.m>hi)hi=n.m;if(n.t<bt+.05&&(bass==null||n.m<bass)){bass=n.m;bt=Math.min(bt,n.t)}});
     const tot=pc.reduce((x,y)=>x+y,0);if(!tot)return;let best=null;for(let r=0;r<12;r++)for(const q of Q){const iv=q.slice(0,-1);const sc=iv.reduce((x,k)=>x+pc[(r+k)%12],0)/tot-(iv.length>3?.08:0)+(bass!=null&&bass%12===r?.08:0);if(!best||sc>best.sc)best={sc,name:NM[r]+q[q.length-1]}}
     if(best&&best.sc>.55){const prev=out[out.length-1];if(prev&&prev.name===best.name&&Math.abs(prev.e-a)<.01){prev.e=b;prev.lo=Math.min(prev.lo,lo);prev.hi=Math.max(prev.hi,hi)}else out.push({t:a,e:b,name:best.name,lo,hi})}});return out}
-function setSong(notes,name,audio){SONG.meas=SONG._meas||[];SONG.ped=SONG._ped||[];SONG._ped=null;SONG.soft=SONG._soft||[];SONG._soft=null;SONG.perf=SONG._perf||null;SONG._perf=null;try{SONG.chords=chordRegions(notes.slice().sort((a,b)=>a.t-b.t),SONG.meas)}catch(e){SONG.chords=null}SONG._meas=null;SONG.lib=SONG._lib||null;SONG._lib=null;try{$('#sgVerW').hidden=!SONG.lib}catch(e){}SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
+function setSong(notes,name,audio){SONG.meas=SONG._meas||[];SONG.measMap=SONG._measMap||null;SONG._measMap=null;SONG.ped=SONG._ped||[];SONG._ped=null;SONG.soft=SONG._soft||[];SONG._soft=null;SONG.perf=SONG._perf||null;SONG._perf=null;try{SONG.chords=chordRegions(notes.slice().sort((a,b)=>a.t-b.t),SONG.meas)}catch(e){SONG.chords=null}SONG._meas=null;SONG.lib=SONG._lib||null;SONG._lib=null;try{$('#sgVerW').hidden=!SONG.lib}catch(e){}SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
   $('#songBar').hidden=false;$('#stPlay').disabled=false;{const sel=$('#stSong');let o=$('option[value="custom"]',sel);if(!o){o=document.createElement('option');o.value='custom';sel.insertBefore(o,sel.children[1])}o.textContent='أغنيتك: '+name;sel.value='custom'}$('#sgAudio').hidden=!SONG.audio;$('#sgAudVolW').hidden=!SONG.audio;try{updMeasUI()}catch(e){}updSongUI();showScore();msg(name+' جاهزة. اضغط تشغيل.');try{if(SHEET.on)setTimeout(()=>sheetLoad(),30)}catch(e){}}
 Object.values(DEMOS).forEach(d=>{if(!d.meas){const L=Math.max(...d.n.map(n=>n[1]+n[2]));d.meas=[...Array(Math.ceil(L/4))].map((_,i)=>i*4)}});
 /* demos: the two built-in beginner songs; everything else comes from the library (library.js) */
@@ -2427,9 +2427,9 @@ function parseMidi(buf){const d=new DataView(buf);let p=0;const str=n=>{let s=''
   const vlq=()=>{let v=0,b;do{b=d.getUint8(p++);v=(v<<7)|(b&127)}while(b&128);return v};
   if(str(4)!=='MThd')throw new Error('مو ملف MIDI');const hl=u32(),fmt=u16(),nt=u16(),div=u16();p=8+hl;const evs=[];let trackNotes=[];
   for(let ti=0;ti<nt&&p<buf.byteLength;ti++){if(str(4)!=='MTrk')break;const len=u32(),end=p+len;let tick=0,rs=0,cnt=0;
-    while(p<end){tick+=vlq();let st=d.getUint8(p);if(st&128){p++;rs=st}else st=rs;const ty=st&0xf0,ch=st&15;
+    while(p<end){tick+=vlq();let st=d.getUint8(p);if(st&128){p++;if(st<0xf0)rs=st}else st=rs;const ty=st&0xf0,ch=st&15;
       if(st===0xff){const mt=d.getUint8(p++),ml=vlq();if(mt===0x51)evs.push({tick,k:'tempo',v:(d.getUint8(p)<<16)|(d.getUint8(p+1)<<8)|d.getUint8(p+2)});p+=ml}
-      else if(st===0xf0||st===0xf7){p+=vlq()}
+      else if(st===0xf0||st===0xf7){/* read the length first: `p+=vlq()` used p from before the length byte, so every SysEx shifted the rest of the track (a piano part started 41 minutes late) */const sl=vlq();p+=sl}
       else if(ty===0x90||ty===0x80){const m=d.getUint8(p++),v=d.getUint8(p++);if(ch!==9){evs.push({tick,k:(ty===0x90&&v>0)?'on':'off',m,v,tr:ti,ch});if(ty===0x90&&v>0)cnt++}}
       else if(ty===0xb0){const cc=d.getUint8(p++),cv=d.getUint8(p++);if(cc===64&&ch!==9)evs.push({tick,k:'ped',v:cv})}else if(ty===0xa0||ty===0xe0){p+=2}else if(ty===0xc0||ty===0xd0){p+=1}else p++}
     p=end;if(cnt)trackNotes.push(ti)}
@@ -2890,30 +2890,10 @@ async function unzipFirstScore(buf){const u=new Uint8Array(buf),dv=new DataView(
     const ds=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(ds).text()};
   let target=null;const cont=files.find(f=>f.name==='META-INF/container.xml');if(cont){const m=(await read(cont)).match(/full-path="([^"]+)"/);if(m)target=files.find(f=>f.name===m[1])}
   target=target||files.find(f=>/\.(musicxml|xml)$/i.test(f.name)&&!f.name.startsWith('META-INF'));if(!target)throw new Error('ما لقيت نوتة داخل الملف');return read(target)}
-function parseMusicXML(txt){const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.querySelector('parsererror'))throw new Error('الملف مو MusicXML صحيح');
-  const parts=[...doc.querySelectorAll('part')];if(!parts.length)throw new Error('ما فيه أجزاء');const STEP={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
-  let tempo=+(doc.querySelector('sound[tempo]')?.getAttribute('tempo')||0)||100;const notes=[],measQ=[];let twoStaff=false;
-  parts.slice(0,2).forEach((part,pi)=>{let div=1,mStart=0;const ties=new Map();
-    [...part.querySelectorAll(':scope>measure')].forEach((meas,mi)=>{let cur=0,maxc=0,lastStart=0;if(pi===0)measQ.push(mStart);
-      for(const el of meas.children){const tg=el.tagName;
-        if(tg==='attributes'){const d=el.querySelector('divisions');if(d)div=+d.textContent||div;const sv=el.querySelector('staves');if(sv&&+sv.textContent>1)twoStaff=true}
-        else if(tg==='backup'){cur-=+el.querySelector('duration').textContent}
-        else if(tg==='forward'){cur+=+el.querySelector('duration').textContent;maxc=Math.max(maxc,cur)}
-        else if(tg==='note'){if(el.querySelector('grace'))continue;const dur=+(el.querySelector(':scope>duration')?.textContent||0),isCh=!!el.querySelector(':scope>chord');const st=isCh?lastStart:cur;if(!isCh){lastStart=cur;cur+=dur;maxc=Math.max(maxc,cur)}
-          const pt=el.querySelector(':scope>pitch');if(!pt)continue;const m=12*(+pt.querySelector('octave').textContent+1)+STEP[pt.querySelector('step').textContent.trim()]+(+(pt.querySelector('alter')?.textContent||0));
-          const staff=+(el.querySelector(':scope>staff')?.textContent||1),h=parts.length>1&&!twoStaff?(pi?'L':'R'):(staff>=2?'L':'R');
-          const tq=(mStart+st/div),dq=dur/div,tieT=[...el.querySelectorAll(':scope>tie')].map(t=>t.getAttribute('type')),fg=+(el.querySelector('fingering')?.textContent||0)||undefined;
-          const k=m+h;if(tieT.includes('stop')&&ties.has(k)){const prev=ties.get(k);prev.dq+=dq;if(!tieT.includes('start'))ties.delete(k);continue}
-          const n={m,tq,dq,h,f:fg&&fg<=5?fg:undefined};notes.push(n);if(tieT.includes('start'))ties.set(k,n)}
-        else if(tg==='direction'){const s=el.querySelector('sound[tempo]');if(s&&mi===0&&pi===0)tempo=+s.getAttribute('tempo')||tempo}}
-      mStart+=Math.max(maxc,0)/div})});
-  if(!notes.length)throw new Error('ما لقيت نوتات');
-  if(!notes.some(n=>n.h==='L')){notes.forEach(n=>n.h=n.m<60?'L':'R')}
-  const sb=60/tempo;const name=(doc.querySelector('work-title')||doc.querySelector('movement-title'))?.textContent?.trim();
-  return {notes:notes.map(n=>({m:n.m,t:n.tq*sb+1,d:Math.max(.05,n.dq*sb*.95),h:n.h,f:n.f,v:.7})),meas:measQ.map(q=>q*sb+1),name,tempo}}
+/* the MusicXML reader lives in mxl.js */
 {const inp=$('#stMidFile');inp.accept='.mid,.midi,audio/midi,.json,.mxl,.musicxml,.xml';const prev=inp.onchange;
  inp.onchange=async e=>{const f=e.target.files[0];if(!f||!/\.(mxl|musicxml|xml)$/i.test(f.name))return prev.call(inp,e);
-   try{const txt=/\.mxl$/i.test(f.name)?await unzipFirstScore(await f.arrayBuffer()):await f.text();const r=parseMusicXML(txt);SONG._meas=r.meas;setSong(r.notes,r.name||f.name.replace(/\.(mxl|musicxml|xml)$/i,''));location.hash='#studio';msg(`انفتحت النوتة · ${r.notes.length} نوتة · ${r.meas.length} مازورة`,4000)}catch(err){msg('ما قدرت أقرا النوتة: '+err.message,5000)}e.target.value=''}}
+   try{const txt=/\.mxl$/i.test(f.name)?await unzipFirstScore(await f.arrayBuffer()):await f.text();const r=parseMusicXML(txt);SONG._meas=r.meas;SONG._ped=r.notes.ped||[];SONG._measMap=r.measMap;setSong(r.notes,r.name||f.name.replace(/\.(mxl|musicxml|xml)$/i,''));location.hash='#studio';msg(`انفتحت النوتة · ${r.notes.length} نوتة · ${r.meas.length} مازورة`,4000)}catch(err){msg('ما قدرت أقرا النوتة: '+err.message,5000)}e.target.value=''}}
 
 /* ---------- falling-note styles ---------- */
 function noteShape(c,st,bx,y,bw,h,col,o){if(!col||col[0]!=='#')col=S.c1;if(window.NSHAPES&&NSHAPES[st]){c.globalAlpha=o.a??1;try{NSHAPES[st](c,bx,y,bw,h,col,o)}finally{c.globalAlpha=1;c.globalCompositeOperation='source-over';c.shadowBlur=0}return}const r=Math.min(o.r,bw/2),k=o.sc,G0=o.glow,A=o.a??1,lt=o.light;
@@ -3063,6 +3043,167 @@ function skBlack(c,m,col,need){const {kbTop:T0,kbH:H,x,w,sc}=G,X=x[m],W=w[m],BH=
   if(!col){c.fillStyle='rgba(255,255,255,.13)';c.fillRect(X+W*.2,T0+BH*.05,W*.16,BH*.82);c.fillStyle='rgba(255,255,255,.07)';c.fillRect(X+W*.12,T0+BH*.88,W*.76,BH*.06)}
   if(need){c.fillStyle='rgba(255,215,80,.7)';c.fillRect(X,T0,W,BH)}}
 rng('#stUnder','under',v=>v+'%',()=>{geom()});if(S.under==null){S.under=50}
+
+/* ---------- MusicXML reader v2: play the score the way MuseScore plays it ----------
+   Before this the reader went through the bars once, top to bottom, with one tempo and every note at the same loudness.
+   Now: repeats, 1st/2nd endings, D.C. / D.S. / To Coda / Fine are followed; every tempo change counts; written dynamics
+   (pp…ff, crescendo/diminuendo, accents, sfz) set the loudness; the written pedal is used; staccato is short and tenuto full;
+   tremolos repeat; grace notes come just before their note; rolled chords roll; fermatas hold. Two voices that share one
+   notehead (the same key at the same moment) are played once, so nothing is struck twice and practice mode never asks for a
+   key twice. Everything is returned in seconds (from 1 s, like before) plus a quarter-note map for the expression model. */
+const MXL_DYN={pppp:.2,ppp:.26,pp:.33,p:.42,mp:.5,mf:.58,f:.68,ff:.78,fff:.86,ffff:.92};
+/* names MuseScore and friends leave in an untitled score: never show these as the song name */
+const MXL_PLACEHOLDER=/^\s*(untitled( score)?|title|score|partitura( sin t[ií]tulo)?|sans titre|ohne titel|senza titolo|titolo|sem t[ií]tulo|composition|new score)\s*$/i;
+function mxlTitle(doc){const pick=s=>{const x=(s||'').trim();return x&&!MXL_PLACEHOLDER.test(x)?x:''};
+  let t=pick(doc.querySelector('work>work-title')?.textContent)||pick(doc.querySelector('movement-title')?.textContent);if(t)return t;
+  const cr=[...doc.querySelectorAll('credit')];const typed=cr.find(c=>/title/i.test(c.querySelector('credit-type')?.textContent||''));if(typed)t=pick(typed.querySelector('credit-words')?.textContent);if(t)return t;
+  /* the biggest words on the first page are the title */
+  let best='',size=0;for(const c of cr){for(const w of c.querySelectorAll('credit-words')){const s=parseFloat(w.getAttribute('font-size')||'0'),x=pick(w.textContent);if(x&&x.length<80&&s>size){size=s;best=x}}}
+  if(best)return best;const first=cr.map(c=>pick(c.querySelector('credit-words')?.textContent)).find(x=>x&&x.length<80);return first||''}
+function parseMusicXML(txt){
+  const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.querySelector('parsererror'))throw new Error('الملف مو MusicXML صحيح');
+  let parts=[...doc.querySelectorAll('part')];if(!parts.length)throw new Error('ما فيه أجزاء');
+  const STEP={C:0,D:2,E:4,F:5,G:7,A:9,B:11},txtOf=(el,s)=>el.querySelector(s)?.textContent;
+  /* which parts are the piano: grand-staff parts if there are any, otherwise everything except a sung line; two at most */
+  const pname=new Map([...doc.querySelectorAll('score-part')].map(sp=>[sp.getAttribute('id'),sp.querySelector('part-name')?.textContent||'']));
+  const nStaves=p=>Math.max(1,...[...p.querySelectorAll('attributes>staves')].map(x=>+x.textContent||1));
+  const grand=parts.filter(p=>nStaves(p)>=2);
+  if(grand.length)parts=grand;else{const nv=parts.filter(p=>!/voice|vocal|sopran|singer|vox|chant|canto|lyric/i.test(pname.get(p.getAttribute('id'))||''));if(nv.length)parts=nv}
+  parts=parts.slice(0,2);const twoStaff=parts.some(p=>nStaves(p)>=2);
+  const MM=[],EV=[],NT=[];
+  parts.forEach((part,pi)=>{let div=1,beats=4,btype=4;
+    [...part.querySelectorAll(':scope>measure')].forEach((meas,mi)=>{
+      const R=MM[mi]||(MM[mi]={num:meas.getAttribute('number')||String(mi+1),len:0,ts:null});let cur=0,maxc=0,last=0;
+      const at=el=>{const o=el.querySelector(':scope>offset');return (cur+(o&&o.getAttribute('sound')==='yes'?(+o.textContent||0):0))/div};
+      for(const el of meas.children){const tg=el.tagName;
+        if(tg==='attributes'){const d=el.querySelector('divisions');if(d)div=+d.textContent||div;const tb=el.querySelector('time>beats'),tt=el.querySelector('time>beat-type');
+          if(tb&&tt){beats=tb.textContent.split('+').reduce((a,b)=>a+(+b||0),0)||beats;btype=+tt.textContent||btype}}
+        else if(tg==='backup')cur-=+(txtOf(el,'duration')||0);
+        else if(tg==='forward'){cur+=+(txtOf(el,'duration')||0);maxc=Math.max(maxc,cur)}
+        else if(tg==='barline'){const rp=el.querySelector('repeat'),en=el.querySelector('ending');if(pi!==0)continue;
+          if(rp){if(rp.getAttribute('direction')==='forward')R.repF=1;else{R.repB=1;R.times=Math.max(2,+(rp.getAttribute('times')||2)||2)}}
+          if(en){if(en.getAttribute('type')==='start')R.endS=(en.getAttribute('number')||'1').split(/[^0-9]+/).map(Number).filter(x=>x>0);else R.endE=1}}
+        else if(tg==='direction'||tg==='sound'){const q=at(el),snds=tg==='sound'?[el]:[...el.querySelectorAll('sound')];
+          for(const s of snds){const tp=parseFloat(s.getAttribute('tempo'));if(tp>0)EV.push({mi,q,k:'tempo',v:tp});
+            if(s.getAttribute('segno'))R.segno=1;if(s.getAttribute('coda'))R.coda=1;if(s.getAttribute('dacapo')==='yes')R.dc=1;if(s.getAttribute('dalsegno'))R.ds=1;if(s.getAttribute('tocoda'))R.toc=1;if(s.getAttribute('fine'))R.fine=1;
+            const dp=s.getAttribute('damper-pedal');if(dp&&!el.querySelector('direction-type>pedal'))EV.push({mi,q,k:'ped',v:dp==='no'?'stop':'start'})}
+          if(tg!=='direction')continue;
+          if(!snds.some(s=>parseFloat(s.getAttribute('tempo'))>0)){const mt=el.querySelector('metronome');const pm=mt&&parseFloat(txtOf(mt,'per-minute'));
+            if(pm>0){const u={whole:4,half:2,quarter:1,eighth:.5,'16th':.25}[(txtOf(mt,'beat-unit')||'quarter').trim()]||1;EV.push({mi,q,k:'tempo',v:pm*u*(mt.querySelector('beat-unit-dot')?1.5:1)})}}
+          for(const dy of el.querySelectorAll('direction-type>dynamics>*')){const k=dy.tagName==='other-dynamics'?(dy.textContent||'').trim():dy.tagName;
+            if(MXL_DYN[k]!=null)EV.push({mi,q,k:'dyn',v:MXL_DYN[k]});else if(/^(sfz|sf|sffz|fz|rfz|rf|sfp|sfpp|fp|fz)$/.test(k)){EV.push({mi,q,k:'acc',v:.14});if(/p+$/.test(k))EV.push({mi,q:q+.001,k:'dyn',v:k.endsWith('pp')?MXL_DYN.pp:MXL_DYN.p})}}
+          const wd=el.querySelector('direction-type>wedge');if(wd)EV.push({mi,q,k:'wedge',v:wd.getAttribute('type')});
+          for(const w of el.querySelectorAll('direction-type>words')){const x=(w.textContent||'').trim();
+            if(/^cresc/i.test(x))EV.push({mi,q,k:'wedge',v:'crescendo',soft:1});else if(/^(dim|decresc)/i.test(x))EV.push({mi,q,k:'wedge',v:'diminuendo',soft:1});
+            if(/\bD\.\s?C\.|da capo/i.test(x))R.dcw=1;if(/\bD\.\s?S\.|dal segno/i.test(x))R.dsw=1;if(/to coda/i.test(x))R.tocw=1;if(/^fine$/i.test(x))R.finew=1}
+          if(el.querySelector('direction-type>segno'))R.segno=1;if(el.querySelector('direction-type>coda'))R.codaSign=1;
+          const pd=el.querySelector('direction-type>pedal');if(pd){const ty=pd.getAttribute('type');EV.push({mi,q,k:'ped',v:ty==='resume'?'start':ty==='discontinue'?'stop':ty})}}
+        else if(tg==='note'){const grace=el.querySelector(':scope>grace'),cue=el.querySelector(':scope>cue'),dur=+(txtOf(el,':scope>duration')||0),isCh=!!el.querySelector(':scope>chord');
+          const st=isCh?last:cur;if(!isCh&&!grace){last=cur;cur+=dur;maxc=Math.max(maxc,cur)}
+          const no=el.querySelector(':scope>notations'),ferm=!!(no&&no.querySelector('fermata'));const pt=el.querySelector(':scope>pitch');
+          if(!pt||cue){if(ferm&&!isCh&&!grace)NT.push({mi,q:st/div,dq:dur/div,rest:1,ferm:1});continue}
+          const m=12*(+txtOf(pt,'octave')+1)+STEP[(txtOf(pt,'step')||'C').trim()]+Math.round(+(txtOf(pt,'alter')||0));
+          const staff=+(txtOf(el,':scope>staff')||1),voice=txtOf(el,':scope>voice')||'1',h=parts.length>1&&!twoStaff?(pi?'L':'R'):(staff>=2?'L':'R');
+          const ar=no&&no.querySelector('articulations'),orn=no&&no.querySelector('ornaments'),tr=orn&&orn.querySelector('tremolo'),arp=no&&no.querySelector('arpeggiate'),fg=+(txtOf(el,'fingering')||0)||undefined;
+          NT.push({mi,pi,q:(grace?cur:st)/div,dq:dur/div,m,h,staff,voice,ties:[...el.querySelectorAll(':scope>tie')].map(t=>t.getAttribute('type')),
+            stac:ar?(ar.querySelector('staccatissimo')?.3:ar.querySelector('spiccato')?.35:ar.querySelector('staccato')?.45:0):0,ten:!!(ar&&ar.querySelector('tenuto')),
+            acc:ar?(ar.querySelector('strong-accent')?.14:ar.querySelector('accent')?.09:0):0,ferm,grace:grace?{slash:grace.getAttribute('slash')==='yes'}:null,
+            trem:tr?{type:tr.getAttribute('type')||'single',n:Math.max(1,Math.min(4,+(tr.textContent||3)||3))}:null,arp:arp?(arp.getAttribute('direction')==='down'?-1:1):0,arpN:arp?(arp.getAttribute('number')||'')+'|'+(parts.length>1&&!twoStaff?pi:''):'',f:fg&&fg<=5?fg:undefined})}}
+      R.len=Math.max(R.len,maxc/div);if(pi===0&&!R.ts){R.ts=beats+'/'+btype;R.tsQ=beats*4/btype}})});
+  if(!NT.some(n=>!n.rest))throw new Error('ما لقيت نوتات');
+  const nM=MM.length;MM.forEach(R=>{if(!(R.len>0))R.len=R.tsQ||4});
+  /* tremolos become the notes they stand for */
+  {const out=[],used=new Set();const val=n=>.5/2**(n-1);
+    NT.forEach((n,i)=>{if(used.has(i))return;const T=n.trem;if(!T||n.grace||n.rest){out.push(n);return}
+      if(T.type==='single'){const v=val(T.n),c=Math.max(1,Math.round(n.dq/v));for(let k=0;k<c;k++)out.push({...n,q:n.q+k*v,dq:n.dq/c,ties:k===0?n.ties.filter(t=>t==='stop'):k===c-1?n.ties.filter(t=>t==='start'):[],trem:null});return}
+      if(T.type==='start'){const A=NT.map((x,j)=>j).filter(j=>!used.has(j)&&NT[j].mi===n.mi&&NT[j].voice===n.voice&&NT[j].staff===n.staff&&Math.abs(NT[j].q-n.q)<1e-6&&NT[j].trem&&NT[j].trem.type==='start');
+        const q2=n.q+n.dq,B=NT.map((x,j)=>j).filter(j=>!used.has(j)&&NT[j].mi===n.mi&&NT[j].voice===n.voice&&NT[j].staff===n.staff&&Math.abs(NT[j].q-q2)<1e-6&&NT[j].trem&&NT[j].trem.type==='stop');
+        if(!B.length){out.push({...n,trem:null});return}A.forEach(j=>used.add(j));B.forEach(j=>used.add(j));const tot=n.dq+NT[B[0]].dq,v=val(T.n),c=Math.max(2,Math.round(tot/v));
+        for(let k=0;k<c;k++)for(const j of (k%2?B:A))out.push({...NT[j],q:n.q+k*tot/c,dq:tot/c,ties:[],trem:null});return}
+      out.push({...n,trem:null})});NT.length=0;NT.push(...out)}
+  /* the order the bars are played in */
+  const segnoI=MM.findIndex(R=>R.segno),tocI=MM.findIndex(R=>R.toc||R.tocw);let codaT=MM.findIndex(R=>R.coda);
+  if(codaT<0)for(let i=nM-1;i>Math.max(0,tocI);i--)if(MM[i].codaSign){codaT=i;break}
+  const repStart=i0=>{for(let j=i0;j>=0;j--){if(MM[j].repF)return j;if(j<i0&&MM[j].repB)return j+1}return 0};
+  /* an ending bracket runs to its own end mark, or to the repeat barline it closes with, or up to the next bracket */
+  const blockEnd=i0=>{let j=i0;while(j<nM-1&&!MM[j].endE&&!MM[j].repB&&!(MM[j+1]&&MM[j+1].endS))j++;return j};
+  const order=[];{let i=0,pass=1,jumped=false,guard=0;const done=new Map();
+    while(i<nM&&guard++<nM*8){const R=MM[i];
+      if(R.endS){const e=blockEnd(i),nx=MM[e+1],lastOfGroup=!(nx&&nx.endS);const take=jumped?lastOfGroup:R.endS.includes(pass);if(!take){i=e+1;continue}}
+      order.push(i);
+      if(R.repB&&!jumped){const n=done.get(i)||1;if(n<R.times){done.set(i,n+1);pass=n+1;i=repStart(i);continue}done.delete(i);pass=1}
+      else if(R.endE&&!jumped)pass=1;
+      if(jumped&&(R.fine||R.finew))break;
+      if(jumped&&(R.toc||R.tocw)&&codaT>i){i=codaT;continue}
+      if(!jumped&&(R.ds||R.dsw)&&segnoI>=0){jumped=true;pass=1;i=segnoI;continue}
+      if(!jumped&&(R.dc||R.dcw)&&!(R.ds||R.dsw)){jumped=true;pass=1;i=0;continue}
+      i++}}
+  if(!order.length)for(let i=0;i<nM;i++)order.push(i);
+  /* score positions (bars in written order) carry tempo and loudness; played positions carry time */
+  const Ps=[];{let p=0;MM.forEach((R,i)=>{Ps[i]=p;p+=R.len})}
+  const occ=[];{let Q=0;for(const mi of order){occ.push({mi,Q});Q+=MM[mi].len}}const Qend=occ.length?occ[occ.length-1].Q+MM[order[order.length-1]].len:0;
+  const evAt=k=>EV.filter(e=>e.k===k).map(e=>({...e,P:Ps[e.mi]+e.q})).sort((a,b)=>a.P-b.P);
+  const TEMPO=evAt('tempo'),DYN=evAt('dyn'),ACC=evAt('acc'),WED=evAt('wedge');
+  const tempoAt=P=>{let v=TEMPO.length&&TEMPO[0].P<=1e-6?TEMPO[0].v:120;for(const e of TEMPO){if(e.P<=P+1e-6)v=e.v;else break}return Math.max(20,Math.min(400,v))};
+  /* quarter → seconds over the played order, with every tempo change and the fermata holds */
+  const brk=[];{let sec=0;for(const o of occ){const R=MM[o.mi],p0=Ps[o.mi];const inner=TEMPO.filter(e=>e.P>p0+1e-6&&e.P<p0+R.len-1e-6).map(e=>e.P-p0);let qa=0,bpm=tempoAt(p0);brk.push([o.Q,sec,bpm]);
+      for(const qi of [...inner,R.len]){sec+=(qi-qa)*60/bpm;qa=qi;if(qi<R.len){bpm=tempoAt(p0+qi);brk.push([o.Q+qi,sec,bpm])}}}brk.push([Qend,sec,brk.length?brk[brk.length-1][2]:120])}
+  const secRaw=Q=>{let lo=0,hi=brk.length-1;if(Q<=brk[0][0])return brk[0][1]+(Q-brk[0][0])*60/brk[0][2];if(Q>=brk[hi][0])return brk[hi][1]+(Q-brk[hi][0])*60/brk[hi][2];while(hi-lo>1){const m=(lo+hi)>>1;if(brk[m][0]<=Q)lo=m;else hi=m}return brk[lo][1]+(Q-brk[lo][0])*60/brk[lo][2]};
+  /* every note at its played position */
+  const byM=new Map();NT.forEach((n,i)=>{n._i=i;(byM.get(n.mi)||byM.set(n.mi,[]).get(n.mi)).push(n)});
+  const all=[];occ.forEach((o,k)=>{for(const n of byM.get(o.mi)||[])all.push({...n,Q:o.Q+n.q,P:Ps[o.mi]+n.q,occ:k})});
+  all.sort((a,b)=>a.Q-b.Q||a._i-b._i);
+  /* a fermata stretches its own note (smoothly, so nothing slips across the hold): extra time spread over the held note */
+  const holds=new Map();all.forEach(n=>{if(!n.ferm||n.grace||!(n.dq>0))return;const e=n.Q+n.dq,raw=secRaw(e)-secRaw(n.Q),x=n.rest?Math.max(.3,Math.min(1.2,raw*.6)):Math.max(.35,Math.min(1.6,raw*.8));
+    const k=Math.round(e*1000),o=holds.get(k);holds.set(k,{s:Math.max(o?o.s:-1e9,n.Q),e,x:Math.max(o?o.x:0,x)})});
+  const HQ=[...holds.values()].sort((a,b)=>a.s-b.s);
+  const sec=Q=>{let s=secRaw(Q);for(const h of HQ){if(h.s>=Q)break;s+=h.x*Math.min(1,(Q-h.s)/Math.max(1e-6,h.e-h.s))}return s+1};
+  /* the map the expression model uses to put its quarters back onto this score's own clock */
+  const qmap=[...new Set([...brk.map(b=>b[0]),...HQ.flatMap(h=>[h.s,h.e])].map(q=>Math.round(q*1e6)/1e6))].sort((a,b)=>a-b).map(q=>[q,sec(q)]);
+  /* ties, in the order things are heard */
+  const open=new Map(),notes=[];
+  for(const n of all){if(n.rest)continue;if(n.grace){notes.push(n);continue}const key=n.m+n.h;
+    if(n.ties.includes('stop')){const L=open.get(key)||[];const j=L.findIndex(p=>Math.abs(p.Q+p.dq-n.Q)<1e-3);if(j>=0){const p=L[j];p.dq+=n.dq;p.ferm=p.ferm||n.ferm;if(!n.ties.includes('start'))L.splice(j,1);continue}}
+    notes.push(n);if(n.ties.includes('start'))(open.get(key)||open.set(key,[]).get(key)).push(n)}
+  /* loudness from the written dynamics: the last marking, ramped through crescendo/diminuendo */
+  const baseAt=P=>{let v=null;for(const e of DYN){if(e.P<=P+1e-6)v=e.v;else break}return v};
+  /* before the first marking a score plays at a plain mezzo-forte, like MuseScore does */
+  const firstDyn=.6;
+  const wedges=[];{let st=null;for(const w of WED){if(w.v==='crescendo'||w.v==='diminuendo'){if(st&&st.soft)wedges.push({P1:st.P,P2:w.P,dir:st.v});st=w}else if(w.v==='stop'&&st){wedges.push({P1:st.P,P2:Math.max(w.P,st.P+.5),dir:st.v});st=null}}
+    if(st)wedges.push({P1:st.P,P2:st.P+4,dir:st.v})}
+  wedges.forEach(w=>{if(w.P2-w.P1<.25)w.P2=w.P1+.25;const nx=DYN.find(e=>e.P>=w.P2-1e-3&&e.P<=w.P2+8);const b=baseAt(w.P1)??firstDyn;w.b=b;w.tgt=nx?nx.v:Math.max(.2,Math.min(.92,b+(w.dir==='crescendo'?.1:-.1)))});
+  const levelAt=P=>{let v=baseAt(P)??firstDyn;for(let i=wedges.length-1;i>=0;i--){const w=wedges[i];if(w.P1>P+1e-6)continue;if(DYN.some(e=>e.P>w.P1+1e-3&&e.P<=P+1e-6))break;
+      v=P<=w.P2?w.b+(w.tgt-w.b)*(P-w.P1)/(w.P2-w.P1):w.tgt;break}return v};
+  const accAt=P=>{let a=0;for(const e of ACC){if(Math.abs(e.P-P)<1e-3)a=Math.max(a,e.v);if(e.P>P+.01)break}return a};
+  const hasDyn=DYN.length>0||wedges.length>0;
+  let out=notes.filter(n=>!n.grace).map(n=>{const t=sec(n.Q),fullEnd=sec(n.Q+n.dq);const frac=n.stac||(n.ten?1:.95);let d=n.stac?sec(n.Q+n.dq*frac)-t:(fullEnd-t)*frac;
+    const v=Math.max(.12,Math.min(.97,(hasDyn?levelAt(n.P):.7)+(hasDyn?n.acc+accAt(n.P):0)));return {m:n.m,t,d:Math.max(.05,d),h:n.h,f:n.f,v,q:n.Q,dq:n.dq*frac,arp:n.arp,arpN:n.arpN,staff:n.staff,voice:n.voice,occ:n.occ}});
+  /* the same key written twice at the same moment (two voices sharing a notehead) sounds once: the longer one stays */
+  {const g=new Map();out.forEach(n=>{const k=Math.round(n.t*1000)+'|'+n.m;const o=g.get(k);if(!o||n.d>o.d)g.set(k,n)});out=[...g.values()]}
+  /* grace notes just before their note */
+  {const gr=new Map();notes.filter(n=>n.grace).forEach(n=>{const k=n.occ+'|'+n.staff+'|'+n.voice+'|'+n.Q.toFixed(4);(gr.get(k)||gr.set(k,[]).get(k)).push(n)});
+    gr.forEach(L=>{const t0=sec(L[0].Q),spq=Math.max(.05,sec(L[0].Q+.25)-t0)/.25,g=Math.min(L.every(n=>n.grace.slash)?.06:.09,.3/L.length);
+      L.forEach((n,i)=>{const back=(L.length-i)*g;out.push({m:n.m,t:t0-back,d:g*.95,h:n.h,f:n.f,v:Math.max(.12,(hasDyn?levelAt(n.P):.7)*.85),q:n.Q-back/spq,dq:g/spq,grace:1})})})}
+  /* rolled chords: lowest first (or highest, if the roll goes down) */
+  {const ag=new Map();out.forEach(n=>{if(!n.arp)return;const k=Math.round(n.t*1000)+'|'+n.arpN;(ag.get(k)||ag.set(k,[]).get(k)).push(n)});
+    ag.forEach(L=>{if(L.length<2)return;L.sort((a,b)=>(a.m-b.m)*L[0].arp);const s=Math.min(.035,.24/(L.length-1)),spq=Math.max(.05,sec(L[0].q+.25)-L[0].t)/.25;L.forEach((n,i)=>{const o=i*s;n.t+=o;n.d=Math.max(.05,n.d-o);n.q+=o/spq})})}
+  out.sort((a,b)=>a.t-b.t||a.m-b.m);out.forEach(n=>{delete n.arp;delete n.arpN;delete n.staff;delete n.voice;delete n.occ});
+  if(!out.some(n=>n.h==='L'))out.forEach(n=>n.h=n.m<60?'L':'R');
+  /* the written pedal: a stop and a start at the same moment is a change, made just after the new notes sound */
+  const ped=[];{const evs=[];occ.forEach(o=>{for(const e of EV)if(e.k==='ped'&&e.mi===o.mi)evs.push({Q:o.Q+e.q,v:e.v})});evs.sort((a,b)=>a.Q-b.Q);
+    const byQ=new Map();evs.forEach(e=>{const k=Math.round(e.Q*1000);(byQ.get(k)||byQ.set(k,new Set()).get(k)).add(e.v)});let down=false;
+    [...byQ.entries()].sort((a,b)=>a[0]-b[0]).forEach(([k,S])=>{const Q=k/1000,t=sec(Q);
+      if(S.has('change')||(S.has('stop')&&S.has('start'))||(S.has('start')&&down)){if(down)ped.push({t:t+.01,on:false,q:Q});ped.push({t:t+.09,on:true,q:Q+.01});down=true}
+      else if(S.has('start')){ped.push({t:t+.02,on:true,q:Q});down=true}else if(S.has('stop')&&down){ped.push({t,on:false,q:Q});down=false}});
+    if(down)ped.push({t:sec(Qend)+.3,on:false,q:Qend})}
+  out.ped=ped;out.dyn=hasDyn;
+  const tsCount=new Map();order.forEach(mi=>{const t=MM[mi].ts||'4/4';tsCount.set(t,(tsCount.get(t)||0)+MM[mi].len)});const ts=[...tsCount.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||'4/4';
+  return {notes:out,meas:occ.map(o=>sec(o.Q)),measQ:occ.map(o=>o.Q),measMap:order.slice(),measNum:order.map(i=>MM[i].num),qmap,ts,name:mxlTitle(doc),tempo:tempoAt(0),
+    unrolled:order.length!==nM||order.some((x,i)=>x!==i)}}
+/* quarter (on the score's played clock) → seconds, from the reader's map */
+function qmapF(qmap){return q=>{let lo=0,hi=qmap.length-1;if(q<=qmap[0][0]){const [a,b]=[qmap[0],qmap[Math.min(1,hi)]];return a[1]+(q-a[0])*((b[1]-a[1])/((b[0]-a[0])||1))}
+  if(q>=qmap[hi][0]){const a=qmap[hi-1]||qmap[hi],b=qmap[hi];return b[1]+(q-b[0])*((b[1]-a[1])/((b[0]-a[0])||1))}
+  while(hi-lo>1){const m=(lo+hi)>>1;if(qmap[m][0]<=q)lo=m;else hi=m}const a=qmap[lo],b=qmap[hi];return a[1]+(q-a[0])*(b[1]-a[1])/((b[0]-a[0])||1)}}
 
 /* ================= big library: catalog + lazy note packs + versions ================= */
 const TY={c:'كلاسيك',r:'راغتايم',h:'كورالات باخ (قراءة)',f:'ألحان شعبية',s:'أغاني وأفلام',e:'تمارين تقنية'};
@@ -3258,7 +3399,7 @@ function expressModel1(N,meas,bpm,it,opt={}){const end=Math.max(...N.map(n=>n.t+
     t+=isMel?-.012:isBass?-.004:.004;t+=(R()-.5)*.012;
     if(isMel){d*=1.06}else d*=.95;
     return {...n,t,d:Math.max(.05,d),v:Math.max(.16,Math.min(.94,v))}});
-  const ped=PEDAL_STYLE(it)&&opt.pedal!==false?autoPedal(N,M,tm,PEDAL_STYLE(it),bpm):[];
+  const ped=PEDAL_STYLE(it)&&opt.pedal!==false?autoPedal(N,M,tm,PEDAL_STYLE(it),bpm,it&&it.ts):[];
   return {notes:out,meas:M.map(tm),ped,tm}}
 /* ---------- the model, v2: each piece played the way its style asks ----------
    baroque: terraced levels, crisp detached notes, almost no rubato, no pedal; classical: clear tune over a light Alberti bass,
@@ -3306,10 +3447,12 @@ function expressModel(N,meas,bpm,it,opt={}){if(opt.v1||!N.length)return expressM
     let t=tm(n.t);const t2=tm(n.t+n.d);let d=t2-t;t+=isMel?P.lead:isBass?P.lead*.3:-P.lead*.3;t+=(R()-.5)*2*P.jT;
     d*=isMel?P.legM:P.legA;return {...n,t,d:Math.max(.05,d),v:Math.max(.16,Math.min(.94,v))}});
   const ps=PEDAL_STYLE(it)===0?0:Math.min(P.ped,2),pst=ps&&st==='beethoven'&&bpm>=96?1:ps;
-  const ped=pst&&opt.pedal!==false?autoPedal(N,M,tm,pst,bpm):[];return {notes:out,meas:M.map(tm),ped,tm,style:st}}
+  const ped=pst&&opt.pedal!==false?autoPedal(N,M,tm,pst,bpm,it&&it.ts):[];return {notes:out,meas:M.map(tm),ped,tm,style:st}}
 window.styleOf=styleOf;window.XSTY=XSTY;
 /* harmonic pedalling: change with the bass/harmony, lift through scale runs and rests */
-function autoPedal(N,M,tm,style,bpm){const ev=[];const beatsPer=bpm<80?1:2;const segs=[];
+/* pedal segments follow the metre: half a bar in 4/4, the whole bar in a fast 3/4 (a waltz bass has to ring through it), the dotted beat in 6/8 and 12/8 */
+function autoPedal(N,M,tm,style,bpm,ts){const ev=[];const [tn,td]=(ts||'4/4').split('/').map(Number),bq=4/(td||4),comp=tn%3===0&&tn>3;
+  const beatsPer=comp?bq*3:tn===3?(bpm<80?bq:bq*3):(bpm<80?bq:bq*2);const segs=[];
   M.forEach((s,i)=>{const e=M[i+1]??s+4;const len=e-s;const parts=Math.max(1,Math.round(len/beatsPer));for(let k=0;k<parts;k++)segs.push([s+k*len/parts,s+(k+1)*len/parts])});
   let prev=null,down=false;const PC=a=>new Set(a.map(n=>n.m%12));
   segs.forEach(([a,b])=>{const inS=N.filter(n=>n.t>=a-1e-4&&n.t<b-1e-4);const sounding=N.some(n=>n.t<b&&n.t+n.d>a);
@@ -3323,6 +3466,8 @@ function autoPedal(N,M,tm,style,bpm){const ev=[];const beatsPer=bpm<80?1:2;const
     if(!want){if(down){ev.push({t:tm(a)+.01,on:false});down=false}prev={pcs,bass:bassN?bassN.m:null};return}
     if(!down){ev.push({t:tm(a)+.08,on:true});down=true}
     else if(change){const t=tm(a);ev.push({t:t+.015,on:false});ev.push({t:t+.11,on:true})}
+    /* a bass line walking by step inside one pedal (F then E, or a passing note) turns to mud: change on the new bass note */
+    const low=inS.filter(n=>n.m<55).sort((x,y)=>x.t-y.t);for(let i=1;i<low.length;i++){const dm=Math.abs(low[i].m-low[i-1].m);if((dm===1||dm===2)&&low[i].t-low[i-1].t>=.25&&low[i].t>a+.05){const t=tm(low[i].t);ev.push({t:t+.015,on:false});ev.push({t:t+.11,on:true})}}
     prev={pcs,bass:bassN?bassN.m:null}});
   if(down){const last=Math.max(...N.map(n=>n.t+n.d));ev.push({t:tm(last)+.6,on:false})}
   return ev}
@@ -3472,13 +3617,14 @@ function sheetMeasure(){const o=SHEET.osmd;if(!o)return;const z=o.zoom*10,ML=o.G
 /* follow the song: highlight the bar, slide a line through it, keep it in view */
 function sheetFollow(){if(!SHEET.on||!SHEET.ms.length||!SONG.notes.length)return;const M=SONG.meas||[];if(!M.length)return;const t=SONG.time-avLag();
   let i=0;while(i+1<M.length&&M[i+1]<=t)i++;if(t<M[0])i=0;const a=M[i],b=M[i+1]??(SONG.end+.5);const f=Math.max(0,Math.min(1,(t-a)/Math.max(.05,b-a)));
-  if(Math.abs(SHEET.ms.length-M.length)>1){if(!SHEET.mis){SHEET.mis=1;$('#sheetHi').style.display='none';$('#sheetLine').style.display='none';$('#sheetInfo').textContent='ترتيب التكرار بهالتسجيل يختلف عن الشيت، فما أقدر أتابع المازورة. بدّل «الأداء» إلى «تعبيري» عشان يمشي معك.'}return}if(SHEET.mis){SHEET.mis=0;SHEET._k=-1}
-  const k=Math.min(i,SHEET.ms.length-1),m=SHEET.ms[k];if(!m)return;const lx=m.x0+(m.x1-m.x0)*f;
+  const MAP=SONG.measMap&&SONG.measMap.length===M.length?SONG.measMap:null,nPr=MAP?Math.max(...MAP)+1:M.length;
+  if(Math.abs(SHEET.ms.length-nPr)>1){if(!SHEET.mis){SHEET.mis=1;$('#sheetHi').style.display='none';$('#sheetLine').style.display='none';$('#sheetInfo').textContent='ترتيب التكرار بهالتسجيل يختلف عن الشيت، فما أقدر أتابع المازورة. بدّل «الأداء» إلى «تعبيري» عشان يمشي معك.'}return}if(SHEET.mis){SHEET.mis=0;SHEET._k=-1}
+  const k=Math.min(MAP?MAP[i]:i,SHEET.ms.length-1),m=SHEET.ms[k];if(!m)return;const lx=m.x0+(m.x1-m.x0)*f;
   const hi=$('#sheetHi'),ln=$('#sheetLine'),sc=$('#sheetScroll');
   if(SHEET._k!==k){SHEET._k=k;hi.style.cssText=`left:${m.x0}px;top:${m.y0}px;width:${m.x1-m.x0}px;height:${m.y1-m.y0}px`}
   ln.style.cssText=`left:${lx}px;top:${m.y0}px;height:${m.y1-m.y0}px`;
   const want=lx-sc.clientWidth*.3;if(Math.abs(sc.scrollLeft-want)>2&&!SHEET.drag)sc.scrollLeft+= (want-sc.scrollLeft)*(SONG.playing?.18:1)}
-function sheetClick(e){if(!SHEET.ms.length)return;const r=$('#sheetInner').getBoundingClientRect();const x=e.clientX-r.left;const k=SHEET.ms.findIndex(m=>x>=m.x0&&x<=m.x1);if(k<0)return;const M=SONG.meas||[];if(M[k]==null)return;songReset(Math.max(0,M[k]-.05));SHEET._k=-1;sheetFollow()}
+function sheetClick(e){if(!SHEET.ms.length)return;const r=$('#sheetInner').getBoundingClientRect();const x=e.clientX-r.left;const k=SHEET.ms.findIndex(m=>x>=m.x0&&x<=m.x1);if(k<0)return;const M=SONG.meas||[];const MAP=SONG.measMap&&SONG.measMap.length===M.length?SONG.measMap:null;let j=k;if(MAP){const occ=MAP.map((x,i)=>x===k?i:-1).filter(i=>i>=0);if(!occ.length)return;j=occ.find(i=>M[i]>=SONG.time-.05)??occ[0]}if(M[j]==null)return;songReset(Math.max(0,M[j]-.05));SHEET._k=-1;sheetFollow()}
 (()=>{$('#stSheet').onclick=()=>{SHEET.on=!SHEET.on;store.set('sheetOn',SHEET.on);sheetBoxShow();if(SHEET.on)sheetLoad()};
   $('#sheetInner').addEventListener('click',sheetClick);
   $('#sheetZoomIn').onclick=()=>{S.sheetZoom=Math.min(1.6,(S.sheetZoom||.85)+.1);saveS();sheetLoad(true)};$('#sheetZoomOut').onclick=()=>{S.sheetZoom=Math.max(.45,(S.sheetZoom||.85)-.1);saveS();sheetLoad(true)};
@@ -3715,6 +3861,11 @@ const TODO_OLD=[
  ['فلاتر المعزوفات','فلتر "عزف بشري" وفلتر "فيها شيت" في صفحة المعزوفات.','#pieces'],
  ['إصلاح النسخ المبسطة','كان فيه خلل يخرّب نسخ "اللحن بس" و"سهلة" و"متوسطة": انصلح.','#pieces']];
 const TODO_NEW=[
+ ['النوتات تنعزف مثل ميوز سكور',"قارئ ملفات MusicXML صار يفهم: التكرار والخاتمة الأولى والثانية وD.S. وCoda وFine (كانت الخاتمتين تنعزفن ورا بعض وأجزاء تنقص)، وكل تغيير سرعة بالنوتة (Defying Gravity كانت نصها أبطأ 42%)، وp وf والكريشندو، والبيدال المكتوب، والستاكاتو القصير، والتريمولو، ونوتات الزينة، والكورد المفروط، والوقفات. والنوتة المكتوبة مرتين بنفس اللحظة تنعزف مرة وحدة، فما عاد يقول «فاتتك» وأنت ضاغطها. والشيت يمشي معك حتى مع التكرار."],
+ ['تعبير أغاني 3/4 والبيدال','أغاني الفالس و3/4 (Merry-Go-Round وInterstellar وLose Control وBeanie) كان البرنامج يعاملها 4/4: يغيّر البيدال بنص المازورة ويقوّي النبرة الغلط. الحين يعرف الإيقاع من النوتة. والبيدال التلقائي يتغير لما الباص يمشي خطوة، عشان ما يتعكر الصوت.'],
+ ['أسماء الأغاني صح','الملفات اللي اسمها من داخل «Untitled score» أو «Title» أو «Partitura sin título» صارت تاخذ اسمها الحقيقي من النوتة نفسها، والأغاني اللي حطيتها قبل تتصحح أسماءها لحالها.'],
+ ['ملفات MIDI ما تتأخر','ملف MIDI فيه رسائل SysEx كان يزحزح الأغنية كلها (بيانو The Winner كان يبدأ بعد 41 دقيقة). انحل.'],
+ ['المدرّب يشرح أكثر','كل ملاحظة صار لها أربع أجزاء: وش صار بالضبط (المازورة والنوتة الصح واللي عزفته وبكم)، وليش غالبًا صار (يد ولا ذاكرة ولا استعجال)، ووش تسوي خطوة بخطوة (سرعة وتكرار وأي أداة في البرنامج)، وكيف تعرف إنها انحلت. وتحتها خطة تمرين لليوم بالدقايق.'],
  ['الصوت ما عاد يتكرر','كان كل شي تعزفه يوصل نوار مرتين بنفس اللحظة (الميدي كان ينفتح مرتين لما يشتغل البرنامج)، فالصوت يطلع فوق بعض وكأن البدل معلّق. الحين يوصل مرة وحدة بس، ولو جهازك عرض البيانو مرتين يتجاهل النسخة الثانية.'],
  ['الزر المتكرر ما يوقف الأغنية','في وضع الانتظار، لو نوتة تتكرر ولمستها لمسة سريعة قبل وقتها بشوي، كان البرنامج ما يحسبها ويوقف. الحين يقبلها، وكل ضغطة تنحسب لنوتة وحدة بس (ما تمشي نوتتين بضغطة وحدة ماسكها).'],
  ['صوت نوار أصفى','صار فيه «كيف يوصل عزفك لنوار؟»: تخلي البيانو يروح لنوار مباشرة والبرنامج يسمع بس (أصفى صوت)، أو البرنامج يوصّله بتوقيت ثابت ما يتلخبط لو الشاشة مشغولة. وفيه فحص يكشف لو النوتات توصل مرتين. ورجلك صارت تملك الدواسة إذا عندك دواسة، والأغنية ما تقطع نوتة أنت ماسكها. ووقت نوار البرنامج يرسم 60 فريم بس عشان يخلي المعالج لـ Kontakt.','#studio'],
@@ -4386,7 +4537,7 @@ let WISH=store.get('wish',null);if(!Array.isArray(WISH))WISH=[];
 {const seen=new Set(store.get('wishSeen',WISH.map(w=>w.t)));let i=0;WISH_DEF.forEach(d=>{if(!seen.has(d[0])){WISH.push(wishMk(d,i++));seen.add(d[0])}else{const w=WISH.find(x=>x.t===d[0]);if(w&&!w.g){w.g=d[2];if(d[3])w.req=1}}});store.set('wishSeen',[...seen]);store.set('wish',WISH)}
 const saveWish=()=>store.set('wish',WISH);let wishAddV=false,wishCur=null,wishG=store.get('wishG','req'),wishQ='';
 const WISH_X=/\.(mxl|musicxml|xml)$/i;
-async function wishParse(name,buf){if(WISH_X.test(name)){const txt=/\.mxl$/i.test(name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);const r=parseMusicXML(txt);return {notes:r.notes,meas:r.meas}}
+async function wishParse(name,buf){if(WISH_X.test(name)){const txt=/\.mxl$/i.test(name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);const r=parseMusicXML(txt);return {notes:r.notes,meas:r.meas,measQ:r.measQ,measMap:r.measMap,measNum:r.measNum,qmap:r.qmap,ts:r.ts,tempo:r.tempo}}
   const notes=parseMidi(buf);return {notes}}
 function wishList(){const q=wishQ.trim().toLowerCase();return WISH.filter(w=>(wishG==='all'||(wishG==='req'?(w.req||!w.g):wishG==='ready'?(w.n||w.song):w.g===wishG))&&(!q||(w.t+' '+(w.a||'')).toLowerCase().includes(q)))}
 function wishRender(){const box=$('#wishList');if(!box)return;const ready=WISH.filter(w=>w.n||w.song).length;$('#wishCount').textContent=WISH.length?`${ready} من ${WISH.length} جاهزة`:'';
@@ -4399,7 +4550,7 @@ const WLV={easy:'سهل',mid:'متوسط',hard:'صعب'};
 function wishLevel(notes){if(!notes.length)return {lv:'mid',nps:0};const t0=Math.min(...notes.map(n=>n.t)),t1=Math.max(...notes.map(n=>n.t+n.d));const nps=notes.length/Math.max(1,t1-t0);return {lv:nps<2.6?'easy':nps<5.2?'mid':'hard',nps:+nps.toFixed(2)}}
 function wishVers(w){if(w.vs&&w.vs.length)return w.vs;return w.fn?[{k:'wish:'+w.id,fn:w.fn,n:w.n,lv:w.lv||'mid',nps:w.nps||0}]:[]}
 async function wishPlay(w,opt){const stay=opt&&opt.stay;const vs=wishVers(w);const v=vs.find(x=>x.k===(opt&&opt.v))||vs.find(x=>x.k===w.pv)||vs[0];if(w.song&&!w.fn){location.hash='#mysong';setTimeout(()=>{const b=document.querySelector(`#msList [data-sid="${w.song}"] [data-sa=open]`);if(b)b.click();else toast('ما لقيت التحليل المحفوظ، حط الملف مرة ثانية')},120);return}const d=await IDB.get(v?v.k:'wish:'+w.id);if(!d||!d.buf){toast('ما لقيت ملفها، حطه مرة ثانية');return}if(v)w.pv=v.k;
-  try{const r=await wishParse(d.name,d.buf);if(!r.notes.length)throw new Error('ما فيه نوتات');SONG._lib=null;const X=wishExpress(r,w);if(X.meas&&X.meas.length)SONG._meas=X.meas;if(X.ped&&X.ped.length)SONG._ped=X.ped;r.notes=X.notes;setSong(r.notes,w.t+(vs.length>1&&v?' · '+(WLV[v.lv]||''):''));if(!stay)location.hash='#studio'}catch(e){toast('ما قدرت أفتحها: '+(e.message||e))}}
+  try{const r=await wishParse(d.name,d.buf);if(!r.notes.length)throw new Error('ما فيه نوتات');SONG._lib=null;const X=wishExpress(r,w);if(X.meas&&X.meas.length)SONG._meas=X.meas;if(X.ped&&X.ped.length)SONG._ped=X.ped;SONG._measMap=r.measMap||null;r.notes=X.notes;setSong(r.notes,w.t+(vs.length>1&&v?' · '+(WLV[v.lv]||''):''));if(!stay)location.hash='#studio'}catch(e){toast('ما قدرت أفتحها: '+(e.message||e))}}
 (()=>{const box=$('#wishBox');if(!box)return;box.open=store.get('wishOpen',true);box.addEventListener('toggle',()=>store.set('wishOpen',box.open));
   $('#wishList').addEventListener('click',async e=>{const b=e.target.closest('[data-wa]');if(!b)return;const it=b.closest('[data-w]'),w=WISH.find(x=>x.id===it.dataset.w);if(!w)return;const a=b.dataset.wa;
     if(a==='file'){wishCur=w.id;$('#wishFile').click()}
@@ -4425,7 +4576,7 @@ window.__wishLink=(id,notes)=>{const w=WISH.find(x=>x.id===window.__wishAudio);i
 window.__wish={get WISH(){return WISH},wishParse,wishPlay};
 /* one step: pick the file, name it, done */
 async function wishGuessName(f){let n=f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*-\s*/g,' - ').trim();
-  try{if(WISH_X.test(f.name)){const buf=await f.arrayBuffer();const x=/\.mxl$/i.test(f.name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);const m=x.match(/<work-title>([^<]+)<\/work-title>/)||x.match(/<movement-title>([^<]+)<\/movement-title>/);if(m&&m[1].trim())n=m[1].trim()}}catch(e){}return n}
+  try{if(WISH_X.test(f.name)){const buf=await f.arrayBuffer();const x=/\.mxl$/i.test(f.name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);try{const t=mxlTitle(new DOMParser().parseFromString(x,'application/xml'));if(t)n=t}catch(e){}}}catch(e){}return n}
 function wishNewDlg(){let d=$('#wishNew');if(!d){d=document.createElement('dialog');d.id='wishNew';d.className='plMenu';document.body.appendChild(d)}let file=null;
   d.innerHTML=`<form method="dialog" class="wnF"><h3 style="margin:0 0 10px">أغنية جديدة</h3>
     <label class="wnDrop" id="wnDrop"><input type="file" id="wnFile" accept=".mid,.midi,audio/midi,.mxl,.musicxml,.xml,audio/*,video/*" hidden><b id="wnFT">اختر الملف أو اسحبه هنا</b><span class="note">MusicXML أو MIDI، أو ملف صوت يتحلّل لنوتات</span></label>
@@ -4463,8 +4614,26 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-wish-bulk]'))r
 
 /* does the file already carry a human feel? (varied loudness) */
 function wishFlat(ns){const v=ns.map(n=>n.v??.7),m=v.reduce((a,b)=>a+b,0)/v.length;const sd=Math.sqrt(v.reduce((a,b)=>a+(b-m)*(b-m),0)/v.length);return sd<.06}
+/* the model's breathing, bar by bar, laid onto the score's own clock: each bar keeps its written tempo (and fermatas) and is
+   stretched or tightened by the model's rubato for that bar only, so a slow-down never leaks across a tempo change */
+function wishScoreClock(r,E,sb,F){const Q=r.measQ||[],tm=E.tm||(q=>q*sb),qEnd=r.qmap[r.qmap.length-1][0],nB=Q.length;
+  const B=[...Q,Math.max(qEnd,(Q[nB-1]||0)+.5)],Fq=B.map(F),rho=[],T=[Fq[0]];
+  for(let k=0;k<nB;k++){rho[k]=Math.max(.5,Math.min(2,(tm(B[k+1])-tm(B[k]))/Math.max(1e-6,(B[k+1]-B[k])*sb)));T[k+1]=T[k]+rho[k]*(Fq[k+1]-Fq[k])}
+  const bar=x=>{let lo=0,hi=nB-1;if(x<B[0])return 0;while(lo<hi){const m=(lo+hi+1)>>1;if(B[m]<=x)lo=m;else hi=m-1}return lo};
+  const fq=x=>{if(!nB)return F(x);const k=bar(x);return T[k]+rho[k]*(F(x)-Fq[k])};
+  const inv=t=>{let lo=(B[0]||0)-8,hi=B[nB]+8;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(tm(m)<t)lo=m;else hi=m}return (lo+hi)/2};
+  return {fq,inv,tm}}
 function wishExpress(r,w){const ns=r.notes,ped0=(r.notes.ped||[]);if(window.S&&S.wishExpr===false)return {notes:ns,meas:r.meas,ped:ped0};
-  const flat=wishFlat(ns);if(!flat&&ped0.length)return {notes:ns,meas:r.meas,ped:ped0};
+  const flat=wishFlat(ns);
+  /* a score read by the MusicXML reader: the model works in the score's own quarters and metre, and its timing is put back onto the
+     score's clock (every tempo change and fermata stays), its pedal too, or the written pedal moved with the same breathing */
+  if(r.qmap&&r.qmap.length>1&&ns.every(n=>n.q!=null)){if(!flat)return {notes:ns,meas:r.meas,ped:ped0};try{const F=qmapF(r.qmap),bpm=Math.max(40,Math.min(200,r.tempo||100)),sb=60/bpm;
+      const N=ns.map(n=>({...n,t:n.q,d:Math.max(.02,n.dq!=null?n.dq:n.d/sb)}));const E=expressModel(N,(r.measQ||[]).slice(),bpm,{id:w.id,t:w.t,by:w.a||'',ty:'s',ts:r.ts});
+      const C=wishScoreClock(r,E,sb,F);
+      const notes=E.notes.map((n,i)=>{const q=N[i].t,dq=N[i].d,b0=C.fq(q),nom=Math.max(1e-4,C.tm(q+dq)-C.tm(q));return {...n,t:b0+(n.t-C.tm(q)),d:Math.max(.04,(n.d/nom)*(C.fq(q+dq)-b0))}});
+      const ped=ped0.length?ped0.map(p=>p.q!=null?{...p,t:C.fq(p.q)+(p.t-F(p.q))}:p):(E.ped||[]).map(p=>({...p,t:C.fq(C.inv(p.t))}));
+      return {notes,meas:(r.measQ||[]).map(C.fq),ped}}catch(e){console.warn('wishExpress score',e)}}
+  if(!flat&&ped0.length)return {notes:ns,meas:r.meas,ped:ped0};
   try{const t0=Math.min(...ns.map(n=>n.t));let meas=(r.meas||[]).slice();let bpm=96;
     if(meas.length>2){const gaps=meas.slice(1).map((b,i)=>b-meas[i]).filter(g=>g>.2).sort((a,b)=>a-b);const g=gaps[gaps.length>>1]||2.5;bpm=Math.max(40,Math.min(200,240/g))}
     const k=bpm/60,base=meas.length?Math.min(meas[0],t0):t0;const N=ns.map(n=>({...n,t:(n.t-base)*k,d:n.d*k}));const M=meas.length>2?meas.map(b=>(b-base)*k):null;
@@ -4474,6 +4643,11 @@ function wishExpress(r,w){const ns=r.notes,ped0=(r.notes.ped||[]);if(window.S&&S
     if(!flat){const byI=ns;out=out.map((n,i)=>({...n,v:byI[i].v,t:byI[i].t,d:byI[i].d}))}
     const ped=ped0.length?ped0:(E.ped||[]).map(p=>({...p,t:p.t+base}));return {notes:out,meas:E.meas?E.meas.map(b=>b+base):r.meas,ped}}
   catch(e){return {notes:ns,meas:r.meas,ped:ped0}}}
+/* songs imported before the reader knew placeholder titles kept names like «Untitled score» or «Title»: name them from the file itself, once */
+(async()=>{try{const stem=w=>(w.fn||'').replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*-\s*/g,' - ').trim();const bad=WISH.filter(w=>w.fn&&(MXL_PLACEHOLDER.test(w.t||'')||(w.t||'')===stem(w)));if(!bad.length)return;let n=0;
+  for(const w of bad){const v=wishVers(w)[0];const d=v&&await IDB.get(v.k);if(!d||!d.buf||!WISH_X.test(d.name||''))continue;
+    const x=/\.mxl$/i.test(d.name)?await unzipFirstScore(d.buf):new TextDecoder().decode(d.buf);const t=mxlTitle(new DOMParser().parseFromString(x,'application/xml'));if(t&&t!==w.t){w.t=t;n++}}
+  if(n){store.set('wish',WISH);try{wishRender()}catch(e){}}}catch(e){console.warn('wish names',e)}})();
 
 /* ---------- «أغانيي»: notated files sound like a person playing them ----------
    A MuseScore file usually carries written dynamics (p, mf, f) but machine timing, and before this it was played exactly that way.
@@ -4483,7 +4657,7 @@ function onGrid(ns,meas){const on=[...new Set(ns.map(n=>Math.round(n.t*1000)))].
   if(meas&&meas.length>3){let ok=0,tot=0;for(const t of on){let i=0;while(i+1<meas.length&&meas[i+1]<=t+1e-4)i++;const L=(meas[i+1]??meas[i]+(meas[i]-(meas[i-1]??meas[i]-2)))-meas[i];if(!(L>.1))continue;const x=(t-meas[i])/L*48;tot++;if(Math.abs(x-Math.round(x))<.12)ok++}return tot>10&&ok/tot>.9}
   const d=on.slice(1).map((t,i)=>t-on[i]).filter(x=>x>.03).sort((a,b)=>a-b);if(d.length<10)return false;const g=d[Math.floor(d.length*.1)];let ok=0;
   for(const x of d){const r=x/g,r3=x/(g/3);if(Math.abs(r-Math.round(r))<.07||Math.abs(r3-Math.round(r3))<.07)ok++}return ok/d.length>.9}
-{const base=wishExpress;wishExpress=function(r,w){try{const ns=r.notes;if(!ns||ns.length<8||(window.S&&S.wishExpr===false)||wishFlat(ns)||!onGrid(ns,r.meas))return base(r,w);
+{const base=wishExpress;wishExpress=function(r,w){try{const ns=r.notes;if(!ns||ns.length<8||(window.S&&S.wishExpr===false)||(wishFlat(ns)&&!ns.dyn)||!(r.qmap||onGrid(ns,r.meas)))return base(r,w);
     const flatR={...r,notes:Object.assign(ns.map(n=>({...n,v:.6})),{ped:ns.ped||[]})};const E=base(flatR,w);if(!E||!E.notes||E.notes.length!==ns.length)return base(r,w);
     const mE=E.notes.reduce((a,n)=>a+n.v,0)/E.notes.length;
     const notes=E.notes.map((n,i)=>({...n,v:Math.max(.12,Math.min(.97,(ns[i].v??.6)+(n.v-mE)*.8))}));return {...E,notes}}catch(e){console.warn('wishx',e);return base(r,w)}}}
@@ -4846,29 +5020,41 @@ function coPrompt(){const M=CO.metrics,p=CO.perf;return `أنت مدرب بيا�
 حلّل عزفه من البيانات تحت بس، ولا تخترع شي مو موجود فيها. إذا البيانات من الصوت مو من الميدي، قل إن القوة تقريبية.
 الشكل المطلوب (نص عادي، بدون جداول):
 اللي سويته زين: نقطة أو نقطتين محددة بالأرقام.
-أهم 3 ملاحظات بالترتيب حسب الأهمية. لكل وحدة: وش صار (برقم من البيانات) ← ليش غالبًا صار (السبب الجسدي أو الذهني المحتمل) ← وش المفروض تسوي ← تمرين قصير محدد (مع سرعة مترونوم إذا يناسب).
-هدف الجلسة الجاية: جملة وحدة قابلة للقياس.
-لا تتجاوز 230 كلمة.
+أهم 3 ملاحظات بالترتيب حسب الأهمية. كل وحدة بعنوان قصير، وتحته أربع أسطر:
+  وش صار: بالضبط وين (المازورة أو الثانية، والنوتة الصح واللي عزفها) وبكم (الرقم من البيانات).
+  ليش غالبًا: السبب الأرجح (جسدي: وضعية اليد، إصبع ضعيف، شد. أو ذهني: ما انحفظ، يستعجل، يدوّر على النوتة)، ولو فيه سببين محتملين قل كيف يفرق بينهم.
+  وش تسوي: 3 خطوات مرقمة واضحة، فيها سرعة المترونوم أو نسبة السرعة وعدد التكرار، وأي أداة في البرنامج تساعد (تكرار A–B، وضع الانتظار، يد لحالها).
+  تعرف إنها انحلت لما: علامة قابلة للقياس.
+بعدها: خطة تمرين اليوم (15 دقيقة مقسومة على الملاحظات)، وهدف الجلسة الجاية بجملة وحدة قابلة للقياس.
+لا تتجاوز 450 كلمة، وكل جملة قصيرة وواضحة.
 معنى الأرقام: velocity من 127. unevenPct = عدم انتظام الإيقاع بين ضربات المفروض متساوية. spreadMs = كم تتفرق نوتات الكورد الواحد. rhLateMs موجب = اليمين متأخر عن اليسار. drift موجب = تسارع. choppyPct = فراغات بين النوتات. timingMs سالب = مبكر. missedByFinger = النوتات اللي فاتته حسب رقم الإصبع المقترح.
 اسم العزف: ${CO.name}
 الأرقام: ${JSON.stringify(M)}
 مقتطف (الوقت بالثواني: النوتة(اليد+القوة)): ${sampleNotes(p)}${cmpSummary()}
 إذا فيه مقارنة مع الأصل، خلّ أهم الملاحظات عن الأغلاط المحددة فيها (اذكر الوقت والنوتة الصح) وفسّر سببها المحتمل (مثلاً انزلاق إصبع، تغيير وضعية اليد، ما حفظ المقطع).`}
+/* every remark the same way: what happened (with the numbers), why it most likely happens, what to do step by step, and how you'll know it's fixed */
+function fbItem(o){if(typeof o==='string')return o;const steps=(o.fix||[]).map((x,i)=>`   ${i+1}) ${x}`).join('\n');
+  return `${o.title}\n   وش صار: ${o.what}\n   ليش غالبًا: ${o.why}\n   وش تسوي:\n${steps}${o.check?`\n   تعرف إنها انحلت لما: ${o.check}`:''}`}
 function ruleFeedback(){const M=CO.metrics,good=[],bad=[];const S_=M.scores;
   if(S_.rhythm>=80)good.push(`إيقاعك ثابت (عدم الانتظام ${M.timing.unevenPct}% بس).`);if(S_.dynamics>=80)good.push('قوة ضغطك متساوية ومتحكم فيها.');if(S_.sync!=null&&S_.sync>=80)good.push('نوتات الكوردات تطلع مع بعض بشكل نظيف.');if(M.song&&M.song.accuracy>=90)good.push(`دقتك ممتازة ${M.song.accuracy}%.`);
-  if(M.vel.loudPct>20)bad.push(`تضغط بقوة زايدة: ${M.vel.loudPct}% من النوتات فوق 110. السبب غالبًا شد بالكتف أو إنك تضغط بالذراع مو بوزن اليد. الحل: خلّ المعصم مرخي ونزّل وزن اليد بدل الدفع. تمرين: سلم C بصوت هادي (p) على 70 BPM.`);
-  if(M.vel.jump>14)bad.push(`القوة تتغير كثير بين نوتة ونوتة (${M.vel.jump}). غالبًا بعض الأصابع (4 و5) أضعف. تمرين: خمس أصابع ببطء وكل نوتة بنفس القوة، وراقب الرسم.`);
-  if(Math.abs(M.vel.rh-M.vel.lh)<4&&M.notes>30)bad.push('اليدين بنفس القوة تقريبًا، فاللحن ما يبان. خلّ اللحن (غالبًا اليمين) أقوى بشوي من المرافقة.');
-  if(M.timing.unevenPct>12)bad.push(`الإيقاع مو ثابت (${M.timing.unevenPct}%). غالبًا تسرّع في السهل وتبطّئ في الصعب. الحل: مترونوم على سرعة أبطأ بـ 20% من سرعتك، وزد 5 لما يصير نظيف.`);
-  if(M.timing.drift>8)bad.push(`تسارعت خلال العزف (${M.timing.drift}%). عادةً من الحماس أو التوتر. عدّ بصوت عالي أو استخدم المترونوم.`);
-  if(M.hesitations.count>=2)bad.push(`وقفت ${M.hesitations.count} مرات (عند ${M.hesitations.at.join('، ')} ث). هذي غالبًا أماكن ما حفظتها أو تغيير وضعية اليد. خذ كل مقطع لحاله في الاستوديو بتكرار A–B.`);
-  if(M.chords.spreadMs>35)bad.push(`نوتات الكورد ما تنزل مع بعض (تتفرق ${M.chords.spreadMs}ms). جهّز شكل الكورد قبل ما توصل وانزل بكل الأصابع مرة وحدة.`);
-  if(M.pedal&&M.pedal.muddy)bad.push(`البيدال خلّى الصوت مخربط ${M.pedal.muddy} مرات. ارفع البيدال وانزله بعد كل تغيير كورد مباشرة.`);
-  if(M.song&&M.song.missed>3){const f=Object.entries(M.song.missedByFinger).sort((a,b)=>b[1]-a[1])[0];bad.push(`فاتتك ${M.song.missed} نوتة${f?`، أغلبها على الإصبع ${f[0]}`:''}. شغّل وضع الانتظار واليدين الرسومية، وتمرّن بسرعة 60%.`)}
-  if(M.song&&M.song.timingMs&&Math.abs(M.song.timingMs.avg)>50)bad.push(`أنت ${M.song.timingMs.avg<0?'تسبق':'تتأخر عن'} النوتات بمتوسط ${Math.abs(M.song.timingMs.avg)}ms. ${M.song.timingMs.avg<0?'لا تستعجل، استنى النوتة توصل الخط.':'طالع قدّام وجهّز أصابعك قبل.'}`);
-  const C=CO.cmp;if(C){if(C.acc>=90)good.push(`عزفت ${C.ref.name} بدقة ${C.acc}%.`);const slips=C.wrong.filter(w=>w.d!=null&&Math.abs(w.d)<=2);if(slips.length>=2)bad.unshift(`${slips.length} نوتات ضغطت اللي جنبها (مثلاً عند ${slips[0].t.toFixed(1)} ث ضغطت ${nn(slips[0].m)} بدل ${nn(slips[0].want)}). هذا غالبًا من انزلاق الإصبع أو تغيير وضعية اليد متأخر. الحل: شغّل اليدين في الاستوديو وتمرّن على هالمكان ببطء مع تكرار A–B.`);if(C.missing.length>=4)bad.unshift(`فاتتك ${C.missing.length} نوتة من الأصل، أولها عند ${C.missing[0].rt.toFixed(1)} ث (${nn(C.missing[0].m)}). غالبًا مقطع ما حفظته كامل. قسّمه وتمرّن عليه لحاله.`);if(C.tempo&&C.tempo>1.15)bad.push(`عزفك أبطأ من الأصل ${Math.round((C.tempo-1)*100)}%. طبيعي وأنت تتعلم. ارفع السرعة 5% كل ما صار نظيف.`)}
-  if(!good.length)good.push('كمّلت العزف، وهذا أهم شي. نشتغل على التفاصيل.');if(!bad.length)bad.push('ما لقيت مشاكل واضحة. الخطوة الجاية: زد السرعة 5 BPM أو جرّب قطعة أصعب.');
-  return `اللي سويته زين:\n${good.map(x=>'• '+x).join('\n')}\n\nأهم الملاحظات:\n${bad.slice(0,3).map((x,i)=>`${i+1}. ${x}`).join('\n\n')}\n\nهدفك الجاي: ${M.song?`ارفع الدقة لـ ${Math.min(100,M.song.accuracy+5)}%`:`خلّ عدم انتظام الإيقاع تحت ${Math.max(6,M.timing.unevenPct-4)}%`}.`}
+  const C=CO.cmp;
+  if(C){if(C.acc>=90)good.push(`عزفت ${C.ref.name} بدقة ${C.acc}%.`);const slips=C.wrong.filter(w=>w.d!=null&&Math.abs(w.d)<=2);
+    if(C.missing.length>=4)bad.push({title:'نوتات فاتتك',what:`فاتتك ${C.missing.length} نوتة من الأصل، أولها عند ${C.missing[0].rt.toFixed(1)} ث (${nn(C.missing[0].m)}).`,why:'غالبًا مقطع ما انحفظ كامل فتختصره، أو تعزف اللحن وتسقط النوتات اللي بالنص في الكوردات.',fix:['افتح المقطع في الاستوديو وحط عليه تكرار A–B.','وضع الانتظار على 60%، يد يد.','اعزف كل كورد ضربة وحدة وتأكد إن كل الأصابع نزلت.'],check:'تعزف المقطع 3 مرات ورا بعض بدون ما تفوتك نوتة.'});
+    if(slips.length>=2)bad.push({title:'تضغط النوتة اللي جنب الصح',what:`${slips.length} مرات ضغطت اللي جنبها، مثلًا عند ${slips[0].t.toFixed(1)} ث ضغطت ${nn(slips[0].m)} بدل ${nn(slips[0].want)}.`,why:'هذا مو نسيان، هذا يد: الإصبع ينزل قبل ما تتأكد من مكانه، أو وضعية اليد تتغير متأخر.',fix:['ثبّت أرقام الأصابع للمقطع: نفس الإصبع لنفس النوتة كل مرة.','قبل كل نقلة، طالع النوتة الجاية بعينك قبل ما تنزل.','تكرار A–B على المكان ببطء 10 مرات.'],check:'ثلاث مرات نظيفة ورا بعض على 80% من السرعة.'});
+    if(C.tempo&&C.tempo>1.15)bad.push({title:'أبطأ من الأصل',what:`عزفك أبطأ من الأصل ${Math.round((C.tempo-1)*100)}%.`,why:'طبيعي وأنت تتعلم: المخ للحين يقرا ويفكر قبل كل حركة.',fix:['ثبّت النظافة أول على سرعتك الحالية.','ارفع 5% كل ما صارت 3 مرات نظيفة.'],check:'توصل لسرعة الأصل بنفس الدقة.'})}
+  if(M.vel.loudPct>20)bad.push({title:'تضغط بقوة زايدة',what:`${M.vel.loudPct}% من نوتاتك فوق 110 من 127.`,why:'غالبًا شد بالكتف أو الذراع، أو إنك تدفع بالأصابع بدل ما تنزّل وزن اليد.',fix:['قبل ما تبدأ، نزّل كتوفك وارخِ الرسغ.','سلّم C بصوت هادي (p) على 70 BPM، وكل نوتة بوزن اليد بس.','بعدين اعزف القطعة وخلّ العالي من وزن اليد مو من الدفع.'],check:'النوتات فوق 110 تصير أقل من 10%.'});
+  if(M.vel.jump>14)bad.push({title:'القوة تتنطط بين نوتة ونوتة',what:`الفرق بين قوة نوتة واللي بعدها بالعادة ${M.vel.jump} من 127.`,why:'غالبًا بعض الأصابع (4 و5) أضعف من الباقي، فتطلع نوتاتها أهدى، والإبهام يطلع أقوى.',fix:['خمس أصابع (C D E F G) ببطء، وكل نوتة بنفس القوة، وراقب الرسم.','ركّز على 4 و5: خلهم مقوسين وانزل من المفصل.','بعدين اعزف المقطع وانتبه للنوتات اللي على 4 و5.'],check:'الرقم ينزل تحت 10.'});
+  if(Math.abs(M.vel.rh-M.vel.lh)<4&&M.notes>30)bad.push({title:'اللحن ما يبان',what:`اليدين بنفس القوة تقريبًا (اليمين ${M.vel.rh} واليسار ${M.vel.lh}).`,why:'لما المرافقة بنفس قوة اللحن، الأذن ما تعرف وش تتبع، فيطلع العزف مسطّح.',fix:['اعزف اليسار لحالها هادية (p) لين تتعود عليها.','اليمين: اللحن بوزن اليد، وأطراف الأصابع للمرافقة لو فيه.','اعزف اليدين وخلّ اللحن أعلى بشوي.'],check:'اللحن أعلى من المرافقة بـ 8 أو أكثر.'});
+  if(M.timing.unevenPct>12)bad.push({title:'الإيقاع مو ثابت',what:`الضربات اللي المفروض متساوية تختلف ${M.timing.unevenPct}% بينها.`,why:'غالبًا تسرّع في السهل وتبطّئ في الصعب، وتمشي على الأصابع بدل العد.',fix:['المترونوم أبطأ بـ 20% من سرعتك.','عدّ بصوت عالي وكل ضربة مع التكّة.','زد 5 لما يصير نظيف 3 مرات.'],check:'عدم الانتظام تحت 8%.'});
+  if(M.timing.drift>8)bad.push({title:'تسارعت خلال العزف',what:`سرعتك زادت ${M.timing.drift}% من البداية للنهاية.`,why:'عادةً من الحماس أو التوتر، أو لأن آخر القطعة تعرفه أكثر.',fix:['حط المترونوم من أول القطعة لآخرها.','في آخر ثلث، ركّز إنك "تمسك" السرعة مو "تخلص".'],check:'الفرق بين البداية والنهاية تحت 4%.'});
+  if(M.hesitations.count>=2)bad.push({title:'وقفات في نص العزف',what:`وقفت ${M.hesitations.count} مرات (عند ${M.hesitations.at.join('، ')} ث).`,why:'هذي غالبًا أماكن ما انحفظت أو فيها تغيير وضعية اليد، فالمخ يوقف يدوّر وش بعده.',fix:['خذ كل وقفة لحالها: آخر نوتتين قبلها وأول نوتتين بعدها، 10 مرات.','تكرار A–B على المقطع كامل.','اعزف كاملة أبطأ بدون ما توقف حتى لو غلطت.'],check:'ولا وقفة في العزف الجاي.'});
+  if(M.chords.spreadMs>35)bad.push({title:'نوتات الكورد ما تنزل مع بعض',what:`نوتات الكورد تتفرق ${M.chords.spreadMs}ms.`,why:'شكل الكورد ما يكون جاهز قبل ما توصل، فالأصابع تنزل وحدة وحدة.',fix:['شكّل يدك فوق المفاتيح قبل الكورد بلحظة.','انزل بوزن اليد مرة وحدة والأصابع ثابتة.','كل كورد 4 مرات ورا بعض ببطء.'],check:'التفريق تحت 25ms.'});
+  if(M.pedal&&M.pedal.muddy)bad.push({title:'الدواسة تخلط الصوت',what:`الصوت تخربط ${M.pedal.muddy} مرات لأن الدواسة كانت نازلة على كوردين مختلفين.`,why:'الدواسة ما تتغير مع تغيير الكورد، أو تتغير بنفس لحظة الكورد بدل بعده.',fix:['«بيدال متأخر»: اضغط الكورد الجديد، وبعدها على طول ارفع ونزّل الدواسة.','تمرين: C ثم F ثم G ببطء مع تغيير الدواسة بعد كل كورد.'],check:'ما يطلع تخربط في التسجيل الجاي.'});
+  if(M.song&&M.song.missed>3){const f=Object.entries(M.song.missedByFinger).sort((a,b)=>b[1]-a[1])[0];bad.push({title:'نوتات فاتتك',what:`فاتتك ${M.song.missed} نوتة${f?`، أغلبها على الإصبع ${f[0]}`:''}.`,why:f?`الإصبع ${f[0]} غالبًا أضعف أو ما يوصل مكانه بالوقت.`:'المقطع ما انحفظ كامل.',fix:['شغّل وضع الانتظار واليدين الرسومية.','تمرّن بسرعة 60%.'+(f?` ركّز على النوتات اللي على الإصبع ${f[0]}.`:''),'ارفع السرعة لما تصير 3 مرات نظيفة.'],check:'ما يفوتك أكثر من نوتتين.'})}
+  if(M.song&&M.song.timingMs&&Math.abs(M.song.timingMs.avg)>50){const early=M.song.timingMs.avg<0;bad.push({title:early?'تسبق النوتات':'تتأخر عن النوتات',what:`بمتوسط ${Math.abs(M.song.timingMs.avg)}ms ${early?'قبل':'بعد'} وقتها.`,why:early?'تستعجل لأنك تعرف النوتة الجاية، فما تستنى وقتها.':'تدوّر على النوتة الجاية بعد ما تخلص اللي قبلها.',fix:[early?'استنى النوتة توصل الخط، وعدّ بصوت عالي.':'طالع قدّام وجهّز أصابعك قبل وقتها.','مع المترونوم أبطأ بـ 15%.'],check:'المتوسط تحت 30ms.'})}
+  if(!good.length)good.push('كمّلت العزف، وهذا أهم شي. نشتغل على التفاصيل.');
+  const top=bad.slice(0,3);
+  return `اللي سويته زين:\n${good.map(x=>'• '+x).join('\n')}\n\n${top.length?`أهم الملاحظات:\n${top.map((x,i)=>`${i+1}. ${fbItem(x)}`).join('\n\n')}`:'ما لقيت مشاكل واضحة. الخطوة الجاية: زد السرعة 5 BPM أو جرّب قطعة أصعب.'}\n\nهدفك الجاي: ${M.song?`ارفع الدقة لـ ${Math.min(100,M.song.accuracy+5)}%`:`خلّ عدم انتظام الإيقاع تحت ${Math.max(6,M.timing.unevenPct-4)}%`}.`}
 async function coFeedback(){const out=$('#coText');if(SAMPLE){$('#coAiNote').textContent='الملاحظات من Claude بناءً على أرقام عزفك.';$('#coAskRow').hidden=false;out.textContent='المدرب يكتب…';
     const msgs=[{role:'user',content:coPrompt()}];try{const r=await SAMPLE(msgs,{onText:({text})=>{out.textContent=text},modelTier:'default'});out.textContent=r.text;CO.chat=[...msgs,{role:'assistant',content:r.text}];return}
     catch(e){if(e&&e.code==='not_granted')SAMPLE=null;$('#coAiNote').textContent='ما قدرت أوصل للذكاء الاصطناعي الحين، هذي ملاحظات تلقائية من الأرقام.'}}
@@ -5071,8 +5257,8 @@ const WFP=new Map();
 async function wishRefs(){const out=[];if(typeof WISH==='undefined')return out;let k=0;const todo=WISH.filter(w=>w.fn||(w.vs&&w.vs.length)).length;
   for(const w of WISH){if((w.fn||(w.vs&&w.vs.length))&&++k%3===0){const el=$('#cmpRes');if(el&&!WFP.size)el.textContent=`أقرا أغانيك… ${k} من ${todo}`;await new Promise(r=>setTimeout(r,0))}let vs=[];try{vs=wishVers(w)}catch(e){}for(const v of vs){const key=v.k+'|'+(v.fn||'')+'|'+(v.n||0);let e=WFP.get(key);
       if(!e){try{const d=await IDB.get(v.k);if(!d||!d.buf)continue;const r=await wishParse(d.name,d.buf);if(!r.notes||r.notes.length<6)continue;const ns=r.notes.map(n=>({m:n.m,t:n.t,d:n.d||.3,v:n.v??.7,h:n.h}));
-          const rn=ns.filter(n=>n.h==='R');e={ns,meas:r.meas||[],set:new Set([...grams(topLine(rn.length>ns.length*.25?rn:ns)),...grams(topLine(ns))])};WFP.set(key,e)}catch(err){continue}}
-      out.push({id:'wish:'+v.k,name:w.t+(vs.length>1?' · '+(WLV[v.lv]||''):''),kind:'أغانيي'+(w.a?' · '+w.a:''),notes:e.ns,meas:e.meas,set:e.set})}}
+          const rn=ns.filter(n=>n.h==='R');e={ns,meas:r.meas||[],measNum:r.measNum||null,set:new Set([...grams(topLine(rn.length>ns.length*.25?rn:ns)),...grams(topLine(ns))])};WFP.set(key,e)}catch(err){continue}}
+      out.push({id:'wish:'+v.k,name:w.t+(vs.length>1?' · '+(WLV[v.lv]||''):''),kind:'أغانيي'+(w.a?' · '+w.a:''),notes:e.ns,meas:e.meas,measNum:e.measNum,set:e.set})}}
   return out}
 {const base=coachRefs;coachRefs=async function(ex){const r=await base(ex);try{(await wishRefs()).forEach(w=>{if(!r.some(x=>x.id===w.id))r.push(w)})}catch(e){}return r}}
 /* identification: rarity-weighted melody fingerprints over the library and your songs, then a strict alignment on a short list */
@@ -5227,27 +5413,62 @@ function refScores(){const c=CO.cmp;if(!c||c.v!==3)return;const S2={},why={};
 {const base=doCompare;doCompare=async function(ref,score){try{const k=ref&&ref.id&&ref.id.startsWith('demo:')?ref.id.slice(5):null;if(k&&DEMOS[k]&&DEMOS[k].lib&&!(ref.notes||[]).some(n=>n.v!=null&&Math.abs(n.v-.7)>.02))ref=await libRefFor(k)}catch(e){console.warn(e)}return base(ref,score)}}
 
 /* 5) feedback that points at bars, hands and kinds of mistakes */
-function barOf(c,t){const dk=c.ref.id.startsWith('demo:')?c.ref.id.slice(5):null,dm=c.ref.meas&&c.ref.meas.length?c.ref.meas:dk&&DEMOS[dk]&&DEMOS[dk].meas?DEMOS[dk].meas.map(b=>b*60/DEMOS[dk].bpm):null;if(!dm)return null;let i=0;while(i+1<dm.length&&dm[i+1]<=t+1e-3)i++;return i+1}
+/* bar numbers as printed in the score (a repeated bar keeps its own number) */
+function barOf(c,t){const dk=c.ref.id.startsWith('demo:')?c.ref.id.slice(5):null,dm=c.ref.meas&&c.ref.meas.length?c.ref.meas:dk&&DEMOS[dk]&&DEMOS[dk].meas?DEMOS[dk].meas.map(b=>b*60/DEMOS[dk].bpm):null;if(!dm)return null;let i=0;while(i+1<dm.length&&dm[i+1]<=t+1e-3)i++;const pn=c.ref.measNum&&c.ref.measNum.length===dm.length?parseInt(c.ref.measNum[i],10):NaN;return pn>0?pn:i+1}
 function hotBars(c,list,key){const cnt=new Map();list.forEach(x=>{const b=barOf(c,x[key]);if(b)cnt.set(b,(cnt.get(b)||0)+1)});return [...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).sort((a,b)=>a-b)}
 function shiftTxt(s){let k=((s%12)+12)%12;if(k>6)k-=12;const o=(s-k)/12,oct=o?`${Math.abs(o)===1?'أوكتاف':'أوكتافين'} ${o>0?'أعلى':'أوطى'}`:'';if(!k)return oct+' من الأصل';
   const a=Math.abs(k),key=`${k>0?'أعلى':'أوطى'} من الأصل ${a===1?'بنص تون':a===2?'بتون كامل':'بـ '+a+' أنصاف تون'}`;return oct?`${key}، و${oct}`:key}
-function feedback3(){const c=CO.cmp,R=CO.refScores;if(!c||c.v!==3||!R)return null;const good=[],bad=[];const S2=R.S,bars=l=>l.length?` (المازورات ${l.join('، ')})`:'';
+function feedback3(){const c=CO.cmp,R=CO.refScores;if(!c||c.v!==3||!R)return null;const good=[],bad=[];const S2=R.S,bl=l=>l.length?(l.length===1?'المازورة ':'المازورات ')+l.join('، '):'القطعة';
+  const hName=h=>h==='L'?'اليسار':'اليمين',cntN=n=>n===1?'نوتة وحدة':n===2?'نوتتين':n<=10?n+' نوتات':n+' نوتة';
   if(S2.accuracy>=90)good.push(`النوتات نفسها شبه كاملة: ${c.acc}%.`);if(S2.rhythm>=85)good.push(`توقيتك مضبوط: ${c.tim.inTolPct}% من الضربات بوقتها.`);if(S2.steady>=85)good.push('سرعتك ثابتة، ما تسرع ولا تبطئ بدون سبب.');if(S2.sync>=85)good.push('الكوردات تنزل مع بعض نظيفة.');if(S2.dynamics>=80)good.push('تعبيرك يمشي مع الأصل: تعلي وتهدي بنفس الأماكن.');
+  /* 1) wrong and missing notes: where, which notes, what kind of mistake it is, and a practice plan for that kind */
   const errs=[...c.wrong.map(w=>({t:w.rt})),...c.missing.map(x=>({t:x.rt}))];
-  if(errs.length>=3){const hb=hotBars(c,errs,'t'),slips=c.wrong.filter(w=>w.d!=null&&Math.abs(w.d)<=2).length,oct=c.wrong.filter(w=>w.d!=null&&Math.abs(w.d)===12).length,hand=c.hands.errL>c.hands.errR*1.6?'اليسار':c.hands.errR>c.hands.errL*1.6?'اليمين':null;
-    bad.push(`أكثر الأغلاط${bars(hb)}${hand?`، وأغلبها في يدك ${hand}`:''}. ${slips>=2?`${mrat(slips)} ضغطت النوتة اللي جنب الصح، وهذا غالبًا من وضعية اليد أو إصبع ينزلق.`:oct>=2?`${mrat(oct)} نفس النوتة بس بأوكتاف ثاني، يعني اليد نطّت لمكان ثاني.`:'غالبًا مقطع ما ثبت بالذاكرة للحين.'} الحل: افتح هالمازورات بتكرار على 60%${hand?` وبيدك ${hand} لحالها أول`:''}، ولا ترفع السرعة إلا بعد ثلاث مرات نظيفة.`)}
+  if(errs.length>=3){const hb=hotBars(c,errs,'t'),slips=c.wrong.filter(w=>w.d!=null&&Math.abs(w.d)<=2),oct=c.wrong.filter(w=>w.d!=null&&Math.abs(w.d)===12),hand=c.hands.errL>c.hands.errR*1.6?'اليسار':c.hands.errR>c.hands.errL*1.6?'اليمين':null;
+    const inHot=t=>{const b=barOf(c,t);return !hb.length||hb.includes(b)};
+    const ex=[...c.wrong.filter(w=>w.want!=null&&inHot(w.rt)).slice(0,2).map(w=>`${barOf(c,w.rt)?'م'+barOf(c,w.rt)+': ':''}ضغطت ${nn(w.m)} بدل ${nn(w.want)}`),...c.missing.filter(x=>inHot(x.rt)).slice(0,1).map(x=>`${barOf(c,x.rt)?'م'+barOf(c,x.rt)+': ':''}فاتتك ${nn(x.m)}${x.h?` (${hName(x.h)})`:''}`)];
+    const kind=slips.length>=2?'slip':oct.length>=2?'oct':c.missing.length>c.wrong.length*1.5?'miss':'mem';
+    const why={slip:`${mrat(slips.length)} كانت النوتة اللي جنب الصح بالضبط. هذا مو نسيان، هذا يد: الإصبع ينزل قبل ما تتأكد من مكانه، أو وضعية اليد تزحزحت نص خطوة، أو كل مرة تعزف المقطع بأصابع غير، فاليد ما تحفظ المسافات.`,
+      oct:`${mrat(oct.length)} عزفت النوتة الصح بس بأوكتاف ثاني. يعني تعرف النوتة، بس النطة نفسها ما انضبطت: اليد تقفز بدون ما تعرف المسافة بالضبط.`,
+      miss:`أغلب المشكلة نوتات فاتتك (${c.missing.length}) مو نوتات غلط (${c.wrong.length}). غالبًا تعزف اللحن أو الطبقة العليا وتسقط النوتات اللي بالنص في الكوردات، أو المقطع ما انحفظ كامل فتختصره.`,
+      mem:'الأغلاط متنوعة وما فيها نمط واحد. هذا غالبًا معناه إن المقطع للحين ما ثبت بالذاكرة، فاليد تخمّن.'}[kind];
+    const fix=[`افتح ${bl(hb)} في الاستوديو وحط عليها تكرار A–B.`,hand?`ابدأ بيدك ${hand} لحالها مع وضع الانتظار على 60% من السرعة.`:'شغّل وضع الانتظار على 60% من السرعة: كل يد لحالها، بعدين اليدين.',
+      {slip:'ثبّت أرقام الأصابع: نفس الإصبع لنفس النوتة كل مرة. وقبل كل نقلة، طالع النوتة الجاية بعينك قبل ما تنزل.',oct:'تمرين النطة: آخر نوتة قبل النطة ثم أول نوتة بعدها، 10 مرات، ومرتين منها وعيونك على النوتة مو على يدك.',miss:'اعزف كل كورد ضربة وحدة ببطء وتأكد إن كل الأصابع نزلت، بعدين رجّع الإيقاع.',mem:'قسّم المقطع لجمل قصيرة (مازورتين مازورتين)، واحفظ كل جملة لحالها قبل ما توصلها باللي بعدها.'}[kind],
+      'بعد 3 مرات نظيفة ورا بعض، ارفع السرعة 10%.'];
+    bad.push({title:'نوتات غلط أو فايتة',what:`${c.wrong.length?cntN(c.wrong.length)+' غلط':''}${c.wrong.length&&c.missing.length?' و':''}${c.missing.length?cntN(c.missing.length)+' فاتتك':''}، أكثرها في ${bl(hb)}${hand?`، وأغلبها بيدك ${hand}`:''}.${ex.length?' مثلًا: '+ex.join('، ')+'.':''}`,why,fix,check:`تعزف ${bl(hb)} ثلاث مرات ورا بعض بدون غلط، على 80% من السرعة.`})}
+  /* 2) timing, measured against your own tempo */
   if(c.tim&&c.tim.n>=6&&S2.rhythm<75){const dir=c.tim.late>c.tim.early*1.5?'late':c.tim.early>c.tim.late*1.5?'early':null;const hb=hotBars(c,c.drag,'rt');
-    bad.push(`${dir==='late'?'تتأخر عن الإيقاع':dir==='early'?'تستعجل قبل الإيقاع':'الضربات تتقدم وتتأخر'} (بالعادة ${c.tim.medAbs}ms)${bars(hb)}. ${dir==='early'?'لا تستعجل في المقاطع السهلة؛ عدّ بصوت عالي.':'جهّز أصابعك على النوتة الجاية قبل وقتها.'} شغّل المترونوم على سرعة أبطأ بـ 15% وخلّ كل ضربة تنزل مع التكة.`)}
-  if(c.hands.lagMs!=null&&Math.abs(c.hands.lagMs)>35)bad.push(`لما تعزف باليدين مع بعض، يدك ${c.hands.lagMs>0?'اليمين':'اليسار'} تتأخر ${Math.abs(c.hands.lagMs)}ms عن الثانية. تمرّن على الضربات المشتركة بس: انزل باليدين مع بعض ببطء لين يصير صوتهم ضربة وحدة.`);
-  if(c.hes.length>=2){const hb=hotBars(c,c.hes,'rt');bad.push(`وقفت ${mrat(c.hes.length)}${bars(hb)}. هذي أماكن يدك تنتقل فيها أو المقطع ما انحفظ. خذ كل انتقال لحاله: آخر نوتتين قبله وأول نوتتين بعده، عشر مرات.`)}
-  if(S2.steady!=null&&S2.steady<70)bad.push(`سرعتك تتغير كثير بين المقاطع (${c.tempoCv}%). غالبًا تسرع في السهل وتبطئ في الصعب. العب القطعة كاملة على سرعة أصعب مقطع فيها.`);
+    bad.push({title:dir==='late'?'تتأخر عن الإيقاع':dir==='early'?'تستعجل قبل الإيقاع':'الإيقاع يتقدم ويتأخر',
+      what:`${c.tim.inTolPct}% بس من ضرباتك نزلت بوقتها، والباقي يبعد بالعادة ${c.tim.medAbs}ms (${c.tim.late} متأخرة و${c.tim.early} مستعجلة)${hb.length?`، وأكثرها في ${bl(hb)}`:''}. هذا محسوب على سرعتك أنت، يعني مو لأنك أبطأ من الأصل.`,
+      why:dir==='late'?'التأخير يجي غالبًا لأنك تدوّر على النوتة الجاية بعد ما تخلص اللي قبلها، بدل ما تجهّز يدك وأنت تعزف. ويكثر عند الانتقالات والكوردات الكبيرة.':dir==='early'?'الاستعجال يجي في المقاطع اللي تعرفها زين أو لما تتحمس: الأصابع تسبق العد، وخصوصًا بعد النوتات الطويلة (ما تعطيها وقتها كامل).':'ما فيه نبض داخلي ثابت تمشي عليه، فكل مقطع ياخذ سرعته من صعوبته.',
+      fix:['شغّل المترونوم أبطأ بـ 15% من سرعتك اليوم.',dir==='early'?'عدّ بصوت عالي (1 و 2 و)، وخلّ النوتات الطويلة تكمل عدّها كامل قبل اللي بعدها.':dir==='late'?'أول ما تضغط نوتة، حرّك يدك للمكان الجاي على طول. جهّز قبل لا تحتاج.':'عدّ بصوت عالي (1 و 2 و) وخلّ العدّ يقود أصابعك، مو العكس.',hb.length?`ركّز على ${bl(hb)}: 5 مرات مع المترونوم، وكل ضربة تنزل مع التكّة.`:'اعزف القطعة مع المترونوم من أولها، كل ضربة مع التكّة.','ارفع المترونوم 5 بس لما تصير 3 مرات نظيفة.'],
+      check:'أكثر من 85% من ضرباتك بوقتها في المقارنة الجاية.'})}
+  /* 3) one hand behind the other */
+  if(c.hands.lagMs!=null&&Math.abs(c.hands.lagMs)>35){const slow=c.hands.lagMs>0?'اليمين':'اليسار',fast=slow==='اليمين'?'اليسار':'اليمين',ms=Math.abs(c.hands.lagMs);
+    bad.push({title:`يدك ${slow} تتأخر عن ${fast}`,what:`في الضربات اللي فيها اليدين مع بعض (${c.hands.n})، يدك ${slow} تنزل بعد ${fast} بـ ${ms}ms بالعادة. الأذن تسمعها نوتتين بدل ضربة وحدة.`,
+      why:`غالبًا تركيزك على يد وحدة (${fast}) واليد ${slow} تلحقها، أو اليد ${slow} عندها مسافة أبعد تتحرك لها قبل الضربة.`,
+      fix:['اعزف بس الضربات المشتركة بدون اللي بينها، ببطء.','قل «الحين» بصوت وانزل باليدين على الكلمة، لين يصير صوتهم ضربة وحدة.','رجّع النوتات اللي بينها على 70% من السرعة، وحافظ على نفس الإحساس.'],check:'الفرق بين اليدين تحت 25ms.'})}
+  /* 4) stops */
+  if(c.hes.length>=2){const hb=hotBars(c,c.hes,'rt'),longest=Math.max(0,...c.hes.map(h=>h.extra||0));
+    bad.push({title:'وقفات في نص العزف',what:`وقفت ${mrat(c.hes.length)}${hb.length?` في ${bl(hb)}`:''}${longest>.3?`، وأطولها ${longest.toFixed(1)} ثانية زيادة`:''}، في أماكن ما فيها وقفة بالقطعة.`,
+      why:'الوقفة تجي غالبًا عند انتقال: اليد تغيّر مكانها، أو جملة جديدة تبدأ، أو مقطع ما انحفظ، فالمخ يوقف يدوّر وش بعده.',
+      fix:['خذ كل وقفة لحالها: آخر نوتتين قبلها وأول نوتتين بعدها، 10 مرات.','وسّعها: مازورة قبل ومازورة بعد، 5 مرات.','اعزف القطعة كاملة أبطأ، والقاعدة: لا توقف حتى لو غلطت، كمّل.'],check:'تعزف القطعة كاملة بدون ولا وقفة، حتى لو على سرعة بطيئة.'})}
+  if(S2.steady!=null&&S2.steady<70)bad.push({title:'سرعتك تتغير بين المقاطع',what:`السرعة تتغير ${c.tempoCv}% بين أجزاء القطعة.`,why:'غالبًا تسرع في المقاطع السهلة وتبطئ في الصعبة، فالقطعة تطلع مثل الموج.',
+    fix:['حدد أصعب مقطع، وشوف أسرع سرعة تعزفه فيها نظيف.','اعزف القطعة كلها على هالسرعة مع المترونوم، حتى المقاطع السهلة.','لما تثبت، ارفع الكل 5 مع بعض.'],check:'التغيّر في السرعة تحت 6%.'});
   const lagExplains=c.hands.lagMs!=null&&Math.abs(c.hands.lagMs)>35&&c.chords.spreadMs!=null&&Math.abs(c.chords.spreadMs-Math.abs(c.hands.lagMs))<20;
-  if(S2.sync!=null&&S2.sync<70&&!lagExplains)bad.push(`نوتات الكورد ما تنزل مع بعض (${c.chords.spreadMs}ms). جهّز شكل الكورد بأصابعك قبل ما تنزل، وانزل بوزن اليد كلها مرة وحدة.`);
-  if(c.dyn&&c.dyn.corr!=null&&S2.dynamics<70&&c.dyn.loud&&c.dyn.loud.length)bad.push(`عزفك أعلى من الأصل في المازورات ${c.dyn.loud.slice(0,3).map(x=>x.bar).join('، ')}${c.dyn.soft&&c.dyn.soft.length?` وأهدى منه في ${c.dyn.soft.slice(0,3).map(x=>x.bar).join('، ')}`:''}. اسمع الأصل من زر «▶ الأصلية» وقلّد العلو والهدوء.`);
-  if(c.ped&&!c.ped.none&&c.ped.want>=3&&S2.pedal<70)bad.push(`الدواسة: صح ${c.ped.hit} من ${c.ped.want}${c.ped.bars.length?`، وفاتتك في المازورات ${c.ped.bars.slice(0,4).join('، ')}`:''}. ارفع الدواسة وانزلها مباشرة بعد ما تضغط الكورد الجديد.`);
-  if(!good.length)good.push('كمّلت القطعة، وهذا أهم شي. نشتغل على التفاصيل وحدة وحدة.');if(!bad.length)bad.push('عزف نظيف. الخطوة الجاية: ارفع السرعة 5–10% أو جرّب نسخة أصعب.');
+  if(S2.sync!=null&&S2.sync<70&&!lagExplains)bad.push({title:'نوتات الكورد ما تنزل مع بعض',what:`نوتات الكورد الواحد تتفرق ${c.chords.spreadMs}ms (في الأصل ${c.chords.refMs}ms).`,
+    why:'الأصابع تنزل وحدة ورا وحدة لأن شكل الكورد ما يكون جاهز قبل ما توصل، أو لأنك تضغط بالأصابع بدل وزن اليد.',
+    fix:['قبل كل كورد بلحظة، شكّل يدك فوق المفاتيح بنفس شكل الكورد.','انزل بوزن اليد والرسغ مرة وحدة، والأصابع ثابتة مثل القالب.','تمرين: كل كورد 4 مرات ورا بعض ببطء، بعدين بالإيقاع.'],check:'التفريق تحت 25ms.'});
+  if(c.dyn&&c.dyn.corr!=null&&S2.dynamics<70&&c.dyn.loud&&c.dyn.loud.length)bad.push({title:'العلو والهدوء غير الأصل',what:`عزفك أعلى من الأصل في ${bl(c.dyn.loud.slice(0,3).map(x=>x.bar))}${c.dyn.soft&&c.dyn.soft.length?`، وأهدى منه في ${bl(c.dyn.soft.slice(0,3).map(x=>x.bar))}`:''}.`,
+    why:'غالبًا تعزف كل شي بنفس القوة، أو تضغط أقوى في المقاطع الصعبة من التوتر، فيضيع شكل الجملة (وين تكبر ووين تهدى).',
+    fix:['اسمع الأصل من زر «▶ الأصلية» وحدد: وين يعلى ووين يهدى.','العالي: وزن اليد من الكتف والرسغ مرخي. الهادي: أطراف الأصابع قريبة من المفاتيح وضغط أبطأ.','خلّ اللحن دايم أعلى من المرافقة بشوي، حتى في المقاطع الهادية.'],check:'هالمازورات تختفي من قائمة «أعلى/أهدى من الأصل» في المقارنة الجاية.'});
+  if(c.ped&&!c.ped.none&&c.ped.want>=3&&S2.pedal<70)bad.push({title:'الدواسة',what:`غيّرتها صح ${c.ped.hit} من ${c.ped.want} مرة${c.ped.bars.length?`، وفاتتك في ${bl(c.ped.bars.slice(0,4))}`:''}.`,
+    why:'الغلط المعتاد إنك ترفع الدواسة وتنزلها مع الكورد الجديد بنفس اللحظة، فيا الصوت ينقطع يا يختلط القديم بالجديد. الصح إنها تتغير بعد الكورد بلحظة.',
+    fix:['«بيدال متأخر»: اضغط الكورد الجديد، وبعدها على طول ارفع الدواسة ونزّلها.','تمرين: كوردات بطيئة C ثم F ثم G، وغيّر الدواسة بعد كل كورد، لين يصير الصوت متصل بدون خلط.','طبّقه على المازورات اللي فاتتك ببطء.'],check:'تغيّرها صح 8 من كل 10 مرات.'});
+  if(!good.length)good.push('كمّلت القطعة، وهذا أهم شي. نشتغل على التفاصيل وحدة وحدة.');
   const goal=S2.accuracy<85?`ارفع النوتات الصح لـ ${Math.min(100,c.acc+7)}%`:S2.rhythm!=null&&S2.rhythm<85?`خلّ ${Math.min(100,(c.tim.inTolPct||0)+10)}% من ضرباتك بوقتها`:'نفس الدقة على سرعة أعلى بـ 5%';
-  return `${c.shift?`ملاحظة: عزفتها ${shiftTxt(c.shift)}، فقارنتك على مقامك أنت (هذا مو غلط).\n\n`:''}اللي سويته زين:\n${good.map(x=>'• '+x).join('\n')}\n\nأهم الملاحظات:\n${bad.slice(0,3).map((x,i)=>`${i+1}. ${x}`).join('\n\n')}\n\nهدفك الجاي: ${goal}.`}
+  const top=bad.slice(0,3);
+  const per=top.length===1?10:5,plan=top.length?`\n\nخطة تمرين اليوم (${per*top.length+5} دقيقة تقريبًا):\n${top.map((x,i)=>`• ${per} دقايق: ${x.title}`).join('\n')}\n• 5 دقايق: اعزف القطعة كاملة بدون ما توقف، وبعدها سوّ مقارنة جديدة.`:'';
+  return `${c.shift?`ملاحظة: عزفتها ${shiftTxt(c.shift)}، فقارنتك على مقامك أنت (هذا مو غلط).\n\n`:''}اللي سويته زين:\n${good.map(x=>'• '+x).join('\n')}\n\n${top.length?`أهم الملاحظات:\n${top.map((x,i)=>`${i+1}. ${fbItem(x)}`).join('\n\n')}`:'عزف نظيف. الخطوة الجاية: ارفع السرعة 5–10% أو جرّب نسخة أصعب.'}${plan}\n\nهدفك الجاي: ${goal}.`}
 {const base=ruleFeedback;ruleFeedback=function(){try{const t=feedback3();if(t)return t}catch(e){console.warn(e)}return base()}}
 /* the AI coach gets the precise comparison numbers too */
 {const base=cmpSummary;cmpSummary=function(){const c=CO.cmp;let s=base();if(c&&c.v===3){const R=CO.refScores;s+=`\nتفاصيل دقيقة (محسوبة على سرعته هو): التوقيت ${c.tim.inTolPct}% بوقته، متوسط البعد ${c.tim.medAbs}ms، تأخير ${c.tim.late} واستعجال ${c.tim.early}. تأخر اليد اليمين عن اليسار ${c.hands.lagMs??'—'}ms. أغلاط اليسار ${c.hands.errL} واليمين ${c.hands.errR}. وقفات ${c.hes.length}. تغيّر السرعة ${c.tempoCv??'—'}%. فرق نوتات الكورد ${c.chords.spreadMs??'—'}ms (الأصل ${c.chords.refMs}ms).${R?' الدرجات: '+Object.entries(R.S).map(([k,v])=>R.N[k]+' '+v).join('، '):''}`}return s}}

@@ -50,7 +50,7 @@ function expressModel1(N,meas,bpm,it,opt={}){const end=Math.max(...N.map(n=>n.t+
     t+=isMel?-.012:isBass?-.004:.004;t+=(R()-.5)*.012;
     if(isMel){d*=1.06}else d*=.95;
     return {...n,t,d:Math.max(.05,d),v:Math.max(.16,Math.min(.94,v))}});
-  const ped=PEDAL_STYLE(it)&&opt.pedal!==false?autoPedal(N,M,tm,PEDAL_STYLE(it),bpm):[];
+  const ped=PEDAL_STYLE(it)&&opt.pedal!==false?autoPedal(N,M,tm,PEDAL_STYLE(it),bpm,it&&it.ts):[];
   return {notes:out,meas:M.map(tm),ped,tm}}
 /* ---------- the model, v2: each piece played the way its style asks ----------
    baroque: terraced levels, crisp detached notes, almost no rubato, no pedal; classical: clear tune over a light Alberti bass,
@@ -98,10 +98,12 @@ function expressModel(N,meas,bpm,it,opt={}){if(opt.v1||!N.length)return expressM
     let t=tm(n.t);const t2=tm(n.t+n.d);let d=t2-t;t+=isMel?P.lead:isBass?P.lead*.3:-P.lead*.3;t+=(R()-.5)*2*P.jT;
     d*=isMel?P.legM:P.legA;return {...n,t,d:Math.max(.05,d),v:Math.max(.16,Math.min(.94,v))}});
   const ps=PEDAL_STYLE(it)===0?0:Math.min(P.ped,2),pst=ps&&st==='beethoven'&&bpm>=96?1:ps;
-  const ped=pst&&opt.pedal!==false?autoPedal(N,M,tm,pst,bpm):[];return {notes:out,meas:M.map(tm),ped,tm,style:st}}
+  const ped=pst&&opt.pedal!==false?autoPedal(N,M,tm,pst,bpm,it&&it.ts):[];return {notes:out,meas:M.map(tm),ped,tm,style:st}}
 window.styleOf=styleOf;window.XSTY=XSTY;
 /* harmonic pedalling: change with the bass/harmony, lift through scale runs and rests */
-function autoPedal(N,M,tm,style,bpm){const ev=[];const beatsPer=bpm<80?1:2;const segs=[];
+/* pedal segments follow the metre: half a bar in 4/4, the whole bar in a fast 3/4 (a waltz bass has to ring through it), the dotted beat in 6/8 and 12/8 */
+function autoPedal(N,M,tm,style,bpm,ts){const ev=[];const [tn,td]=(ts||'4/4').split('/').map(Number),bq=4/(td||4),comp=tn%3===0&&tn>3;
+  const beatsPer=comp?bq*3:tn===3?(bpm<80?bq:bq*3):(bpm<80?bq:bq*2);const segs=[];
   M.forEach((s,i)=>{const e=M[i+1]??s+4;const len=e-s;const parts=Math.max(1,Math.round(len/beatsPer));for(let k=0;k<parts;k++)segs.push([s+k*len/parts,s+(k+1)*len/parts])});
   let prev=null,down=false;const PC=a=>new Set(a.map(n=>n.m%12));
   segs.forEach(([a,b])=>{const inS=N.filter(n=>n.t>=a-1e-4&&n.t<b-1e-4);const sounding=N.some(n=>n.t<b&&n.t+n.d>a);
@@ -115,6 +117,8 @@ function autoPedal(N,M,tm,style,bpm){const ev=[];const beatsPer=bpm<80?1:2;const
     if(!want){if(down){ev.push({t:tm(a)+.01,on:false});down=false}prev={pcs,bass:bassN?bassN.m:null};return}
     if(!down){ev.push({t:tm(a)+.08,on:true});down=true}
     else if(change){const t=tm(a);ev.push({t:t+.015,on:false});ev.push({t:t+.11,on:true})}
+    /* a bass line walking by step inside one pedal (F then E, or a passing note) turns to mud: change on the new bass note */
+    const low=inS.filter(n=>n.m<55).sort((x,y)=>x.t-y.t);for(let i=1;i<low.length;i++){const dm=Math.abs(low[i].m-low[i-1].m);if((dm===1||dm===2)&&low[i].t-low[i-1].t>=.25&&low[i].t>a+.05){const t=tm(low[i].t);ev.push({t:t+.015,on:false});ev.push({t:t+.11,on:true})}}
     prev={pcs,bass:bassN?bassN.m:null}});
   if(down){const last=Math.max(...N.map(n=>n.t+n.d));ev.push({t:tm(last)+.6,on:false})}
   return ev}

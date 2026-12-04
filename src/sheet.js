@@ -25,13 +25,14 @@ function sheetMeasure(){const o=SHEET.osmd;if(!o)return;const z=o.zoom*10,ML=o.G
 /* follow the song: highlight the bar, slide a line through it, keep it in view */
 function sheetFollow(){if(!SHEET.on||!SHEET.ms.length||!SONG.notes.length)return;const M=SONG.meas||[];if(!M.length)return;const t=SONG.time-avLag();
   let i=0;while(i+1<M.length&&M[i+1]<=t)i++;if(t<M[0])i=0;const a=M[i],b=M[i+1]??(SONG.end+.5);const f=Math.max(0,Math.min(1,(t-a)/Math.max(.05,b-a)));
-  if(Math.abs(SHEET.ms.length-M.length)>1){if(!SHEET.mis){SHEET.mis=1;$('#sheetHi').style.display='none';$('#sheetLine').style.display='none';$('#sheetInfo').textContent='ترتيب التكرار بهالتسجيل يختلف عن الشيت، فما أقدر أتابع المازورة. بدّل «الأداء» إلى «تعبيري» عشان يمشي معك.'}return}if(SHEET.mis){SHEET.mis=0;SHEET._k=-1}
-  const k=Math.min(i,SHEET.ms.length-1),m=SHEET.ms[k];if(!m)return;const lx=m.x0+(m.x1-m.x0)*f;
+  const MAP=SONG.measMap&&SONG.measMap.length===M.length?SONG.measMap:null,nPr=MAP?Math.max(...MAP)+1:M.length;
+  if(Math.abs(SHEET.ms.length-nPr)>1){if(!SHEET.mis){SHEET.mis=1;$('#sheetHi').style.display='none';$('#sheetLine').style.display='none';$('#sheetInfo').textContent='ترتيب التكرار بهالتسجيل يختلف عن الشيت، فما أقدر أتابع المازورة. بدّل «الأداء» إلى «تعبيري» عشان يمشي معك.'}return}if(SHEET.mis){SHEET.mis=0;SHEET._k=-1}
+  const k=Math.min(MAP?MAP[i]:i,SHEET.ms.length-1),m=SHEET.ms[k];if(!m)return;const lx=m.x0+(m.x1-m.x0)*f;
   const hi=$('#sheetHi'),ln=$('#sheetLine'),sc=$('#sheetScroll');
   if(SHEET._k!==k){SHEET._k=k;hi.style.cssText=`left:${m.x0}px;top:${m.y0}px;width:${m.x1-m.x0}px;height:${m.y1-m.y0}px`}
   ln.style.cssText=`left:${lx}px;top:${m.y0}px;height:${m.y1-m.y0}px`;
   const want=lx-sc.clientWidth*.3;if(Math.abs(sc.scrollLeft-want)>2&&!SHEET.drag)sc.scrollLeft+= (want-sc.scrollLeft)*(SONG.playing?.18:1)}
-function sheetClick(e){if(!SHEET.ms.length)return;const r=$('#sheetInner').getBoundingClientRect();const x=e.clientX-r.left;const k=SHEET.ms.findIndex(m=>x>=m.x0&&x<=m.x1);if(k<0)return;const M=SONG.meas||[];if(M[k]==null)return;songReset(Math.max(0,M[k]-.05));SHEET._k=-1;sheetFollow()}
+function sheetClick(e){if(!SHEET.ms.length)return;const r=$('#sheetInner').getBoundingClientRect();const x=e.clientX-r.left;const k=SHEET.ms.findIndex(m=>x>=m.x0&&x<=m.x1);if(k<0)return;const M=SONG.meas||[];const MAP=SONG.measMap&&SONG.measMap.length===M.length?SONG.measMap:null;let j=k;if(MAP){const occ=MAP.map((x,i)=>x===k?i:-1).filter(i=>i>=0);if(!occ.length)return;j=occ.find(i=>M[i]>=SONG.time-.05)??occ[0]}if(M[j]==null)return;songReset(Math.max(0,M[j]-.05));SHEET._k=-1;sheetFollow()}
 (()=>{$('#stSheet').onclick=()=>{SHEET.on=!SHEET.on;store.set('sheetOn',SHEET.on);sheetBoxShow();if(SHEET.on)sheetLoad()};
   $('#sheetInner').addEventListener('click',sheetClick);
   $('#sheetZoomIn').onclick=()=>{S.sheetZoom=Math.min(1.6,(S.sheetZoom||.85)+.1);saveS();sheetLoad(true)};$('#sheetZoomOut').onclick=()=>{S.sheetZoom=Math.max(.45,(S.sheetZoom||.85)-.1);saveS();sheetLoad(true)};

@@ -15,8 +15,8 @@ const WFP=new Map();
 async function wishRefs(){const out=[];if(typeof WISH==='undefined')return out;let k=0;const todo=WISH.filter(w=>w.fn||(w.vs&&w.vs.length)).length;
   for(const w of WISH){if((w.fn||(w.vs&&w.vs.length))&&++k%3===0){const el=$('#cmpRes');if(el&&!WFP.size)el.textContent=`أقرا أغانيك… ${k} من ${todo}`;await new Promise(r=>setTimeout(r,0))}let vs=[];try{vs=wishVers(w)}catch(e){}for(const v of vs){const key=v.k+'|'+(v.fn||'')+'|'+(v.n||0);let e=WFP.get(key);
       if(!e){try{const d=await IDB.get(v.k);if(!d||!d.buf)continue;const r=await wishParse(d.name,d.buf);if(!r.notes||r.notes.length<6)continue;const ns=r.notes.map(n=>({m:n.m,t:n.t,d:n.d||.3,v:n.v??.7,h:n.h}));
-          const rn=ns.filter(n=>n.h==='R');e={ns,meas:r.meas||[],set:new Set([...grams(topLine(rn.length>ns.length*.25?rn:ns)),...grams(topLine(ns))])};WFP.set(key,e)}catch(err){continue}}
-      out.push({id:'wish:'+v.k,name:w.t+(vs.length>1?' · '+(WLV[v.lv]||''):''),kind:'أغانيي'+(w.a?' · '+w.a:''),notes:e.ns,meas:e.meas,set:e.set})}}
+          const rn=ns.filter(n=>n.h==='R');e={ns,meas:r.meas||[],measNum:r.measNum||null,set:new Set([...grams(topLine(rn.length>ns.length*.25?rn:ns)),...grams(topLine(ns))])};WFP.set(key,e)}catch(err){continue}}
+      out.push({id:'wish:'+v.k,name:w.t+(vs.length>1?' · '+(WLV[v.lv]||''):''),kind:'أغانيي'+(w.a?' · '+w.a:''),notes:e.ns,meas:e.meas,measNum:e.measNum,set:e.set})}}
   return out}
 {const base=coachRefs;coachRefs=async function(ex){const r=await base(ex);try{(await wishRefs()).forEach(w=>{if(!r.some(x=>x.id===w.id))r.push(w)})}catch(e){}return r}}
 /* identification: rarity-weighted melody fingerprints over the library and your songs, then a strict alignment on a short list */
@@ -171,27 +171,62 @@ function refScores(){const c=CO.cmp;if(!c||c.v!==3)return;const S2={},why={};
 {const base=doCompare;doCompare=async function(ref,score){try{const k=ref&&ref.id&&ref.id.startsWith('demo:')?ref.id.slice(5):null;if(k&&DEMOS[k]&&DEMOS[k].lib&&!(ref.notes||[]).some(n=>n.v!=null&&Math.abs(n.v-.7)>.02))ref=await libRefFor(k)}catch(e){console.warn(e)}return base(ref,score)}}
 
 /* 5) feedback that points at bars, hands and kinds of mistakes */
-function barOf(c,t){const dk=c.ref.id.startsWith('demo:')?c.ref.id.slice(5):null,dm=c.ref.meas&&c.ref.meas.length?c.ref.meas:dk&&DEMOS[dk]&&DEMOS[dk].meas?DEMOS[dk].meas.map(b=>b*60/DEMOS[dk].bpm):null;if(!dm)return null;let i=0;while(i+1<dm.length&&dm[i+1]<=t+1e-3)i++;return i+1}
+/* bar numbers as printed in the score (a repeated bar keeps its own number) */
+function barOf(c,t){const dk=c.ref.id.startsWith('demo:')?c.ref.id.slice(5):null,dm=c.ref.meas&&c.ref.meas.length?c.ref.meas:dk&&DEMOS[dk]&&DEMOS[dk].meas?DEMOS[dk].meas.map(b=>b*60/DEMOS[dk].bpm):null;if(!dm)return null;let i=0;while(i+1<dm.length&&dm[i+1]<=t+1e-3)i++;const pn=c.ref.measNum&&c.ref.measNum.length===dm.length?parseInt(c.ref.measNum[i],10):NaN;return pn>0?pn:i+1}
 function hotBars(c,list,key){const cnt=new Map();list.forEach(x=>{const b=barOf(c,x[key]);if(b)cnt.set(b,(cnt.get(b)||0)+1)});return [...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).sort((a,b)=>a-b)}
 function shiftTxt(s){let k=((s%12)+12)%12;if(k>6)k-=12;const o=(s-k)/12,oct=o?`${Math.abs(o)===1?'أوكتاف':'أوكتافين'} ${o>0?'أعلى':'أوطى'}`:'';if(!k)return oct+' من الأصل';
   const a=Math.abs(k),key=`${k>0?'أعلى':'أوطى'} من الأصل ${a===1?'بنص تون':a===2?'بتون كامل':'بـ '+a+' أنصاف تون'}`;return oct?`${key}، و${oct}`:key}
-function feedback3(){const c=CO.cmp,R=CO.refScores;if(!c||c.v!==3||!R)return null;const good=[],bad=[];const S2=R.S,bars=l=>l.length?` (المازورات ${l.join('، ')})`:'';
+function feedback3(){const c=CO.cmp,R=CO.refScores;if(!c||c.v!==3||!R)return null;const good=[],bad=[];const S2=R.S,bl=l=>l.length?(l.length===1?'المازورة ':'المازورات ')+l.join('، '):'القطعة';
+  const hName=h=>h==='L'?'اليسار':'اليمين',cntN=n=>n===1?'نوتة وحدة':n===2?'نوتتين':n<=10?n+' نوتات':n+' نوتة';
   if(S2.accuracy>=90)good.push(`النوتات نفسها شبه كاملة: ${c.acc}%.`);if(S2.rhythm>=85)good.push(`توقيتك مضبوط: ${c.tim.inTolPct}% من الضربات بوقتها.`);if(S2.steady>=85)good.push('سرعتك ثابتة، ما تسرع ولا تبطئ بدون سبب.');if(S2.sync>=85)good.push('الكوردات تنزل مع بعض نظيفة.');if(S2.dynamics>=80)good.push('تعبيرك يمشي مع الأصل: تعلي وتهدي بنفس الأماكن.');
+  /* 1) wrong and missing notes: where, which notes, what kind of mistake it is, and a practice plan for that kind */
   const errs=[...c.wrong.map(w=>({t:w.rt})),...c.missing.map(x=>({t:x.rt}))];
-  if(errs.length>=3){const hb=hotBars(c,errs,'t'),slips=c.wrong.filter(w=>w.d!=null&&Math.abs(w.d)<=2).length,oct=c.wrong.filter(w=>w.d!=null&&Math.abs(w.d)===12).length,hand=c.hands.errL>c.hands.errR*1.6?'اليسار':c.hands.errR>c.hands.errL*1.6?'اليمين':null;
-    bad.push(`أكثر الأغلاط${bars(hb)}${hand?`، وأغلبها في يدك ${hand}`:''}. ${slips>=2?`${mrat(slips)} ضغطت النوتة اللي جنب الصح، وهذا غالبًا من وضعية اليد أو إصبع ينزلق.`:oct>=2?`${mrat(oct)} نفس النوتة بس بأوكتاف ثاني، يعني اليد نطّت لمكان ثاني.`:'غالبًا مقطع ما ثبت بالذاكرة للحين.'} الحل: افتح هالمازورات بتكرار على 60%${hand?` وبيدك ${hand} لحالها أول`:''}، ولا ترفع السرعة إلا بعد ثلاث مرات نظيفة.`)}
+  if(errs.length>=3){const hb=hotBars(c,errs,'t'),slips=c.wrong.filter(w=>w.d!=null&&Math.abs(w.d)<=2),oct=c.wrong.filter(w=>w.d!=null&&Math.abs(w.d)===12),hand=c.hands.errL>c.hands.errR*1.6?'اليسار':c.hands.errR>c.hands.errL*1.6?'اليمين':null;
+    const inHot=t=>{const b=barOf(c,t);return !hb.length||hb.includes(b)};
+    const ex=[...c.wrong.filter(w=>w.want!=null&&inHot(w.rt)).slice(0,2).map(w=>`${barOf(c,w.rt)?'م'+barOf(c,w.rt)+': ':''}ضغطت ${nn(w.m)} بدل ${nn(w.want)}`),...c.missing.filter(x=>inHot(x.rt)).slice(0,1).map(x=>`${barOf(c,x.rt)?'م'+barOf(c,x.rt)+': ':''}فاتتك ${nn(x.m)}${x.h?` (${hName(x.h)})`:''}`)];
+    const kind=slips.length>=2?'slip':oct.length>=2?'oct':c.missing.length>c.wrong.length*1.5?'miss':'mem';
+    const why={slip:`${mrat(slips.length)} كانت النوتة اللي جنب الصح بالضبط. هذا مو نسيان، هذا يد: الإصبع ينزل قبل ما تتأكد من مكانه، أو وضعية اليد تزحزحت نص خطوة، أو كل مرة تعزف المقطع بأصابع غير، فاليد ما تحفظ المسافات.`,
+      oct:`${mrat(oct.length)} عزفت النوتة الصح بس بأوكتاف ثاني. يعني تعرف النوتة، بس النطة نفسها ما انضبطت: اليد تقفز بدون ما تعرف المسافة بالضبط.`,
+      miss:`أغلب المشكلة نوتات فاتتك (${c.missing.length}) مو نوتات غلط (${c.wrong.length}). غالبًا تعزف اللحن أو الطبقة العليا وتسقط النوتات اللي بالنص في الكوردات، أو المقطع ما انحفظ كامل فتختصره.`,
+      mem:'الأغلاط متنوعة وما فيها نمط واحد. هذا غالبًا معناه إن المقطع للحين ما ثبت بالذاكرة، فاليد تخمّن.'}[kind];
+    const fix=[`افتح ${bl(hb)} في الاستوديو وحط عليها تكرار A–B.`,hand?`ابدأ بيدك ${hand} لحالها مع وضع الانتظار على 60% من السرعة.`:'شغّل وضع الانتظار على 60% من السرعة: كل يد لحالها، بعدين اليدين.',
+      {slip:'ثبّت أرقام الأصابع: نفس الإصبع لنفس النوتة كل مرة. وقبل كل نقلة، طالع النوتة الجاية بعينك قبل ما تنزل.',oct:'تمرين النطة: آخر نوتة قبل النطة ثم أول نوتة بعدها، 10 مرات، ومرتين منها وعيونك على النوتة مو على يدك.',miss:'اعزف كل كورد ضربة وحدة ببطء وتأكد إن كل الأصابع نزلت، بعدين رجّع الإيقاع.',mem:'قسّم المقطع لجمل قصيرة (مازورتين مازورتين)، واحفظ كل جملة لحالها قبل ما توصلها باللي بعدها.'}[kind],
+      'بعد 3 مرات نظيفة ورا بعض، ارفع السرعة 10%.'];
+    bad.push({title:'نوتات غلط أو فايتة',what:`${c.wrong.length?cntN(c.wrong.length)+' غلط':''}${c.wrong.length&&c.missing.length?' و':''}${c.missing.length?cntN(c.missing.length)+' فاتتك':''}، أكثرها في ${bl(hb)}${hand?`، وأغلبها بيدك ${hand}`:''}.${ex.length?' مثلًا: '+ex.join('، ')+'.':''}`,why,fix,check:`تعزف ${bl(hb)} ثلاث مرات ورا بعض بدون غلط، على 80% من السرعة.`})}
+  /* 2) timing, measured against your own tempo */
   if(c.tim&&c.tim.n>=6&&S2.rhythm<75){const dir=c.tim.late>c.tim.early*1.5?'late':c.tim.early>c.tim.late*1.5?'early':null;const hb=hotBars(c,c.drag,'rt');
-    bad.push(`${dir==='late'?'تتأخر عن الإيقاع':dir==='early'?'تستعجل قبل الإيقاع':'الضربات تتقدم وتتأخر'} (بالعادة ${c.tim.medAbs}ms)${bars(hb)}. ${dir==='early'?'لا تستعجل في المقاطع السهلة؛ عدّ بصوت عالي.':'جهّز أصابعك على النوتة الجاية قبل وقتها.'} شغّل المترونوم على سرعة أبطأ بـ 15% وخلّ كل ضربة تنزل مع التكة.`)}
-  if(c.hands.lagMs!=null&&Math.abs(c.hands.lagMs)>35)bad.push(`لما تعزف باليدين مع بعض، يدك ${c.hands.lagMs>0?'اليمين':'اليسار'} تتأخر ${Math.abs(c.hands.lagMs)}ms عن الثانية. تمرّن على الضربات المشتركة بس: انزل باليدين مع بعض ببطء لين يصير صوتهم ضربة وحدة.`);
-  if(c.hes.length>=2){const hb=hotBars(c,c.hes,'rt');bad.push(`وقفت ${mrat(c.hes.length)}${bars(hb)}. هذي أماكن يدك تنتقل فيها أو المقطع ما انحفظ. خذ كل انتقال لحاله: آخر نوتتين قبله وأول نوتتين بعده، عشر مرات.`)}
-  if(S2.steady!=null&&S2.steady<70)bad.push(`سرعتك تتغير كثير بين المقاطع (${c.tempoCv}%). غالبًا تسرع في السهل وتبطئ في الصعب. العب القطعة كاملة على سرعة أصعب مقطع فيها.`);
+    bad.push({title:dir==='late'?'تتأخر عن الإيقاع':dir==='early'?'تستعجل قبل الإيقاع':'الإيقاع يتقدم ويتأخر',
+      what:`${c.tim.inTolPct}% بس من ضرباتك نزلت بوقتها، والباقي يبعد بالعادة ${c.tim.medAbs}ms (${c.tim.late} متأخرة و${c.tim.early} مستعجلة)${hb.length?`، وأكثرها في ${bl(hb)}`:''}. هذا محسوب على سرعتك أنت، يعني مو لأنك أبطأ من الأصل.`,
+      why:dir==='late'?'التأخير يجي غالبًا لأنك تدوّر على النوتة الجاية بعد ما تخلص اللي قبلها، بدل ما تجهّز يدك وأنت تعزف. ويكثر عند الانتقالات والكوردات الكبيرة.':dir==='early'?'الاستعجال يجي في المقاطع اللي تعرفها زين أو لما تتحمس: الأصابع تسبق العد، وخصوصًا بعد النوتات الطويلة (ما تعطيها وقتها كامل).':'ما فيه نبض داخلي ثابت تمشي عليه، فكل مقطع ياخذ سرعته من صعوبته.',
+      fix:['شغّل المترونوم أبطأ بـ 15% من سرعتك اليوم.',dir==='early'?'عدّ بصوت عالي (1 و 2 و)، وخلّ النوتات الطويلة تكمل عدّها كامل قبل اللي بعدها.':dir==='late'?'أول ما تضغط نوتة، حرّك يدك للمكان الجاي على طول. جهّز قبل لا تحتاج.':'عدّ بصوت عالي (1 و 2 و) وخلّ العدّ يقود أصابعك، مو العكس.',hb.length?`ركّز على ${bl(hb)}: 5 مرات مع المترونوم، وكل ضربة تنزل مع التكّة.`:'اعزف القطعة مع المترونوم من أولها، كل ضربة مع التكّة.','ارفع المترونوم 5 بس لما تصير 3 مرات نظيفة.'],
+      check:'أكثر من 85% من ضرباتك بوقتها في المقارنة الجاية.'})}
+  /* 3) one hand behind the other */
+  if(c.hands.lagMs!=null&&Math.abs(c.hands.lagMs)>35){const slow=c.hands.lagMs>0?'اليمين':'اليسار',fast=slow==='اليمين'?'اليسار':'اليمين',ms=Math.abs(c.hands.lagMs);
+    bad.push({title:`يدك ${slow} تتأخر عن ${fast}`,what:`في الضربات اللي فيها اليدين مع بعض (${c.hands.n})، يدك ${slow} تنزل بعد ${fast} بـ ${ms}ms بالعادة. الأذن تسمعها نوتتين بدل ضربة وحدة.`,
+      why:`غالبًا تركيزك على يد وحدة (${fast}) واليد ${slow} تلحقها، أو اليد ${slow} عندها مسافة أبعد تتحرك لها قبل الضربة.`,
+      fix:['اعزف بس الضربات المشتركة بدون اللي بينها، ببطء.','قل «الحين» بصوت وانزل باليدين على الكلمة، لين يصير صوتهم ضربة وحدة.','رجّع النوتات اللي بينها على 70% من السرعة، وحافظ على نفس الإحساس.'],check:'الفرق بين اليدين تحت 25ms.'})}
+  /* 4) stops */
+  if(c.hes.length>=2){const hb=hotBars(c,c.hes,'rt'),longest=Math.max(0,...c.hes.map(h=>h.extra||0));
+    bad.push({title:'وقفات في نص العزف',what:`وقفت ${mrat(c.hes.length)}${hb.length?` في ${bl(hb)}`:''}${longest>.3?`، وأطولها ${longest.toFixed(1)} ثانية زيادة`:''}، في أماكن ما فيها وقفة بالقطعة.`,
+      why:'الوقفة تجي غالبًا عند انتقال: اليد تغيّر مكانها، أو جملة جديدة تبدأ، أو مقطع ما انحفظ، فالمخ يوقف يدوّر وش بعده.',
+      fix:['خذ كل وقفة لحالها: آخر نوتتين قبلها وأول نوتتين بعدها، 10 مرات.','وسّعها: مازورة قبل ومازورة بعد، 5 مرات.','اعزف القطعة كاملة أبطأ، والقاعدة: لا توقف حتى لو غلطت، كمّل.'],check:'تعزف القطعة كاملة بدون ولا وقفة، حتى لو على سرعة بطيئة.'})}
+  if(S2.steady!=null&&S2.steady<70)bad.push({title:'سرعتك تتغير بين المقاطع',what:`السرعة تتغير ${c.tempoCv}% بين أجزاء القطعة.`,why:'غالبًا تسرع في المقاطع السهلة وتبطئ في الصعبة، فالقطعة تطلع مثل الموج.',
+    fix:['حدد أصعب مقطع، وشوف أسرع سرعة تعزفه فيها نظيف.','اعزف القطعة كلها على هالسرعة مع المترونوم، حتى المقاطع السهلة.','لما تثبت، ارفع الكل 5 مع بعض.'],check:'التغيّر في السرعة تحت 6%.'});
   const lagExplains=c.hands.lagMs!=null&&Math.abs(c.hands.lagMs)>35&&c.chords.spreadMs!=null&&Math.abs(c.chords.spreadMs-Math.abs(c.hands.lagMs))<20;
-  if(S2.sync!=null&&S2.sync<70&&!lagExplains)bad.push(`نوتات الكورد ما تنزل مع بعض (${c.chords.spreadMs}ms). جهّز شكل الكورد بأصابعك قبل ما تنزل، وانزل بوزن اليد كلها مرة وحدة.`);
-  if(c.dyn&&c.dyn.corr!=null&&S2.dynamics<70&&c.dyn.loud&&c.dyn.loud.length)bad.push(`عزفك أعلى من الأصل في المازورات ${c.dyn.loud.slice(0,3).map(x=>x.bar).join('، ')}${c.dyn.soft&&c.dyn.soft.length?` وأهدى منه في ${c.dyn.soft.slice(0,3).map(x=>x.bar).join('، ')}`:''}. اسمع الأصل من زر «▶ الأصلية» وقلّد العلو والهدوء.`);
-  if(c.ped&&!c.ped.none&&c.ped.want>=3&&S2.pedal<70)bad.push(`الدواسة: صح ${c.ped.hit} من ${c.ped.want}${c.ped.bars.length?`، وفاتتك في المازورات ${c.ped.bars.slice(0,4).join('، ')}`:''}. ارفع الدواسة وانزلها مباشرة بعد ما تضغط الكورد الجديد.`);
-  if(!good.length)good.push('كمّلت القطعة، وهذا أهم شي. نشتغل على التفاصيل وحدة وحدة.');if(!bad.length)bad.push('عزف نظيف. الخطوة الجاية: ارفع السرعة 5–10% أو جرّب نسخة أصعب.');
+  if(S2.sync!=null&&S2.sync<70&&!lagExplains)bad.push({title:'نوتات الكورد ما تنزل مع بعض',what:`نوتات الكورد الواحد تتفرق ${c.chords.spreadMs}ms (في الأصل ${c.chords.refMs}ms).`,
+    why:'الأصابع تنزل وحدة ورا وحدة لأن شكل الكورد ما يكون جاهز قبل ما توصل، أو لأنك تضغط بالأصابع بدل وزن اليد.',
+    fix:['قبل كل كورد بلحظة، شكّل يدك فوق المفاتيح بنفس شكل الكورد.','انزل بوزن اليد والرسغ مرة وحدة، والأصابع ثابتة مثل القالب.','تمرين: كل كورد 4 مرات ورا بعض ببطء، بعدين بالإيقاع.'],check:'التفريق تحت 25ms.'});
+  if(c.dyn&&c.dyn.corr!=null&&S2.dynamics<70&&c.dyn.loud&&c.dyn.loud.length)bad.push({title:'العلو والهدوء غير الأصل',what:`عزفك أعلى من الأصل في ${bl(c.dyn.loud.slice(0,3).map(x=>x.bar))}${c.dyn.soft&&c.dyn.soft.length?`، وأهدى منه في ${bl(c.dyn.soft.slice(0,3).map(x=>x.bar))}`:''}.`,
+    why:'غالبًا تعزف كل شي بنفس القوة، أو تضغط أقوى في المقاطع الصعبة من التوتر، فيضيع شكل الجملة (وين تكبر ووين تهدى).',
+    fix:['اسمع الأصل من زر «▶ الأصلية» وحدد: وين يعلى ووين يهدى.','العالي: وزن اليد من الكتف والرسغ مرخي. الهادي: أطراف الأصابع قريبة من المفاتيح وضغط أبطأ.','خلّ اللحن دايم أعلى من المرافقة بشوي، حتى في المقاطع الهادية.'],check:'هالمازورات تختفي من قائمة «أعلى/أهدى من الأصل» في المقارنة الجاية.'});
+  if(c.ped&&!c.ped.none&&c.ped.want>=3&&S2.pedal<70)bad.push({title:'الدواسة',what:`غيّرتها صح ${c.ped.hit} من ${c.ped.want} مرة${c.ped.bars.length?`، وفاتتك في ${bl(c.ped.bars.slice(0,4))}`:''}.`,
+    why:'الغلط المعتاد إنك ترفع الدواسة وتنزلها مع الكورد الجديد بنفس اللحظة، فيا الصوت ينقطع يا يختلط القديم بالجديد. الصح إنها تتغير بعد الكورد بلحظة.',
+    fix:['«بيدال متأخر»: اضغط الكورد الجديد، وبعدها على طول ارفع الدواسة ونزّلها.','تمرين: كوردات بطيئة C ثم F ثم G، وغيّر الدواسة بعد كل كورد، لين يصير الصوت متصل بدون خلط.','طبّقه على المازورات اللي فاتتك ببطء.'],check:'تغيّرها صح 8 من كل 10 مرات.'});
+  if(!good.length)good.push('كمّلت القطعة، وهذا أهم شي. نشتغل على التفاصيل وحدة وحدة.');
   const goal=S2.accuracy<85?`ارفع النوتات الصح لـ ${Math.min(100,c.acc+7)}%`:S2.rhythm!=null&&S2.rhythm<85?`خلّ ${Math.min(100,(c.tim.inTolPct||0)+10)}% من ضرباتك بوقتها`:'نفس الدقة على سرعة أعلى بـ 5%';
-  return `${c.shift?`ملاحظة: عزفتها ${shiftTxt(c.shift)}، فقارنتك على مقامك أنت (هذا مو غلط).\n\n`:''}اللي سويته زين:\n${good.map(x=>'• '+x).join('\n')}\n\nأهم الملاحظات:\n${bad.slice(0,3).map((x,i)=>`${i+1}. ${x}`).join('\n\n')}\n\nهدفك الجاي: ${goal}.`}
+  const top=bad.slice(0,3);
+  const per=top.length===1?10:5,plan=top.length?`\n\nخطة تمرين اليوم (${per*top.length+5} دقيقة تقريبًا):\n${top.map((x,i)=>`• ${per} دقايق: ${x.title}`).join('\n')}\n• 5 دقايق: اعزف القطعة كاملة بدون ما توقف، وبعدها سوّ مقارنة جديدة.`:'';
+  return `${c.shift?`ملاحظة: عزفتها ${shiftTxt(c.shift)}، فقارنتك على مقامك أنت (هذا مو غلط).\n\n`:''}اللي سويته زين:\n${good.map(x=>'• '+x).join('\n')}\n\n${top.length?`أهم الملاحظات:\n${top.map((x,i)=>`${i+1}. ${fbItem(x)}`).join('\n\n')}`:'عزف نظيف. الخطوة الجاية: ارفع السرعة 5–10% أو جرّب نسخة أصعب.'}${plan}\n\nهدفك الجاي: ${goal}.`}
 {const base=ruleFeedback;ruleFeedback=function(){try{const t=feedback3();if(t)return t}catch(e){console.warn(e)}return base()}}
 /* the AI coach gets the precise comparison numbers too */
 {const base=cmpSummary;cmpSummary=function(){const c=CO.cmp;let s=base();if(c&&c.v===3){const R=CO.refScores;s+=`\nتفاصيل دقيقة (محسوبة على سرعته هو): التوقيت ${c.tim.inTolPct}% بوقته، متوسط البعد ${c.tim.medAbs}ms، تأخير ${c.tim.late} واستعجال ${c.tim.early}. تأخر اليد اليمين عن اليسار ${c.hands.lagMs??'—'}ms. أغلاط اليسار ${c.hands.errL} واليمين ${c.hands.errR}. وقفات ${c.hes.length}. تغيّر السرعة ${c.tempoCv??'—'}%. فرق نوتات الكورد ${c.chords.spreadMs??'—'}ms (الأصل ${c.chords.refMs}ms).${R?' الدرجات: '+Object.entries(R.S).map(([k,v])=>R.N[k]+' '+v).join('، '):''}`}return s}}

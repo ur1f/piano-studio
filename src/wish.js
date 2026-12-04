@@ -76,7 +76,7 @@ let WISH=store.get('wish',null);if(!Array.isArray(WISH))WISH=[];
 {const seen=new Set(store.get('wishSeen',WISH.map(w=>w.t)));let i=0;WISH_DEF.forEach(d=>{if(!seen.has(d[0])){WISH.push(wishMk(d,i++));seen.add(d[0])}else{const w=WISH.find(x=>x.t===d[0]);if(w&&!w.g){w.g=d[2];if(d[3])w.req=1}}});store.set('wishSeen',[...seen]);store.set('wish',WISH)}
 const saveWish=()=>store.set('wish',WISH);let wishAddV=false,wishCur=null,wishG=store.get('wishG','req'),wishQ='';
 const WISH_X=/\.(mxl|musicxml|xml)$/i;
-async function wishParse(name,buf){if(WISH_X.test(name)){const txt=/\.mxl$/i.test(name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);const r=parseMusicXML(txt);return {notes:r.notes,meas:r.meas}}
+async function wishParse(name,buf){if(WISH_X.test(name)){const txt=/\.mxl$/i.test(name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);const r=parseMusicXML(txt);return {notes:r.notes,meas:r.meas,measQ:r.measQ,measMap:r.measMap,measNum:r.measNum,qmap:r.qmap,ts:r.ts,tempo:r.tempo}}
   const notes=parseMidi(buf);return {notes}}
 function wishList(){const q=wishQ.trim().toLowerCase();return WISH.filter(w=>(wishG==='all'||(wishG==='req'?(w.req||!w.g):wishG==='ready'?(w.n||w.song):w.g===wishG))&&(!q||(w.t+' '+(w.a||'')).toLowerCase().includes(q)))}
 function wishRender(){const box=$('#wishList');if(!box)return;const ready=WISH.filter(w=>w.n||w.song).length;$('#wishCount').textContent=WISH.length?`${ready} من ${WISH.length} جاهزة`:'';
@@ -89,7 +89,7 @@ const WLV={easy:'سهل',mid:'متوسط',hard:'صعب'};
 function wishLevel(notes){if(!notes.length)return {lv:'mid',nps:0};const t0=Math.min(...notes.map(n=>n.t)),t1=Math.max(...notes.map(n=>n.t+n.d));const nps=notes.length/Math.max(1,t1-t0);return {lv:nps<2.6?'easy':nps<5.2?'mid':'hard',nps:+nps.toFixed(2)}}
 function wishVers(w){if(w.vs&&w.vs.length)return w.vs;return w.fn?[{k:'wish:'+w.id,fn:w.fn,n:w.n,lv:w.lv||'mid',nps:w.nps||0}]:[]}
 async function wishPlay(w,opt){const stay=opt&&opt.stay;const vs=wishVers(w);const v=vs.find(x=>x.k===(opt&&opt.v))||vs.find(x=>x.k===w.pv)||vs[0];if(w.song&&!w.fn){location.hash='#mysong';setTimeout(()=>{const b=document.querySelector(`#msList [data-sid="${w.song}"] [data-sa=open]`);if(b)b.click();else toast('ما لقيت التحليل المحفوظ، حط الملف مرة ثانية')},120);return}const d=await IDB.get(v?v.k:'wish:'+w.id);if(!d||!d.buf){toast('ما لقيت ملفها، حطه مرة ثانية');return}if(v)w.pv=v.k;
-  try{const r=await wishParse(d.name,d.buf);if(!r.notes.length)throw new Error('ما فيه نوتات');SONG._lib=null;const X=wishExpress(r,w);if(X.meas&&X.meas.length)SONG._meas=X.meas;if(X.ped&&X.ped.length)SONG._ped=X.ped;r.notes=X.notes;setSong(r.notes,w.t+(vs.length>1&&v?' · '+(WLV[v.lv]||''):''));if(!stay)location.hash='#studio'}catch(e){toast('ما قدرت أفتحها: '+(e.message||e))}}
+  try{const r=await wishParse(d.name,d.buf);if(!r.notes.length)throw new Error('ما فيه نوتات');SONG._lib=null;const X=wishExpress(r,w);if(X.meas&&X.meas.length)SONG._meas=X.meas;if(X.ped&&X.ped.length)SONG._ped=X.ped;SONG._measMap=r.measMap||null;r.notes=X.notes;setSong(r.notes,w.t+(vs.length>1&&v?' · '+(WLV[v.lv]||''):''));if(!stay)location.hash='#studio'}catch(e){toast('ما قدرت أفتحها: '+(e.message||e))}}
 (()=>{const box=$('#wishBox');if(!box)return;box.open=store.get('wishOpen',true);box.addEventListener('toggle',()=>store.set('wishOpen',box.open));
   $('#wishList').addEventListener('click',async e=>{const b=e.target.closest('[data-wa]');if(!b)return;const it=b.closest('[data-w]'),w=WISH.find(x=>x.id===it.dataset.w);if(!w)return;const a=b.dataset.wa;
     if(a==='file'){wishCur=w.id;$('#wishFile').click()}
@@ -115,7 +115,7 @@ window.__wishLink=(id,notes)=>{const w=WISH.find(x=>x.id===window.__wishAudio);i
 window.__wish={get WISH(){return WISH},wishParse,wishPlay};
 /* one step: pick the file, name it, done */
 async function wishGuessName(f){let n=f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*-\s*/g,' - ').trim();
-  try{if(WISH_X.test(f.name)){const buf=await f.arrayBuffer();const x=/\.mxl$/i.test(f.name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);const m=x.match(/<work-title>([^<]+)<\/work-title>/)||x.match(/<movement-title>([^<]+)<\/movement-title>/);if(m&&m[1].trim())n=m[1].trim()}}catch(e){}return n}
+  try{if(WISH_X.test(f.name)){const buf=await f.arrayBuffer();const x=/\.mxl$/i.test(f.name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);try{const t=mxlTitle(new DOMParser().parseFromString(x,'application/xml'));if(t)n=t}catch(e){}}}catch(e){}return n}
 function wishNewDlg(){let d=$('#wishNew');if(!d){d=document.createElement('dialog');d.id='wishNew';d.className='plMenu';document.body.appendChild(d)}let file=null;
   d.innerHTML=`<form method="dialog" class="wnF"><h3 style="margin:0 0 10px">أغنية جديدة</h3>
     <label class="wnDrop" id="wnDrop"><input type="file" id="wnFile" accept=".mid,.midi,audio/midi,.mxl,.musicxml,.xml,audio/*,video/*" hidden><b id="wnFT">اختر الملف أو اسحبه هنا</b><span class="note">MusicXML أو MIDI، أو ملف صوت يتحلّل لنوتات</span></label>
@@ -153,8 +153,26 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-wish-bulk]'))r
 
 /* does the file already carry a human feel? (varied loudness) */
 function wishFlat(ns){const v=ns.map(n=>n.v??.7),m=v.reduce((a,b)=>a+b,0)/v.length;const sd=Math.sqrt(v.reduce((a,b)=>a+(b-m)*(b-m),0)/v.length);return sd<.06}
+/* the model's breathing, bar by bar, laid onto the score's own clock: each bar keeps its written tempo (and fermatas) and is
+   stretched or tightened by the model's rubato for that bar only, so a slow-down never leaks across a tempo change */
+function wishScoreClock(r,E,sb,F){const Q=r.measQ||[],tm=E.tm||(q=>q*sb),qEnd=r.qmap[r.qmap.length-1][0],nB=Q.length;
+  const B=[...Q,Math.max(qEnd,(Q[nB-1]||0)+.5)],Fq=B.map(F),rho=[],T=[Fq[0]];
+  for(let k=0;k<nB;k++){rho[k]=Math.max(.5,Math.min(2,(tm(B[k+1])-tm(B[k]))/Math.max(1e-6,(B[k+1]-B[k])*sb)));T[k+1]=T[k]+rho[k]*(Fq[k+1]-Fq[k])}
+  const bar=x=>{let lo=0,hi=nB-1;if(x<B[0])return 0;while(lo<hi){const m=(lo+hi+1)>>1;if(B[m]<=x)lo=m;else hi=m-1}return lo};
+  const fq=x=>{if(!nB)return F(x);const k=bar(x);return T[k]+rho[k]*(F(x)-Fq[k])};
+  const inv=t=>{let lo=(B[0]||0)-8,hi=B[nB]+8;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(tm(m)<t)lo=m;else hi=m}return (lo+hi)/2};
+  return {fq,inv,tm}}
 function wishExpress(r,w){const ns=r.notes,ped0=(r.notes.ped||[]);if(window.S&&S.wishExpr===false)return {notes:ns,meas:r.meas,ped:ped0};
-  const flat=wishFlat(ns);if(!flat&&ped0.length)return {notes:ns,meas:r.meas,ped:ped0};
+  const flat=wishFlat(ns);
+  /* a score read by the MusicXML reader: the model works in the score's own quarters and metre, and its timing is put back onto the
+     score's clock (every tempo change and fermata stays), its pedal too, or the written pedal moved with the same breathing */
+  if(r.qmap&&r.qmap.length>1&&ns.every(n=>n.q!=null)){if(!flat)return {notes:ns,meas:r.meas,ped:ped0};try{const F=qmapF(r.qmap),bpm=Math.max(40,Math.min(200,r.tempo||100)),sb=60/bpm;
+      const N=ns.map(n=>({...n,t:n.q,d:Math.max(.02,n.dq!=null?n.dq:n.d/sb)}));const E=expressModel(N,(r.measQ||[]).slice(),bpm,{id:w.id,t:w.t,by:w.a||'',ty:'s',ts:r.ts});
+      const C=wishScoreClock(r,E,sb,F);
+      const notes=E.notes.map((n,i)=>{const q=N[i].t,dq=N[i].d,b0=C.fq(q),nom=Math.max(1e-4,C.tm(q+dq)-C.tm(q));return {...n,t:b0+(n.t-C.tm(q)),d:Math.max(.04,(n.d/nom)*(C.fq(q+dq)-b0))}});
+      const ped=ped0.length?ped0.map(p=>p.q!=null?{...p,t:C.fq(p.q)+(p.t-F(p.q))}:p):(E.ped||[]).map(p=>({...p,t:C.fq(C.inv(p.t))}));
+      return {notes,meas:(r.measQ||[]).map(C.fq),ped}}catch(e){console.warn('wishExpress score',e)}}
+  if(!flat&&ped0.length)return {notes:ns,meas:r.meas,ped:ped0};
   try{const t0=Math.min(...ns.map(n=>n.t));let meas=(r.meas||[]).slice();let bpm=96;
     if(meas.length>2){const gaps=meas.slice(1).map((b,i)=>b-meas[i]).filter(g=>g>.2).sort((a,b)=>a-b);const g=gaps[gaps.length>>1]||2.5;bpm=Math.max(40,Math.min(200,240/g))}
     const k=bpm/60,base=meas.length?Math.min(meas[0],t0):t0;const N=ns.map(n=>({...n,t:(n.t-base)*k,d:n.d*k}));const M=meas.length>2?meas.map(b=>(b-base)*k):null;
@@ -164,3 +182,8 @@ function wishExpress(r,w){const ns=r.notes,ped0=(r.notes.ped||[]);if(window.S&&S
     if(!flat){const byI=ns;out=out.map((n,i)=>({...n,v:byI[i].v,t:byI[i].t,d:byI[i].d}))}
     const ped=ped0.length?ped0:(E.ped||[]).map(p=>({...p,t:p.t+base}));return {notes:out,meas:E.meas?E.meas.map(b=>b+base):r.meas,ped}}
   catch(e){return {notes:ns,meas:r.meas,ped:ped0}}}
+/* songs imported before the reader knew placeholder titles kept names like «Untitled score» or «Title»: name them from the file itself, once */
+(async()=>{try{const stem=w=>(w.fn||'').replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*-\s*/g,' - ').trim();const bad=WISH.filter(w=>w.fn&&(MXL_PLACEHOLDER.test(w.t||'')||(w.t||'')===stem(w)));if(!bad.length)return;let n=0;
+  for(const w of bad){const v=wishVers(w)[0];const d=v&&await IDB.get(v.k);if(!d||!d.buf||!WISH_X.test(d.name||''))continue;
+    const x=/\.mxl$/i.test(d.name)?await unzipFirstScore(d.buf):new TextDecoder().decode(d.buf);const t=mxlTitle(new DOMParser().parseFromString(x,'application/xml'));if(t&&t!==w.t){w.t=t;n++}}
+  if(n){store.set('wish',WISH);try{wishRender()}catch(e){}}}catch(e){console.warn('wish names',e)}})();
