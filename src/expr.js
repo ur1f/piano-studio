@@ -88,6 +88,12 @@ function expressModel(N,meas,bpm,it,opt={}){if(opt.v1||!N.length)return expressM
   /* romantic agogic: the high point of each phrase arrives a breath late */
   const late=new Map();if(P.agogic)phTop.forEach(i=>{const q=N[i].t;late.set(Math.round(q*96),.028)});
   const lateQ=[...late.keys()].map(k=>k/96).sort((a,b)=>a-b);const tm=q=>{let t=tm0(q);for(const q0 of lateQ){if(q>=q0-1e-6)t+=.028;else break}return t};
+  /* timing feel: one clock that wanders gently for both hands (each onset follows the last one, it does not jump about), never more than
+     about 3% of the gap to the nearest note, so a fast run stays even; the tune leads only when something else sounds with it.
+     Before this every note got its own random nudge of up to ±9–12 ms, and a fast 16th-note line sounded like it was stumbling. */
+  const RT=rnd(hashStr(((it&&it.id)||'x')+st+':t')),okey=n=>Math.round(n.t*96),grpN=new Map();N.forEach(n=>{const k=okey(n);grpN.set(k,(grpN.get(k)||0)+1)});
+  const onK=[...grpN.keys()].sort((a,b)=>a-b),jit=new Map();{let w=0;onK.forEach((k,i)=>{w=Math.max(-1.5,Math.min(1.5,.7*w+.714*(RT()-.5)*2));const q=k/96,
+    gap=Math.min(i>0?tm(q)-tm(onK[i-1]/96):9,i+1<onK.length?tm(onK[i+1]/96)-tm(q):9);jit.set(k,w*Math.min(P.jT,.03*Math.max(0,gap)))})}
   const out=N.map((n,i)=>{const mi=mIdx(n.t),ph=Math.floor(mi/pl),pos=((mi%pl)+(n.t-M[mi])/Math.max(1e-3,(M[mi+1]??M[mi]+4)-M[mi]))/pl;
     let v=base+P.arc*Math.sin(Math.PI*Math.pow(Math.min(1,Math.max(0,pos)),.85))-P.arc*.32+(lvl.get(Math.floor(mi/BL))||0);
     const isMel=mel.has(i),isBass=bass.has(i);
@@ -95,7 +101,9 @@ function expressModel(N,meas,bpm,it,opt={}){if(opt.v1||!N.length)return expressM
     else if(two&&n.h==='R')v+=P.acc;else if(isBass)v+=.02;else v+=P.acc-.02;
     v+=P.beat*beatWeight(n.t,M,it&&it.ts);if(n.d<.2&&!isMel)v-=.02;v+=(R()-.5)*2*P.jV;
     if(mi>=M.length-3)v-=.04*(mi-(M.length-4));
-    let t=tm(n.t);const t2=tm(n.t+n.d);let d=t2-t;t+=isMel?P.lead:isBass?P.lead*.3:-P.lead*.3;t+=(R()-.5)*2*P.jT;
+    let t=tm(n.t);const t2=tm(n.t+n.d);let d=t2-t;const k=okey(n),many=grpN.get(k)>1;if(many)t-=isMel?0:isBass?P.lead*.7:P.lead*1.3;/* same gap as before (tune ahead of the rest), but the tune stays on the clock and the others sit a breath behind it, so a running line does not hiccup at every chord */
+    /* R() is still drawn here (it used to be the per-note nudge) so every piece keeps exactly the loudness it had */
+    R();t+=jit.get(k)||0;if(many&&!isMel)t+=(RT()-.5)*.003;
     d*=isMel?P.legM:P.legA;return {...n,t,d:Math.max(.05,d),v:Math.max(.16,Math.min(.94,v))}});
   const ps=PEDAL_STYLE(it)===0?0:Math.min(P.ped,2),pst=ps&&st==='beethoven'&&bpm>=96?1:ps;
   const ped=pst&&opt.pedal!==false?autoPedal(N,M,tm,pst,bpm,it&&it.ts):[];return {notes:out,meas:M.map(tm),ped,tm,style:st}}

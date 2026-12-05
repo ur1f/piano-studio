@@ -39,6 +39,7 @@ test('each key reaches Noire once','t92_midi_once.py',needles=('MIDI ONCE PASS',
 test('coach explains what, why and how to fix','t93_coach_explain.py',needles=('COACH EXPLAIN PASS',))
 test('score reader on 43 MuseScore files','t94_mxl_reader.py',needles=('MXL READER PASS',))
 test('MIDI with SysEx starts on time','t95_midi_sysex.py',needles=('SYSEX PASS',))
+test('fast runs stay even in My Songs','t96_even_runs.py',needles=('EVEN RUNS PASS',))
 test('crowd-pleaser filter','t78_wow.py',needles=('errors []',))
 test('backup round trip','t81_backup.py',needles=('hello','errors []'))
 test('knows what you play','t82_livefind.py',needles=('"shown": true','loaded','errors []'))
