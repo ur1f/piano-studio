@@ -610,3 +610,13 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 @keyframes lfIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
 
 .todoAsk.done li{opacity:.9}.todoAsk .tag.ans-yes{background:var(--majbg);color:var(--maj)}.todoAsk .tag.ans-no{background:var(--minbg);color:var(--min)}.todoAsk li.empty{list-style:none;color:var(--muted,#888)}
+
+/* iPad screen */
+#stCast.castLive{background:rgba(63,178,127,.16)!important;border-color:#3fb27f!important;color:#8ff0c0!important}#stCast.castLive::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#3fb27f;margin-inline-end:6px;box-shadow:0 0 0 3px rgba(63,178,127,.25);animation:castPulse 1.6s ease-in-out infinite}
+@keyframes castPulse{50%{box-shadow:0 0 0 6px rgba(63,178,127,0)}}
+@media (prefers-reduced-motion:reduce){#stCast.castLive::before{animation:none}}
+.castMain{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.castQR{background:#fff;border-radius:14px;padding:8px;line-height:0;flex:none}.castQR svg{display:block;width:200px;height:200px}
+.castSide{flex:1 1 240px;display:grid;gap:8px}.castSide h3{margin:0}.castUrl{font:600 15px/1.4 ui-monospace,Consolas,monospace;color:var(--gold);word-break:break-all;margin:0;direction:ltr;text-align:left}
+.castSt{margin:0;display:flex;align-items:center;gap:8px;color:var(--link)}.castDot{width:10px;height:10px;border-radius:50%;background:#3fb27f;display:inline-block;flex:none}.castDot.off{background:var(--lmute)}
+.castTips{margin:6px 0;padding-inline-start:20px;line-height:1.8;color:var(--link)}.castTips li{margin:2px 0}
+#castDlg button.pri{background:var(--gold);color:var(--onGold);border-color:var(--gold);font-weight:700;padding:10px 26px}#castDlg button.pri:hover{background:var(--goldHi)}

@@ -424,7 +424,9 @@ const COMBOS={};for(let k=1;k<=5;k++){COMBOS[k]=[];const rec=(st,arr)=>{if(arr.l
 function candsFor(ps,hand){const k=Math.min(5,ps.length);return COMBOS[k].map(c=>hand==='R'?c:c.slice().reverse())}
 function internalCost(ps,fs){let c=0;for(let i=0;i<ps.length;i++){if(fs[i]===1&&isBlack(ps[i])&&ps.length<4)c+=2;if(fs[i]===5&&isBlack(ps[i]))c+=.4}
   for(let i=1;i<ps.length;i++){const span=ps[i]-ps[i-1],a=fs[i-1],b=fs[i],M=mx(a,b),mn=Math.abs(b-a)*.8;c+=Math.max(0,span-M)*2+Math.max(0,mn-span)*1.2}
-  if(ps.length>=2){const used=Math.abs(fs[fs.length-1]-fs[0]),span=ps[ps.length-1]-ps[0];if(span>=7&&used<4)c+=(4-used)*.8}return c}
+  if(ps.length>=2){const used=Math.abs(fs[fs.length-1]-fs[0]),span=ps[ps.length-1]-ps[0];if(span>=7&&used<4)c+=(4-used)*.8}
+  /* fingers spread evenly over a chord (C-E-G is 1-3-5, not 1-2-5): a whole tone or two per finger step */
+  if(ps.length>=3)for(let i=1;i<ps.length;i++)c+=.15*Math.abs((ps[i]-ps[i-1])/2-Math.abs(fs[i]-fs[i-1]));return c}
 const hpOf=(ps,fs,hand)=>{let s=0;ps.forEach((p,i)=>s+=hand==='R'?p-OFFS[fs[i]-1]:p+OFFS[fs[i]-1]);return s/ps.length};
 function transCost(A,B,hand,gap){const dh=Math.abs(hpOf(B.ps,B.fs,hand)-hpOf(A.ps,A.fs,hand));if(gap>1.2)return dh*.08;let c=dh*.35;
   if(A.ps.length===1&&B.ps.length===1){const p1=A.ps[0],p2=B.ps[0],f1=A.fs[0],f2=B.fs[0],d=(p2-p1)*(hand==='R'?1:-1);
@@ -465,7 +467,7 @@ function drawFinger(c,k,tip,w,press,active,col,num,sc){const dx=tip.x-k.x,dy=tip
   c.fillStyle='rgba(255,255,255,.7)';rr(c,-nw/2+nw*.12,-nl/2+nl*.06,nw*.76,nl*.16,nw*.2);c.fill();c.restore();
   if(active){c.save();c.strokeStyle=col;c.lineWidth=3*sc;c.shadowColor=col;c.shadowBlur=10*sc;c.beginPath();c.arc(tip.x,tip.y,w1*.62,0,6.283);c.stroke();c.restore()}
   const fs=Math.max(10*sc,w1*.62);c.font=`800 ${fs}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=3*sc;c.strokeStyle='rgba(255,255,255,.9)';const ty=tip.y-uy*w1*1.25,tx2=tip.x-ux*w1*1.25;c.strokeText(num,tx2,ty);c.fillStyle=active?shade(col.startsWith('#')?col:'#3fcf9f',-.35):'#6b4a33';c.fillText(num,tx2,ty)}
-function drawHands(c){if(!S.hands)return;if(S.handStyle==='cartoon')return drawToonHands(c,HANDS.dt);const {kbTop,kbH,ww,sc}=G;const yK=kbTop+kbH*.97+G.handH*.06;
+function drawHands(c){if(!S.hands)return;if(S.handStyle==='cartoon')return drawToonHands(c,HANDS.dt);if(S.handStyle!=='classic')return drawRealHands(c);const {kbTop,kbH,ww,sc}=G;const yK=kbTop+kbH*.97+G.handH*.06;
   ['L','R'].forEach(hand=>{const st=currentHand(hand);if(!st){HANDS.pos[hand]=null;return}let P=HANDS.pos[hand];const dir=hand==='R'?1:-1;
     const tgt=[];for(let f=1;f<=5;f++){const m=st.tg[f].m;if(m<G.lo||m>G.hi)return;const on=st.tg[f].on;const press=on&&st.hot;tgt[f]={x:keyCx(m),y:isBlack(m)?kbTop+kbH*(press?.4:.33):kbTop+kbH*(press?.66:on?.6:.74),on,press}}
     /* anatomical clamp: keep spread realistic around the centre */
@@ -706,7 +708,7 @@ $$('[data-tab="look"]').forEach(b=>b.addEventListener('click',()=>setTimeout(dra
 /* camera, reflection, chord tags, hand style */
 S.cam=S.cam||'fixed';S.handStyle=S.handStyle||'real';if(S.camMin==null)S.camMin=24;
 const updCam=sw('#stCam',[['fixed','ثابتة'],['follow','تتبع النوتات (زوم)']],'cam',()=>{CAM.n=null;CAM.tn=0;geom()});
-const updHS=sw('#stHandStyle',[['real','واقعية'],['cartoon','كرتونية ناعمة']],'handStyle');
+const updHS=sw('#stHandStyle',[['real','واقعية'],['cartoon','كرتونية ناعمة'],['classic','القديمة']],'handStyle');
 chk('#stReflect','reflect',()=>geom());chk('#stChordTags','chordTags');rng('#stCamMin','camMin',v=>v+' مفتاح أبيض');
 const _sync=syncLookUI;syncLookUI=function(){_sync();try{updCam();updHS();$('#stReflect').checked=!!S.reflect;$('#stChordTags').checked=!!S.chordTags;$('#stCamMin').value=S.camMin}catch(e){}};
 const updNL=sw('#stNoteLabel',[['finger','رقم الإصبع'],['name','اسم النوتة'],['none','بدون']],'noteLabel');S.noteLabel=S.noteLabel||'finger';

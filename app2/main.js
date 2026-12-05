@@ -1,6 +1,7 @@
 const {app,BrowserWindow,session,desktopCapturer,Menu,shell,ipcMain,net}=require('electron');
 const path=require('path'),fs=require('fs'),crypto=require('crypto');
 const pkg=require('./package.json');
+const {makeCast,newToken}=require('./cast');
 const ALLOW=new Set(['midi','midiSysex','media','display-capture','clipboard-sanitized-write','fullscreen','speaker-selection','audioCapture']);
 if(!app.requestSingleInstanceLock())app.quit();
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
@@ -8,6 +9,8 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('enable-gpu-rasterization');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+app.commandLine.appendSwitch('disable-features','CalculateNativeWinOcclusion');
 let win;
 const UD=()=>app.getPath('userData'),CFG=()=>path.join(UD(),'config.json');
 const cfg=()=>{try{return JSON.parse(fs.readFileSync(CFG(),'utf8'))}catch(e){return {}}};
@@ -33,6 +36,36 @@ ipcMain.handle('ver',()=>({app:pkg.version,web:webDir().v}));
 ipcMain.handle('getRepo',()=>repo());
 ipcMain.handle('setRepo',(e,r)=>{const c=cfg();c.repo=String(r||'').trim();saveCfg(c);return true});
 ipcMain.handle('check',()=>check(true));
+
+/* ---------- iPad screen ---------- */
+let cast=null,castOpt={mode:'stage',rect:null,q:'hi'},subOn=false,lastF=0,castMs=0;
+const CASTQ={lo:{w:960,j:62,fps:24},hi:{w:1440,j:76,fps:30},max:{w:1920,j:84,fps:30}};
+// Uses Chromium's tab-capture path (the same one screen sharing uses), and only while an iPad is watching.
+function castFrame(img){
+  if(!cast||!cast.active||!img||img.isEmpty())return;const q=CASTQ[castOpt.q]||CASTQ.hi,now=Date.now();if(now-lastF<Math.max(1000/q.fps-8,castMs*3))return;lastF=now;const t0=process.hrtime.bigint();
+  try{let im=img;const s=im.getSize(),r=castOpt.mode==='stage'&&castOpt.rect;
+    if(r){const x=Math.max(0,Math.round(r.x*s.width)),y=Math.max(0,Math.round(r.y*s.height)),w=Math.min(s.width-x,Math.round(r.w*s.width)),h=Math.min(s.height-y,Math.round(r.h*s.height));if(w>32&&h>32)im=im.crop({x,y,width:w,height:h})}
+    if(im.getSize().width>q.w)im=im.resize({width:q.w,quality:'good'});cast.push(im.toJPEG(q.j))}catch(e){}
+  castMs=castMs*.9+Number(process.hrtime.bigint()-t0)/1e6*.1}
+function castSub(on){if(!win||win.isDestroyed()||on===subOn)return;subOn=on;const wc=win.webContents;
+  if(on){wc.beginFrameSubscription(false,castFrame);wc.capturePage().then(castFrame).catch(()=>{})}else{try{wc.endFrameSubscription()}catch(e){}}}
+function castSend(ch,v){if(win&&!win.isDestroyed())win.webContents.send(ch,v)}
+function castMake(){if(!cast)cast=makeCast({onActive:a=>castSub(a),onState:st=>castSend('cast:state',Object.assign(st,{ms:Math.round(castMs*10)/10}))});return cast}
+async function castStart(){const c=cfg();if(!c.castToken){c.castToken=newToken();saveCfg(c)}
+  try{const i=await castMake().start(c.castToken,c.castPort);if(c.castPort!==i.port||!c.cast){c.castPort=i.port;c.cast=true;saveCfg(c)}return i}catch(e){return {on:false,error:String(e.message||e)}}}
+ipcMain.handle('cast:start',()=>castStart());
+ipcMain.handle('cast:stop',()=>{if(cast)cast.stop();castSub(false);const c=cfg();c.cast=false;saveCfg(c);return {on:false}});
+ipcMain.handle('cast:info',()=>cast&&cast.on?cast.info():{on:false});
+ipcMain.handle('cast:newLink',()=>{const c=cfg();c.castToken=newToken();saveCfg(c);if(cast&&cast.on){cast.setToken(c.castToken);return cast.info()}return {on:false}});
+ipcMain.on('cast:opt',(e,o)=>{if(!o||typeof o!=='object')return;if(o.mode==='stage'||o.mode==='window')castOpt.mode=o.mode;if(CASTQ[o.q])castOpt.q=o.q;
+  if('rect' in o){const r=o.rect;castOpt.rect=r&&[r.x,r.y,r.w,r.h].every(v=>Number.isFinite(v)&&v>=0&&v<=1.001)&&r.w>.05&&r.h>.05?{x:r.x,y:r.y,w:r.w,h:r.h}:null}});
+/* ---------- song recognition upload (ACRCloud only) ---------- */
+ipcMain.handle('httpForm',async(e,url,fields,file)=>{const u=new URL(String(url));if(u.protocol!=='https:'||!/(^|\.)acrcloud\.com$/i.test(u.hostname))throw new Error('host not allowed');
+  const b='----piano'+crypto.randomBytes(8).toString('hex'),parts=[];
+  for(const [k,v] of Object.entries(fields||{}))parts.push(Buffer.from(`--${b}\r\nContent-Disposition: form-data; name="${String(k).replace(/"/g,'')}"\r\n\r\n${String(v)}\r\n`));
+  if(file&&file.data){parts.push(Buffer.from(`--${b}\r\nContent-Disposition: form-data; name="${String(file.name||'file').replace(/"/g,'')}"; filename="${String(file.filename||'f').replace(/"/g,'')}"\r\nContent-Type: ${String(file.type||'application/octet-stream')}\r\n\r\n`));parts.push(Buffer.from(file.data));parts.push(Buffer.from('\r\n'))}
+  parts.push(Buffer.from(`--${b}--\r\n`));
+  const r=await net.fetch(u.toString(),{method:'POST',headers:{'Content-Type':'multipart/form-data; boundary='+b,'User-Agent':'PianoStudio'},body:Buffer.concat(parts)});return await r.text()});
 function create(){
   const s=session.defaultSession;
   s.setPermissionRequestHandler((wc,perm,cb)=>cb(ALLOW.has(perm)));
@@ -46,6 +79,8 @@ function create(){
   win.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F11'){win.setFullScreen(!win.isFullScreen());e.preventDefault()}if(i.type==='keyDown'&&i.key==='F12')win.webContents.toggleDevTools();if(i.type==='keyDown'&&i.key==='F5')win.reload()});
   win.loadFile(path.join(webDir().dir,'index.html'));
   setTimeout(()=>check(false),4000);setInterval(()=>check(false),6*3600*1000);
+  if(cfg().cast)setTimeout(()=>castStart(),1500);
+  win.on('closed',()=>{subOn=false;if(cast)cast.stop()});
 }
 app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.focus()}});
 app.whenReady().then(create);
