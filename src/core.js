@@ -198,7 +198,9 @@ const CLK={s:[],o:0,tick(ctx){const p=performance.now()/1000,d=ctx.currentTime-p
 /* sound follows bus for live sources */
 BUS.on((type,a,b,src,at)=>{if(src==='silent')return;if(src==='play'&&window.__mute)return;if(src==='midi'&&EXT.on&&EXT.out())return;
   /* a key you are holding belongs to you: the song never re-strikes it or lets it go under your finger (that choked held notes on Noire) */
-  if(src==='play'&&(type==='on'||type==='off')&&EXT.on&&EXT.userHeld.has(a)&&EXT.out()){if(window.NOIRE)NOIRE.count('kept');return}const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';const tt=e=>at!=null&&e?CLK.toCtx(e.ctx,at):undefined;if(type==='on'&&sound){const e=eng();e.noteOn(a,b,tt(e))}else if(type==='off'&&ENG)ENG.noteOff(a,tt(ENG));else if(type==='pedal'&&ENG)ENG.pedal(a,tt(ENG),b>0?b:null)});
+  if(src==='play'&&(type==='on'||type==='off')&&EXT.on&&EXT.userHeld.has(a)&&EXT.out()){if(window.NOIRE)NOIRE.count('kept');return}
+  /* the pedal is yours while you play: a song playing along would otherwise hold Noire's pedal down after you lift your foot */
+  if(src==='play'&&type==='pedal'&&EXT.on&&EXT.pedSeen&&EXT.out()&&performance.now()-(EXT.userT||0)<10000){if(window.NOIRE)NOIRE.count('kept');return}const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';const tt=e=>at!=null&&e?CLK.toCtx(e.ctx,at):undefined;if(type==='on'&&sound){const e=eng();e.noteOn(a,b,tt(e))}else if(type==='off'&&ENG)ENG.noteOff(a,tt(ENG));else if(type==='pedal'&&ENG)ENG.pedal(a,tt(ENG),b>0?b:null)});
 const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut',''),thru:store.get('midiThru',true),state:'idle',err:'',listeners:[],
   /* one connection only: two at once (the start-up auto-connect racing the Noire auto-connect, or a click on the MIDI button) left two
      listeners on the same keyboard, so every note, release and pedal went to Noire twice and the sound piled up */
@@ -238,9 +240,13 @@ const EXT={on:store.get('extOn',false),port:store.get('extPort',''),pname:store.
   mode:store.get('extMode','thru'),userHeld:new Set(),userPed:0,pedSeen:false,lagS:[],leadMs:2,
   fwd(ev){const d=ev.data,s=d[0],cmd=s&0xf0;
     if(cmd===0x90&&d[2]>0)this.userHeld.add(d[1]);else if(cmd===0x80||(cmd===0x90&&d[2]===0))this.userHeld.delete(d[1]);else if(cmd===0xb0&&d[1]===64){this.userPed=d[2];this.pedSeen=true}
+    if(cmd===0x90||cmd===0x80||(cmd===0xb0&&d[1]===64))this.userT=performance.now();
     if(this.mode==='direct')return;const o=this.out();if(!o)return;const now=performance.now(),ts=ev.timeStamp;
     const ok=ts>0&&ts<=now+2,lag=ok?now-ts:0;if(ok){const L=this.lagS;L.push(lag);if(L.length>240)L.shift();if((this._n=(this._n||0)+1)%24===0){const q=[...L].sort((a,b)=>a-b),p90=q[Math.floor(q.length*.9)]||0;this.leadMs=Math.max(1,Math.min(25,this.leadMs*.7+(p90+1)*.3))}}
-    if(window.NOIRE)NOIRE.sent(d,'you',lag);try{if(ok&&ts+this.leadMs>now+.5)o.send(d,ts+this.leadMs);else o.send(d)}catch(e){}},
+    /* every message is sent with a time just after the one before it, never "right now": Windows sends a message without a time ahead of
+       ones still waiting for their time, so the last pedal value (0, pedal up) could land before 40 or 90 and the pedal stayed down in Noire */
+    const at=Math.max(ok?ts+this.leadMs:now,now+.8,(this.lastAt||0)+.01);this.lastAt=at;
+    if(window.NOIRE)NOIRE.sent(d,'you',lag);try{o.send(d,at)}catch(e){try{o.send(d)}catch(x){}}},
   pick(){const ins=new Set(MIDI.inputs.map(i=>i.name)),outs=MIDI.outputs.filter(o=>!/wavetable|microsoft gs/i.test(o.name));
     return outs.find(o=>/loopmidi|loopbe|virtual|kontakt|noire/i.test(o.name))||null},
   set(on,port){if(this.on&&!on)this.panic();if(on&&MIDI.outSel){MIDI.panic();MIDI.outSel='';store.set('midiOut','');const so=document.getElementById('stOut');if(so)so.value=''}try{[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'silent'))}catch(e){}this.on=on;if(port!==undefined){this.port=port;const o=MIDI.access&&MIDI.access.outputs.get(port);this.pname=o?o.name:'';store.set('extName',this.pname)}store.set('extOn',this.on);store.set('extPort',this.port);if(this.on&&MIDI.outSel===this.port){}this.listeners.forEach(f=>f())},

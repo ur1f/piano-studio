@@ -45,6 +45,7 @@ test('iPad screen through the desktop app','t98_ipad_screen.py',needles=('IPAD S
 test('warm look like the TikTok','t99_warm_look.py',needles=('WARM LOOK PASS',))
 test('phone videos through the desktop app','t100_phone_videos.py',needles=('PHONE VIDEOS PASS',))
 test('colour picker','t101_color_picker.py',needles=('COLOR PICKER PASS',))
+test('Noire pedal never sticks','t102_noire_pedal.py',needles=('NOIRE PEDAL PASS',))
 test('crowd-pleaser filter','t78_wow.py',needles=('errors []',))
 test('backup round trip','t81_backup.py',needles=('hello','errors []'))
 test('knows what you play','t82_livefind.py',needles=('"shown": true','loaded','errors []'))

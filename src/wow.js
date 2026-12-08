@@ -1,4 +1,4 @@
-/* ---------- «تبهر الناس»: pieces and songs that grab a room ----------
+/* ---------- «معزوفات حلوة»: pieces and songs that grab a room ----------
    What makes people stop and listen (from MuseScore's most-viewed scores of 2025, TikTok's music trends, and the classic
    "easy pieces that sound hard" lists): a melody everyone already knows, a trend people are hearing this month, a cinematic or
    anime theme with an emotional pull, or real fireworks. Each pick carries its reason, shown on the card. */
@@ -28,7 +28,7 @@ const wowSong=w=>w.wow||WOWS.get(wn(w.t))||null;
 /* add the new songs once (like every suggestion list: a song you delete never comes back) */
 {const seen=new Set(store.get('wishSeen',[]));let i=900,added=0;WOW_NEW.forEach(([t,a,g,r])=>{if(seen.has(t))return;WISH.push({...wishMk([t,a,g],i++),wow:r});seen.add(t);added++});if(added){store.set('wishSeen',[...seen]);saveWish()}}
 /* «أغانيي» gets a ✨ group */
-{const old={...WISH_G};Object.keys(WISH_G).forEach(k=>delete WISH_G[k]);Object.entries(old).forEach(([k,v])=>{WISH_G[k]=v;if(k==='ready')WISH_G.wow='✨ تبهر الناس'});
+{const old={...WISH_G};Object.keys(WISH_G).forEach(k=>delete WISH_G[k]);Object.entries(old).forEach(([k,v])=>{WISH_G[k]=v;if(k==='ready')WISH_G.wow='✨ معزوفات حلوة'});
  const base=wishList;wishList=function(){if(wishG!=='wow')return base();const q=wishQ.trim().toLowerCase();return WISH.filter(w=>wowSong(w)&&(!q||(w.t+' '+(w.a||'')).toLowerCase().includes(q)))}}
 /* المعزوفات: a ✨ filter, and the reason on each card */
 LF.wow=false;
