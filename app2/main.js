@@ -71,6 +71,24 @@ ipcMain.handle('httpForm',async(e,url,fields,file)=>{const u=new URL(String(url)
   if(file&&file.data){parts.push(Buffer.from(`--${b}\r\nContent-Disposition: form-data; name="${String(file.name||'file').replace(/"/g,'')}"; filename="${String(file.filename||'f').replace(/"/g,'')}"\r\nContent-Type: ${String(file.type||'application/octet-stream')}\r\n\r\n`));parts.push(Buffer.from(file.data));parts.push(Buffer.from('\r\n'))}
   parts.push(Buffer.from(`--${b}--\r\n`));
   const r=await net.fetch(u.toString(),{method:'POST',headers:{'Content-Type':'multipart/form-data; boundary='+b,'User-Agent':'PianoStudio'},body:Buffer.concat(parts)});return await r.text()});
+/* ---------- auto-import new score files from Downloads into «أغانيي» ---------- */
+const SCORE_RE=/\.(mxl|musicxml|mid|midi)$/i,SEED_CUTOFF=1796714500000;
+let importing=false;
+function newScores(){const dir=app.getPath('downloads');let names=[];try{names=fs.readdirSync(dir).filter(n=>SCORE_RE.test(n))}catch(e){return []}
+  const c=cfg();if(!Array.isArray(c.seenScores)){c.seenScores=names.filter(n=>{try{return fs.statSync(path.join(dir,n)).mtimeMs<SEED_CUTOFF}catch(e){return true}});saveCfg(c)}
+  const seen=new Set(c.seenScores),out=[];
+  for(const n of names){if(seen.has(n))continue;try{const f=path.join(dir,n),st=fs.statSync(f);if(!st.isFile()||st.size>8e6)continue;out.push({n,d:fs.readFileSync(f).toString('base64')})}catch(e){}if(out.length>=40)break}
+  return out}
+async function autoImport(){if(importing||!win||win.isDestroyed())return;importing=true;
+  try{const L=newScores();if(!L.length)return;
+    const ok=await win.webContents.executeJavaScript(`(async()=>{const btn=document.querySelector('[data-wish-bulk]');if(!btn)return false;const L=${JSON.stringify(L)};
+      const dt=new DataTransfer();L.forEach(x=>{const b=atob(x.d),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);dt.items.add(new File([u],x.n))});
+      let inp=document.getElementById('wishBulkF');if(!inp){inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.id='wishBulkF';inp.hidden=true;inp.accept='.mid,.midi,audio/midi,.mxl,.musicxml,.xml';document.body.appendChild(inp)}
+      inp.click=()=>{};try{btn.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))}finally{delete inp.click}
+      if(typeof inp.onchange!=='function')return false;inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));
+      for(let i=0;i<240;i++){await new Promise(r=>setTimeout(r,250));const t=document.getElementById('toast');if(t&&/خلصت/.test(t.textContent))return true}return true})()`,true);
+    if(ok===true){const c=cfg();c.seenScores=[...new Set([...(c.seenScores||[]),...L.map(x=>x.n)])];saveCfg(c)}}
+  catch(e){}finally{importing=false}}
 function create(){
   const s=session.defaultSession;
   s.on('will-download',(e,item)=>{const fn=(item.getFilename()||'').replace(/[\\/:*?"<>|]/g,'-');if(!/\.(mp4|m4v|mov|webm)$/i.test(fn))return;const p=freePath(VDIR(),fn);item.setSavePath(p);
@@ -85,6 +103,7 @@ function create(){
   win.webContents.setWindowOpenHandler(({url})=>{if(/^https?:/.test(url))shell.openExternal(url);return {action:'deny'}});
   win.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F11'){win.setFullScreen(!win.isFullScreen());e.preventDefault()}if(i.type==='keyDown'&&i.key==='F12')win.webContents.toggleDevTools();if(i.type==='keyDown'&&i.key==='F5')win.reload()});
   win.loadFile(path.join(webDir().dir,'index.html'));
+  win.webContents.on('did-finish-load',()=>setTimeout(autoImport,3500));
   setTimeout(()=>check(false),4000);setInterval(()=>check(false),6*3600*1000);
   if(cfg().cast)setTimeout(()=>castStart(),1500);
   win.on('closed',()=>{subOn=false;if(cast)cast.stop()});
