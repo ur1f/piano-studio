@@ -1,6 +1,6 @@
 // iPad screen: serves the app window as pictures to a browser on the same Wi-Fi.
 // Each picture is one HTTP request that waits for the next frame, so a slow Wi-Fi only drops frames, it never piles up delay.
-const http=require('http'),os=require('os'),crypto=require('crypto');
+const http=require('http'),os=require('os'),crypto=require('crypto'),fs=require('fs'),path=require('path');
 const A=require('./cast-assets.js');
 const ICON=Buffer.from(A.icon,'base64'),WAKE=Buffer.from(A.wake,'base64');
 const PORTS=[8777,8778,8779,8787,8797,8807];
@@ -86,9 +86,59 @@ loop();
 })();
 </script></body></html>`}
 
+
+/* «مقاطعي»: the phone sees every video saved by the app and downloads it */
+const VEXT=/\.(mp4|m4v|mov|webm)$/i;
+function listVids(dir){try{return fs.readdirSync(dir).filter(n=>VEXT.test(n)).map(n=>{try{const st=fs.statSync(path.join(dir,n));return st.isFile()?{n,s:st.size,t:st.mtimeMs}:null}catch(e){return null}}).filter(Boolean).sort((a,b)=>b.t-a.t)}catch(e){return []}}
+function vidsHTML(){return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مقاطعي">
+<meta name="theme-color" content="#14110e"><link rel="apple-touch-icon" href="../icon.png"><title>مقاطعي · بيانو</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#14110e;color:#efe7da;font-family:-apple-system,system-ui,"Segoe UI",sans-serif;padding:max(16px,env(safe-area-inset-top)) 14px 40px}
+h1{font-size:24px;margin:6px 4px 2px;color:#e2b866}.sub{color:#a99c8a;font-size:14px;margin:0 4px 14px}
+.tip{background:#211c17;border:1px solid #3a3128;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.7;color:#cfc3b1;margin-bottom:14px}
+.tip b{color:#efe7da}
+.list{display:grid;gap:12px}
+.v{background:#1d1915;border:1px solid #33291f;border-radius:16px;overflow:hidden}
+.v video{display:block;width:100%;max-height:56vh;background:#000}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.meta{flex:1;min-width:0}.meta b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta small{color:#a99c8a;font-size:13px}
+a.dl{flex:none;text-decoration:none;background:#d9a845;color:#1b140c;font-weight:700;font-size:15px;padding:10px 16px;border-radius:12px}
+a.dl:active{transform:scale(.97)}
+.empty{text-align:center;color:#a99c8a;padding:40px 10px;line-height:1.8}
+.top{display:flex;align-items:center;justify-content:space-between}
+button.r{font:inherit;font-size:14px;background:#2a231c;color:#efe7da;border:1px solid #3f342a;border-radius:10px;padding:8px 12px}
+</style></head><body>
+<div class="top"><h1>مقاطعي</h1><button class="r" id="re">تحديث</button></div>
+<p class="sub">من تطبيق البيانو على الكمبيوتر · على نفس الواي فاي</p>
+<div class="tip" id="tip"></div>
+<div class="list" id="L"></div>
+<script>
+(()=>{
+const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+document.getElementById('tip').innerHTML=ios?'اضغط <b>تنزيل</b>، وبعدها: افتح تطبيق <b>الملفات</b> ← <b>التنزيلات</b> ← المقطع ← زر المشاركة ← <b>حفظ الفيديو</b>، ويصير في الصور.':'اضغط <b>تنزيل</b> وينحفظ في التنزيلات، ويطلع لك في الاستوديو/المعرض.';
+const fmt=b=>b>1073741824?(b/1073741824).toFixed(1)+' جيجا':b>1048576?(b/1048576).toFixed(1)+' ميقا':Math.max(1,Math.round(b/1024))+' كيلو';
+const when=t=>{const d=new Date(t);return d.toLocaleDateString('ar-SA-u-nu-latn',{day:'numeric',month:'long'})+' · '+d.toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit'})};
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function load(){const L=document.getElementById('L');try{const r=await fetch('list.json',{cache:'no-store'});if(r.status===404){L.innerHTML='<div class="empty">الرابط تغيّر. افتح «الآيباد والجوال» في التطبيق وصوّر الكود الجديد.</div>';return}const a=await r.json();
+  if(!a.length){L.innerHTML='<div class="empty">ما فيه مقاطع للحين.<br>سجّل مقطع في الاستوديو على الكمبيوتر، أو صدّر فيديو، ويطلع هنا.</div>';return}
+  L.innerHTML=a.map(v=>{const u='f/'+encodeURIComponent(v.n);return '<div class="v"><video src="'+u+'#t=0.5" controls playsinline preload="metadata"></video><div class="row"><div class="meta"><b>'+esc(v.n.replace(/\\.[^.]+$/,''))+'</b><small>'+when(v.t)+' · '+fmt(v.s)+(/\\.webm$/i.test(v.n)?' · WebM':'')+'</small></div><a class="dl" href="'+u+'?dl=1" download="'+esc(v.n)+'">تنزيل</a></div></div>'}).join('')}
+  catch(e){L.innerHTML='<div class="empty">ما قدرت أوصل للكمبيوتر.<br>تأكد إن التطبيق مفتوح وإنك على نفس الواي فاي.</div>'}}
+document.getElementById('re').onclick=load;load();
+})();
+</script></body></html>`}
+function sendVid(req,res,dir,name,dl){if(!name||name!==path.basename(name)||!VEXT.test(name)){res.writeHead(404);return res.end()}
+  const f=path.join(dir,name);let st;try{st=fs.statSync(f);if(!st.isFile())throw 0}catch(e){res.writeHead(404);return res.end()}
+  const type=/\.webm$/i.test(name)?'video/webm':/\.mov$/i.test(name)?'video/quicktime':'video/mp4',size=st.size,h={'Content-Type':type,'Accept-Ranges':'bytes','Cache-Control':'no-store'};
+  if(dl)h['Content-Disposition']=`attachment; filename="${name.replace(/[^\x20-\x7e]/g,'_').replace(/"/g,'')}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+  const r=/bytes=(\d*)-(\d*)/.exec(req.headers.range||'');let a=0,b=size-1,code=200;
+  if(r){if(r[1]===''&&r[2]!==''){a=Math.max(0,size-(+r[2]))}else{a=+r[1]||0;if(r[2]!=='')b=Math.min(size-1,+r[2])}if(a>b||a>=size){res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end()}code=206;h['Content-Range']=`bytes ${a}-${b}/${size}`}
+  h['Content-Length']=b-a+1;res.writeHead(code,h);if(req.method==='HEAD')return res.end();const rs=fs.createReadStream(f,{start:a,end:b});rs.on('error',()=>res.destroy());rs.pipe(res)}
+
 const PAGE_404=`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شاشة البيانو</title></head><body style="background:#111;color:#eee;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><h2 style="color:#d4ad62">الرابط هذا قديم</h2><p>افتح «شاشة الآيباد» في تطبيق البيانو وصوّر الكود من جديد.</p></div></body></html>`;
 
-function makeCast({onActive,onState}){
+function makeCast({onActive,onState,vdir}){
   let srv=null,port=0,token='',seq=0,last=null,waiters=new Set(),viewers=new Map(),active=false,tick=null,pushed=0,bytes=0;
   const page=viewerHTML();
   function sendFrame(res){if(res.writableEnded)return;res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':last.length,'Cache-Control':'no-store','X-Seq':String(seq)});res.end(last)}
@@ -100,6 +150,12 @@ function makeCast({onActive,onState}){
     const p=parts[1]||'';
     if(!p&&!u.pathname.endsWith('/')){res.writeHead(301,{Location:'/'+token+'/'});return res.end()}
     if(!p){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(page)}
+    if(p==='v'){const q=parts[2]||'';if(!vdir){res.writeHead(404);return res.end()}
+      if(!q&&!u.pathname.endsWith('/')){res.writeHead(301,{Location:'/'+token+'/v/'});return res.end()}
+      if(!q){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(vidsHTML())}
+      if(q==='list.json'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});return res.end(JSON.stringify(listVids(vdir())))}
+      if(q==='f'){let n='';try{n=decodeURIComponent(parts.slice(3).join('/'))}catch(e){}return sendVid(req,res,vdir(),n,u.searchParams.has('dl'))}
+      res.writeHead(404);return res.end()}
     if(p==='icon.png'){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=86400'});return res.end(ICON)}
     if(p==='w.mp4'){const r=/bytes=(\d*)-(\d*)/.exec(req.headers.range||'');if(r){const a=r[1]?+r[1]:0,b=Math.min(WAKE.length-1,r[2]?+r[2]:WAKE.length-1);if(a>b||a>=WAKE.length){res.writeHead(416,{'Content-Range':'bytes */'+WAKE.length});return res.end()}
         res.writeHead(206,{'Content-Type':'video/mp4','Accept-Ranges':'bytes','Content-Range':`bytes ${a}-${b}/${WAKE.length}`,'Content-Length':b-a+1});return res.end(WAKE.subarray(a,b+1))}
@@ -130,8 +186,8 @@ function makeCast({onActive,onState}){
   }
   function stop(){if(tick)clearInterval(tick);tick=null;for(const x of waiters){clearTimeout(x.t);try{x.res.destroy()}catch(e){}}waiters.clear();viewers.clear();if(active){active=false;try{onActive(false)}catch(e){}}
     if(srv){try{srv.close();srv.closeAllConnections&&srv.closeAllConnections()}catch(e){}}srv=null;last=null}
-  function info(){const ips=lanAddrs();return {on:!!srv,port,token,urls:ips.map(a=>({ip:a.ip,name:a.name,url:`http://${a.ip}:${port}/${token}/`}))}}
+  function info(){const ips=lanAddrs();return {on:!!srv,port,token,urls:ips.map(a=>({ip:a.ip,name:a.name,url:`http://${a.ip}:${port}/${token}/`,vids:`http://${a.ip}:${port}/${token}/v/`}))}}
   function setToken(t){token=t;for(const x of waiters){clearTimeout(x.t);try{x.res.destroy()}catch(e){}}waiters.clear();viewers.clear()}
   return {start,stop,push,info,setToken,get active(){return active},get on(){return !!srv}};
 }
-module.exports={makeCast,newToken,lanAddrs};
+module.exports={makeCast,newToken,lanAddrs,listVids};

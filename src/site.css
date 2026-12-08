@@ -620,3 +620,22 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 .castSt{margin:0;display:flex;align-items:center;gap:8px;color:var(--link)}.castDot{width:10px;height:10px;border-radius:50%;background:#3fb27f;display:inline-block;flex:none}.castDot.off{background:var(--lmute)}
 .castTips{margin:6px 0;padding-inline-start:20px;line-height:1.8;color:var(--link)}.castTips li{margin:2px 0}
 #castDlg button.pri{background:var(--gold);color:var(--onGold);border-color:var(--gold);font-weight:700;padding:10px 26px}#castDlg button.pri:hover{background:var(--goldHi)}
+.castTabs{margin:0 0 14px}.castTabs button{flex:1}
+/* colour picker */
+.cpk{position:fixed;z-index:9999;inset:auto;margin:0;width:268px;padding:12px;border-radius:16px;background:var(--lac2,#1f1a15);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 50px rgba(0,0,0,.55);color:var(--link,#eee);display:grid;gap:10px}
+.cpk[hidden]{display:none}
+.cpkMap{position:relative;height:156px;border-radius:10px;cursor:crosshair;touch-action:none;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,var(--hue,red));outline:none}
+.cpkMap:focus-visible,.cpkHue:focus-visible{box-shadow:0 0 0 2px var(--gold,#d4ad62)}
+.cpkDot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.5);pointer-events:none}
+.cpkHue{position:relative;height:16px;border-radius:8px;cursor:pointer;touch-action:none;background:linear-gradient(to right,#f00,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00);outline:none}
+.cpkHue i{position:absolute;top:50%;width:8px;height:22px;margin:-11px 0 0 -4px;border-radius:4px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 2px 5px rgba(0,0,0,.4);pointer-events:none}
+.cpkRow{display:flex;gap:8px;align-items:center}
+.cpkPrev{display:flex;flex:none;width:52px;height:34px;border-radius:9px;overflow:hidden;border:1px solid rgba(255,255,255,.18)}.cpkPrev b{flex:1}
+.cpkHexIn{flex:1;min-width:0;height:34px;font:600 15px/1 ui-monospace,Consolas,monospace;text-transform:lowercase;background:rgba(0,0,0,.3);color:inherit;border:1px solid rgba(255,255,255,.16);border-radius:9px;padding:0 10px}
+.cpkHexIn.bad{border-color:#e8453c}
+.cpkEye{flex:none;width:36px;height:34px;display:grid;place-items:center;border-radius:9px;padding:0}.cpkEye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cpkSw,.cpkRec{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;align-items:center}
+.cpkRec span{grid-column:1/-1;font-size:12px;color:var(--lmute,#999);direction:rtl;text-align:right}
+.cpkSw button,.cpkRec button{aspect-ratio:1;width:100%;min-width:0;min-height:0;height:auto;padding:0;border-radius:7px;border:1px solid rgba(255,255,255,.22);cursor:pointer}
+.cpkSw button:hover,.cpkRec button:hover{transform:scale(1.12)}
+.cpkFoot{display:flex;gap:8px;justify-content:flex-start}.cpkFoot button{padding:7px 16px;border-radius:9px}.cpkFoot .cpkOk{background:var(--gold,#d4ad62);color:var(--onGold,#1b140c);border-color:var(--gold,#d4ad62);font-weight:700}

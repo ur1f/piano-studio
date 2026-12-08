@@ -1,7 +1,7 @@
 const {app,BrowserWindow,session,desktopCapturer,Menu,shell,ipcMain,net}=require('electron');
 const path=require('path'),fs=require('fs'),crypto=require('crypto');
 const pkg=require('./package.json');
-const {makeCast,newToken}=require('./cast');
+const {makeCast,newToken,listVids}=require('./cast');
 const ALLOW=new Set(['midi','midiSysex','media','display-capture','clipboard-sanitized-write','fullscreen','speaker-selection','audioCapture']);
 if(!app.requestSingleInstanceLock())app.quit();
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
@@ -50,7 +50,12 @@ function castFrame(img){
 function castSub(on){if(!win||win.isDestroyed()||on===subOn)return;subOn=on;const wc=win.webContents;
   if(on){wc.beginFrameSubscription(false,castFrame);wc.capturePage().then(castFrame).catch(()=>{})}else{try{wc.endFrameSubscription()}catch(e){}}}
 function castSend(ch,v){if(win&&!win.isDestroyed())win.webContents.send(ch,v)}
-function castMake(){if(!cast)cast=makeCast({onActive:a=>castSub(a),onState:st=>castSend('cast:state',Object.assign(st,{ms:Math.round(castMs*10)/10}))});return cast}
+/* ---------- «مقاطعي»: every video the app saves goes to Videos\Piano Studio, and the phone can download it ---------- */
+const VDIR=()=>{const d=path.join(app.getPath('videos'),'Piano Studio');try{fs.mkdirSync(d,{recursive:true})}catch(e){}return d};
+const freePath=(dir,name)=>{const ext=path.extname(name),base=name.slice(0,name.length-ext.length);let p=path.join(dir,name),i=2;while(fs.existsSync(p))p=path.join(dir,`${base} (${i++})${ext}`);return p};
+ipcMain.handle('vids:list',()=>({dir:VDIR(),list:listVids(VDIR())}));
+ipcMain.handle('vids:open',()=>shell.openPath(VDIR()));
+function castMake(){if(!cast)cast=makeCast({vdir:VDIR,onActive:a=>castSub(a),onState:st=>castSend('cast:state',Object.assign(st,{ms:Math.round(castMs*10)/10}))});return cast}
 async function castStart(){const c=cfg();if(!c.castToken){c.castToken=newToken();saveCfg(c)}
   try{const i=await castMake().start(c.castToken,c.castPort);if(c.castPort!==i.port||!c.cast){c.castPort=i.port;c.cast=true;saveCfg(c)}return i}catch(e){return {on:false,error:String(e.message||e)}}}
 ipcMain.handle('cast:start',()=>castStart());
@@ -68,6 +73,8 @@ ipcMain.handle('httpForm',async(e,url,fields,file)=>{const u=new URL(String(url)
   const r=await net.fetch(u.toString(),{method:'POST',headers:{'Content-Type':'multipart/form-data; boundary='+b,'User-Agent':'PianoStudio'},body:Buffer.concat(parts)});return await r.text()});
 function create(){
   const s=session.defaultSession;
+  s.on('will-download',(e,item)=>{const fn=(item.getFilename()||'').replace(/[\\/:*?"<>|]/g,'-');if(!/\.(mp4|m4v|mov|webm)$/i.test(fn))return;const p=freePath(VDIR(),fn);item.setSavePath(p);
+    item.once('done',(ev,state)=>{if(win&&!win.isDestroyed())win.webContents.send('vid:saved',{ok:state==='completed',name:path.basename(p),dir:VDIR()})})});
   s.setPermissionRequestHandler((wc,perm,cb)=>cb(ALLOW.has(perm)));
   s.setPermissionCheckHandler((wc,perm)=>ALLOW.has(perm));
   if(s.setDevicePermissionHandler)s.setDevicePermissionHandler(()=>true);

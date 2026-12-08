@@ -42,7 +42,7 @@ const QR=(()=>{
   return {make,svg};
 })();
 
-const CAST={on:false,info:null,st:{viewers:0,fps:0},off:null,rt:0,rect:'',since:0};
+const CAST={on:false,info:null,st:{viewers:0,fps:0},off:null,rt:0,rect:'',since:0,tab:'screen',vids:null};
 const castApi=()=>window.pianoApp&&window.pianoApp.cast;
 function castRect(){const st=$('#studio'),el=$('#stage');if(!st||!st.classList.contains('show')||!el)return null;const r=el.getBoundingClientRect(),W=innerWidth,H=innerHeight;if(r.width<80||r.height<80)return null;
   const x=Math.max(0,r.left)/W,y=Math.max(0,r.top)/H,w=(Math.min(W,r.right)-Math.max(0,r.left))/W,h=(Math.min(H,r.bottom)-Math.max(0,r.top))/H;return w>.05&&h>.05?{x,y,w,h}:null}
@@ -53,14 +53,27 @@ function castUnwire(){if(CAST.off){try{CAST.off()}catch(e){}CAST.off=null}clearI
 async function castBoot(){const a=castApi();if(!a)return;try{const i=await a.info();if(i&&i.on){CAST.on=true;CAST.info=i;CAST.since=Date.now();castWire();castSync(true)}}catch(e){}castLive()}
 function castPaint(full){const d=$('#castDlg');if(!d||!d.open)return;const a=castApi(),body=d.querySelector('.castBody');
   if(full===false){const s=d.querySelector('#castSt');if(s)s.innerHTML=castStTxt();const h=d.querySelector('#castHelp');if(h)h.hidden=!(CAST.on&&!CAST.st.viewers&&Date.now()-CAST.since>25000);return}
-  if(!window.pianoApp){body.innerHTML=`<section><p>هذي الميزة تشتغل من <b>تطبيق الكمبيوتر</b> (بيانو · ورنيش): يعرض الاستوديو على الآيباد عن طريق الواي فاي اللي في البيت، بدون سيرفرات وبدون فلوس.</p><p class="note">افتح التطبيق على الكمبيوتر واضغط زر «الآيباد» فوق الاستوديو.</p></section>`;return}
+  if(!window.pianoApp){body.innerHTML=`<section><p>هذي الميزة تشتغل من <b>تطبيق الكمبيوتر</b> (بيانو · ورنيش): يعرض الاستوديو على الآيباد، ويخليك تنزّل مقاطعك على جوالك، عن طريق الواي فاي اللي في البيت، بدون سيرفرات وبدون فلوس.</p><p class="note">افتح التطبيق على الكمبيوتر واضغط زر «الآيباد» فوق الاستوديو.</p></section>`;return}
   if(!a){body.innerHTML=`<section><p>تطبيق الكمبيوتر عندك قديم شوي. الميزة تحتاج <b>نسخة التطبيق 2.2.0</b> أو أحدث.</p></section>`;return}
-  if(!CAST.on){body.innerHTML=`<section><p>تشوف الاستوديو على الآيباد وأنت تعزف: الكمبيوتر يرسل الشاشة للآيباد عن طريق الواي فاي اللي في البيت. بدون سيرفرات وبدون فلوس، والصورة ما تطلع برا البيت.</p>
-      <ul class="castTips"><li>الآيباد والكمبيوتر لازم يكونون على <b>نفس الواي فاي</b>.</li><li>أول مرة ويندوز بيسألك عن <b>جدار الحماية</b>: خل «الشبكات الخاصة» محددة واضغط <b>سماح</b>.</li></ul>
+  if(!CAST.on){body.innerHTML=`<section><p><b>شاشة الآيباد:</b> تشوف الاستوديو على الآيباد وأنت تعزف.<br><b>مقاطعي على الجوال:</b> كل فيديو تسجله أو تصدّره من التطبيق تلقاه في جوالك وتنزّله.<br>كله عن طريق الواي فاي اللي في البيت، بدون سيرفرات وبدون فلوس، وما يطلع شي برا البيت.</p>
+      <ul class="castTips"><li>الجوال أو الآيباد لازم يكون على <b>نفس شبكة البيت</b> (الكمبيوتر عادي يكون على سلك).</li><li>أول مرة ويندوز بيسألك عن <b>جدار الحماية</b>: خل «الشبكات الخاصة» محددة واضغط <b>سماح</b>.</li></ul>
       <p class="note" id="castErr"></p></section><div class="dlgFoot"><button type="button" class="pri" id="castGo">شغّلها</button></div>`;
     d.querySelector('#castGo').onclick=castStart;return}
-  const i=CAST.info||{urls:[]},u=i.urls[0];
-  body.innerHTML=`<section class="castMain"><div class="castQR">${u?QR.svg(u.url,200):''}</div><div class="castSide">
+  const i=CAST.info||{urls:[]},u=i.urls[0],tabs=`<div class="seg castTabs" role="tablist">${[['screen','شاشة الآيباد'],['vids','مقاطعي على الجوال']].map(([v,l])=>`<button type="button" role="tab" data-ctab="${v}" class="${CAST.tab===v?'sel':''}" aria-selected="${CAST.tab===v}">${l}</button>`).join('')}</div>`;
+  if(CAST.tab==='vids'){const V=CAST.vids||{list:[]},n=V.list.length,old=typeof RECS!=='undefined'?RECS.filter(r=>r.hasVid&&!r.vMoved).length:0;
+    body.innerHTML=tabs+`<section class="castMain"><div class="castQR">${u&&u.vids?QR.svg(u.vids,200):''}</div><div class="castSide">
+      <h3>صوّر الكود بكاميرا جوالك</h3><p class="castUrl ltr">${u&&u.vids?esc(u.vids):u?'حدّث تطبيق الكمبيوتر (2.3.0) عشان تشتغل هذي':'ما لقيت شبكة: تأكد إن الكمبيوتر متصل بالواي فاي أو بالكيبل'}</p>
+      <div class="row"><button type="button" id="castCopyV">انسخ الرابط</button><button type="button" id="castOpenDir">افتح المجلد</button></div>
+      <p class="castSt">${n?`فيه <b>${n}</b> ${n>=3&&n<=10?'مقاطع':'مقطع'} جاهز للتنزيل`:'ما فيه مقاطع للحين'}</p>
+      <p class="note">كل فيديو تسجله أو تصدّره ينحفظ تلقائي في مجلد <b>Piano Studio</b> داخل «الفيديوهات»، ويطلع في الصفحة هذي.</p></div></section>
+    ${old?`<section><h3>تسجيلات قديمة فيها فيديو</h3><p class="note">عندك ${old} تسجيل قديم محفوظ داخل التطبيق بس. انقلها للمجلد عشان تطلع في جوالك.</p><div class="row"><button type="button" id="castMoveOld">انقلها</button></div></section>`:''}
+    <section><h3>في الآيفون</h3><p class="note">اضغط «تنزيل»، وبعدها افتح تطبيق <b>الملفات</b> ← <b>التنزيلات</b> ← المقطع ← زر المشاركة ← <b>حفظ الفيديو</b>، ويصير في الصور.</p></section>
+    <div class="dlgFoot"><button type="button" id="castStop">وقّف الاثنين</button></div>`;
+    castTabWire(d,a);d.querySelector('#castCopyV').onclick=async()=>{try{await navigator.clipboard.writeText(u.vids);toast('انسخ الرابط ✓')}catch(e){}};
+    d.querySelector('#castOpenDir').onclick=()=>{try{window.pianoApp.vids.open()}catch(e){}};
+    const mv=d.querySelector('#castMoveOld');if(mv)mv.onclick=()=>vidsMoveOld(mv);
+    d.querySelector('#castStop').onclick=async()=>{try{await a.stop()}catch(e){}CAST.on=false;castUnwire();castLive();castPaint()};return}
+  body.innerHTML=tabs+`<section class="castMain"><div class="castQR">${u?QR.svg(u.url,200):''}</div><div class="castSide">
       <h3>صوّر الكود بكاميرا الآيباد</h3><p class="castUrl ltr">${u?esc(u.url):'ما لقيت شبكة: تأكد إن الكمبيوتر متصل بالواي فاي أو بالكيبل'}</p>
       <div class="row"><button type="button" id="castCopy">انسخ الرابط</button><button type="button" id="castNew" title="الرابط القديم يوقف">رابط جديد</button></div>
       <p class="castSt" id="castSt">${castStTxt()}</p>
@@ -69,7 +82,7 @@ function castPaint(full){const d=$('#castDlg');if(!d||!d.open)return;const a=cas
     <section><h3>الجودة</h3><div class="seg" data-cseg="castQ">${[['lo','خفيفة','لو الواي فاي ضعيف'],['hi','عالية','الأنسب'],['max','أعلى','واي فاي قوي']].map(([v,l,s])=>`<button type="button" data-v="${v}" class="${(S.castQ||'hi')===v?'sel':''}"><b>${l}</b><small>${s}</small></button>`).join('')}</div></section>
     <section id="castHelp" hidden><h3>الآيباد ما فتح؟</h3><ul class="castTips"><li>تأكد إن الاثنين على نفس الواي فاي (مو شبكة الضيوف).</li><li>ويندوز: إعدادات الشبكة خلها <b>خاصة (Private)</b>، وإذا رفضت جدار الحماية قبل، اسمح للتطبيق من «السماح لتطبيق عبر جدار الحماية».</li>${i.urls.length>1?`<li>جرّب عنوان ثاني: ${i.urls.slice(1,4).map(x=>`<span class="ltr">${esc(x.url)}</span>`).join(' · ')}</li>`:''}</ul></section>
     <div class="dlgFoot"><button type="button" id="castStop">وقّفها</button></div>`;
-  d.querySelector('#castCopy').onclick=async()=>{try{await navigator.clipboard.writeText(u.url);toast('انسخ الرابط ✓')}catch(e){}};
+  castTabWire(d,a);d.querySelector('#castCopy').onclick=async()=>{try{await navigator.clipboard.writeText(u.url);toast('انسخ الرابط ✓')}catch(e){}};
   d.querySelector('#castNew').onclick=async()=>{try{CAST.info=await a.newLink();castPaint()}catch(e){}};
   d.querySelector('#castStop').onclick=async()=>{try{await a.stop()}catch(e){}CAST.on=false;castUnwire();castLive();castPaint()};
   d.querySelectorAll('[data-cseg]').forEach(g=>g.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;g.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));S[g.dataset.cseg]=b.dataset.v;saveS();castSync(true)});
@@ -78,7 +91,13 @@ function castStTxt(){if(!CAST.on)return '';const s=CAST.st||{};return s.viewers?
 async function castStart(){const a=castApi();if(!a)return;const b=$('#castGo');if(b){b.disabled=true;b.textContent='أشغّلها…'}
   try{const i=await a.start();if(!i||!i.on)throw new Error(i&&i.error||'');CAST.on=true;CAST.info=i;CAST.since=Date.now();castWire();castSync(true);castLive();castPaint()}
   catch(e){const m=$('#castErr');if(m)m.textContent='ما اشتغلت: '+(e.message||'خطأ');if(b){b.disabled=false;b.textContent='شغّلها'}}}
-async function castDialog(){let d=$('#castDlg');if(!d){d=document.createElement('dialog');d.id='castDlg';d.className='dlg';d.innerHTML=`<form method="dialog" class="dlgIn"><header><h2>شاشة الآيباد</h2><button value="x" class="dlgX" aria-label="إغلاق">×</button></header><div class="castBody"></div></form>`;document.body.appendChild(d)}
+async function castDialog(tab){if(tab)CAST.tab=tab;let d=$('#castDlg');if(!d){d=document.createElement('dialog');d.id='castDlg';d.className='dlg';d.innerHTML=`<form method="dialog" class="dlgIn"><header><h2>الآيباد والجوال</h2><button value="x" class="dlgX" aria-label="إغلاق">×</button></header><div class="castBody"></div></form>`;document.body.appendChild(d)}
   const a=castApi();if(a&&CAST.on){try{CAST.info=await a.info();if(!CAST.info.on){CAST.on=false;castUnwire()}}catch(e){}}
-  if(!d.open)d.showModal();castPaint();clearInterval(CAST.pt);CAST.pt=setInterval(()=>{if(!d.open)return clearInterval(CAST.pt);castPaint(false)},2000)}
-(()=>{const b=$('#stCast');if(b)b.onclick=castDialog;castBoot()})();
+  if(!d.open)d.showModal();await vidsRefresh();castPaint();clearInterval(CAST.pt);CAST.pt=setInterval(()=>{if(!d.open)return clearInterval(CAST.pt);castPaint(false)},2000)}
+function castTabWire(d,a){d.querySelectorAll('[data-ctab]').forEach(b=>b.onclick=async()=>{CAST.tab=b.dataset.ctab;if(CAST.tab==='vids')await vidsRefresh();castPaint()})}
+async function vidsRefresh(){const V=window.pianoApp&&window.pianoApp.vids;if(!V)return;try{CAST.vids=await V.list()}catch(e){}}
+async function vidsMoveOld(btn){const todo=RECS.filter(r=>r.hasVid&&!r.vMoved);btn.disabled=true;let n=0;
+  for(const r of todo){try{const v=await IDB.get(r.id+':v');if(v){await saveFile(r.name.replace(/[\\/:*?"<>|]/g,'-')+(v.type.includes('mp4')?'.mp4':'.webm'),v);n++}r.vMoved=true}catch(e){}btn.textContent=`أنقل… ${n}/${todo.length}`;await new Promise(z=>setTimeout(z,400))}
+  saveRecs();toast(`انتقل ${n} مقطع ✓`);setTimeout(async()=>{await vidsRefresh();castPaint()},800)}
+(()=>{const b=$('#stCast');if(b)b.onclick=()=>castDialog('screen');const v=$('#stVidsPhone');if(v)v.onclick=()=>castDialog('vids');castBoot();
+  const V=window.pianoApp&&window.pianoApp.vids;if(V&&V.onSaved)V.onSaved(x=>{if(!x||!x.ok)return;toast(CAST.on?'انحفظ في «مقاطعي» ✓ تقدر تنزله على جوالك':'انحفظ في مجلد Piano Studio ✓');vidsRefresh().then(()=>{const d=$('#castDlg');if(d&&d.open&&CAST.tab==='vids')castPaint()})})})();
