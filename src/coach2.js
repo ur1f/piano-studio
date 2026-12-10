@@ -78,8 +78,10 @@ async function runCompare(){const p=CO.perf;if(!p||p.notes.length<6)return;$('#c
     <div class="cands">${ids.map((c,k)=>`<button class="${k===0&&sure?'pri':''}" data-cand="${k}"><b>${esc(c.r.name)}</b><span>${esc(c.r.kind)}</span><i style="--p:${pct(c)}%"></i><em>${pct(c)}%</em></button>`).join('')}</div>
     <div class="row" style="margin-top:12px"><input type="search" id="candQ" placeholder="مو موجودة؟ اكتب اسمها: إليزه، Moonlight، Chopin…" style="flex:1 1 240px"></div><div class="cands" id="candHits"></div></div>`;
   const qIn=$('#candQ');qIn.oninput=async()=>{await libLoad().catch(()=>{});const q=qIn.value.trim().toLowerCase();if(q.length<2){$('#candHits').innerHTML='';return}
-    const hits=LIBX.items.filter(it=>it.lib===1&&!it.gen&&(it.t+' '+(it.ar||'')+' '+(it.by||'')).toLowerCase().includes(q)).slice(0,8);$('#candHits').innerHTML=hits.map(it=>`<button data-lib="${esc(it.id)}"><b>${esc(it.t)}</b><span>${esc((it.ar&&it.ar!==it.t?it.ar+' · ':'')+(it.by||''))}</span></button>`).join('')||'<p class="note">ما لقيت شي بهالاسم في المكتبة. ارفع الأصلية كملف MIDI من الزر فوق.</p>'};
-  $('#cmpRes').onclick=async e=>{const b=e.target.closest('[data-cand],[data-lib]');if(!b)return;if(b.dataset.lib){$('#cmpRes').textContent='أجهّز النوتات…';try{const ref=await libRefFor(b.dataset.lib);const sc=1-alignSeq(groupsOf(p.notes).slice(0,400),groupsOf(ref.notes).slice(0,1600),true).norm;doCompare(ref,sc)}catch(err){$('#cmpRes').textContent='ما قدرت أحمّل النوتات'}return}
+    const hits=LIBX.items.filter(it=>it.lib===1&&!it.gen&&(it.t+' '+(it.ar||'')+' '+(it.by||'')).toLowerCase().includes(q)).slice(0,8);$('#candHits').innerHTML=hits.map(it=>`<button data-lib="${esc(it.id)}"><b>${esc(it.t)}</b><span>${esc((it.ar&&it.ar!==it.t?it.ar+' · ':'')+(it.by||''))}</span></button>`).join('')||'';$('#candHits').insertAdjacentHTML('beforeend',coachLookHTML(qIn.value.trim(),hits.length))};
+  if(!top)$('#cmpRes .ask').insertAdjacentHTML('beforeend',coachLookHTML('',0));
+  $('#cmpRes').onclick=async e=>{const lk=e.target.closest('button[data-mslook]');if(lk){const q=(lk.dataset.mslook||$('#candQ').value||'').trim();if(q.length<2){$('#candQ').focus();toast('اكتب اسم المعزوفة أول');return}coachLookup(q);lk.textContent='فتحت البحث. نزّل الملف وأنا أنتظره…';return}
+    const b=e.target.closest('[data-cand],[data-lib]');if(!b)return;if(b.dataset.lib){$('#cmpRes').textContent='أجهّز النوتات…';try{const ref=await libRefFor(b.dataset.lib);const sc=1-alignSeq(groupsOf(p.notes).slice(0,400),groupsOf(ref.notes).slice(0,1600),true).norm;doCompare(ref,sc)}catch(err){$('#cmpRes').textContent='ما قدرت أحمّل النوتات'}return}
     const c=CO.cands[+b.dataset.cand];if(c.r.lib){try{const ref=await libRefFor(c.r.lib);doCompare(ref,c.score)}catch(err){doCompare(c.r,c.score)}return}doCompare(c.r,c.score)};CO.cmp=null;
   /* very sure (80%+, no other piece close): compare straight away; «مو هذي الأغنية؟» on the result brings the list back */
   const auto=sure&&top.score>=.8&&!CO.noAuto;CO.noAuto=false;if(auto){const b=$('#cmpRes [data-cand="0"]');if(b)b.click()}}
@@ -174,3 +176,20 @@ function touchHTML(c){const out=[];const d=c.dyn,p=c.ped;
   if(p){out.push(`<h4 style="margin:16px 0 6px">الدواسة</h4><p style="margin:0">`+(p.none?`الأصل يغيّر الدواسة ${p.want} مرة هنا، وأنت ما دست الدواسة أبدًا. شغّل "الدواسة: أنا" في الاستوديو وتابع اللمبة.`:`غيّرت الدواسة صح ${p.hit} من ${p.want} مرة`+(p.late?`، متأخر ${p.late} مرة`:'')+(p.early?`، بدري ${p.early} مرة`:'')+'.'+(p.bars.length?` فاتتك التغييرات في المازورات: ${p.bars.join('، ')}.`:''))+'</p>'+(p.late>p.early&&p.late>1?'<p class="note" style="margin:4px 0 0">نصيحة: الدواسة الصح تتغير بعد ما تضغط الكورد الجديد مباشرة: ارفع وانزل بسرعة مع نزول الأصابع.</p>':''))}
   return out.join('')}
 window.__coach={compare,compareTouch,libRefFor,touchHTML};
+
+/* a piece that isn't in the library or in your songs: look it up on MuseScore, and when its file arrives (the desktop app brings new
+   scores in from Downloads by itself, or you add it to «أغانيي») your take is compared with it straight away */
+function coachLookHTML(q,n){return `<div class="panel" style="margin-top:10px"><p style="margin:0 0 8px">${n?'مو بينها؟':'مو موجودة عندك؟'} دوّرها في MuseScore ونزّل ملفها (MusicXML أو MIDI). أول ما يوصل الملف أقارن عزفك فيه لحالي.</p>
+  <button class="pri" data-mslook="${esc(q)}">دوّر «${esc(q||'اسمها')}» في MuseScore ↗</button>${window.pianoApp?'':'<p class="note" style="margin:8px 0 0">في المتصفح: بعد ما تنزّله، حطه في «أغانيي» وأنا أكمل المقارنة.</p>'}</div>`}
+function coachWishKeys(){const s=new Set();try{WISH.forEach(w=>{try{wishVers(w).forEach(v=>s.add(v.k))}catch(e){}})}catch(e){}return s}
+function coachLookup(q){CO.waitFor={q,keys:coachWishKeys(),rec:CO.recId,perf:CO.perf,t0:Date.now()};try{window.open('https://musescore.com/sheetmusic?text='+encodeURIComponent(q),'_blank','noopener')}catch(e){}
+  try{window.pianoApp&&pianoApp.scoresWatch&&pianoApp.scoresWatch(true)}catch(e){}}
+async function coachWaitTick(){const W=CO.waitFor;if(!W||W.busy||!W.perf)return;if(Date.now()-W.t0>40*60e3){CO.waitFor=null;try{window.pianoApp&&pianoApp.scoresWatch&&pianoApp.scoresWatch(false)}catch(e){}return}
+  const now=coachWishKeys(),fresh=[...now].filter(k=>!W.keys.has(k));if(!fresh.length)return;W.busy=1;
+  try{const refs=(await coachRefs(W.rec)).filter(r=>fresh.some(k=>r.id==='wish:'+k));let best=null;
+    for(const r of refs){const sc=1-alignSeq(groupsOf(W.perf.notes).slice(0,400),groupsOf(r.notes).slice(0,1600),true).norm;if(!best||sc>best.sc)best={r,sc}}
+    if(best&&best.sc>=.25){CO.waitFor=null;try{window.pianoApp&&pianoApp.scoresWatch&&pianoApp.scoresWatch(false)}catch(e){}CO.perf=W.perf;CO.recId=W.rec;if(location.hash!=='#coach')location.hash='#coach';
+      $('#cmpBox').hidden=false;toast(`وصلت «${best.r.name}». أقارن عزفك فيها…`);await doCompare(best.r,best.sc)}else W.keys=now}
+  catch(e){console.warn('coach wait',e)}finally{if(CO.waitFor)CO.waitFor.busy=0}}
+setInterval(()=>{coachWaitTick()},2500);
+window.__coachLook={coachLookup,coachWaitTick,coachLookHTML,get CO(){return CO}};

@@ -639,3 +639,10 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 .cpkSw button,.cpkRec button{aspect-ratio:1;width:100%;min-width:0;min-height:0;height:auto;padding:0;border-radius:7px;border:1px solid rgba(255,255,255,.22);cursor:pointer}
 .cpkSw button:hover,.cpkRec button:hover{transform:scale(1.12)}
 .cpkFoot{display:flex;gap:8px;justify-content:flex-start}.cpkFoot button{padding:7px 16px;border-radius:9px}.cpkFoot .cpkOk{background:var(--gold,#d4ad62);color:var(--onGold,#1b140c);border-color:var(--gold,#d4ad62);font-weight:700}
+/* iPad view mode: only the studio, full screen */
+.viewMode,.viewMode body{background:#000;overflow:hidden;height:100%}
+.viewMode body>*:not(#stage):not(.viewSt){display:none!important}
+.viewMode #stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;border:0!important;border-radius:0!important;z-index:1;max-width:none!important;max-height:none!important}
+.viewSt{position:fixed;inset:0;z-index:5;display:grid;place-items:center;pointer-events:none;transition:opacity .3s}
+.viewSt div{background:rgba(20,18,16,.88);border:1px solid rgba(212,173,98,.35);border-radius:18px;padding:18px 24px;text-align:center;line-height:1.7;max-width:80vw}
+.viewSt b{display:block;font-size:20px;color:#d4ad62}.viewSt span{font-size:15px;color:#bbb}.viewSt.hide{opacity:0}

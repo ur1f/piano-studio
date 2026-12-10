@@ -101,6 +101,14 @@ function compare3(perfNotes,refNotes,bpm){const p=[...perfNotes].sort((a,b)=>a.t
       /* a wrong key only when it stands in for a note of this chord (close by, or the same note in another octave); otherwise it's an added note */
       const want=oc!=null?oc:near!=null&&Math.abs(near-mm)<=4?near:null;if(want==null)return;used.add(want);pst[x]={st:'wrong',j,want};wrong.push({t:p[x].t,rt:ev.t,m:mm,want,d:mm-want,h:(ev.n.find(r=>r.m===want)||ev.n[0]).h})});
     ev.used=used});
+  /* repair: when two chords sit close together (a bass note just before the right hand, a quick broken chord) your notes for them
+     interleave, and the alignment, which gives each chord one run of your notes, left the right key unmatched: the coach then said
+     you missed a note you played and called it an extra or a wrong one. A note you played on exactly that key, close to where that
+     chord falls (within 0.15 s on the piece's clock) and not used by anything else, now counts for it. */
+  for(let j=Math.max(0,A.jStart);j<=A.jEnd;j++){const ev=E[j];for(const mm of ev.ps){if(evHit[j].some(x=>p[x].m===mm))continue;if(wrong.some(w=>w.want===mm&&Math.abs(w.rt-ev.t)<1e-6))continue;
+      let best=-1,bd=.15;for(let x=0;x<p.length;x++){if(p[x].m!==mm)continue;const st=pst[x].st;if(st!=='extra'&&st!=='wrong')continue;const dd=Math.abs(M1.f(p[x].t)-ev.t);if(dd<=bd){bd=dd;best=x}}
+      if(best<0)continue;if(pst[best].st==='wrong'){const k=wrong.findIndex(w=>Math.abs(w.t-p[best].t)<1e-9&&w.m===p[best].m);if(k>=0)wrong.splice(k,1)}
+      pst[best]={st:'hit',j,rn:ev.n.find(r=>r.m===mm)};evHit[j].push(best)}}
   p.forEach((n,x)=>{if(pst[x].st==='extra')extra.push({t:n.t,m:n.m})});
   /* pass 3: final tempo map from chord onsets you got right, then timing at your own tempo */
   const an2=[];E.forEach((ev,j)=>{if(evHit[j].length)an2.push([Math.min(...evHit[j].map(x=>p[x].t)),ev.t])});const M=an2.length>=4?smoothMap(an2,6):M1;
@@ -120,7 +128,7 @@ function compare3(perfNotes,refNotes,bpm){const p=[...perfNotes].sort((a,b)=>a.t
     /* the chord's first note says early/late for the chord; a later note of the same chord only counts if it trails clearly behind */
     if(s.st==='hit'){if(Math.abs(s.evE)>s.tol){st='late';dir=s.evE>0?'late':'early'}else if(s.roll>Math.max(.07,s.tol*1.3)){st='late';dir='late'}}return {...n,wt,wd:Math.max(.03,M.f(n.t+n.d)-wt),st,dir,dt:s.dt,h:s.rn?s.rn.h:n.h}});
   out.ok=out.pnotes.filter(n=>n.st==='ok'||n.st==='late').length;
-  const hitSet=new Set();A.evN.forEach((list,j)=>list.forEach(x=>{if(pst[x].st==='hit')hitSet.add(j+'|'+p[x].m)}));
+  const hitSet=new Set();evHit.forEach((list,j)=>list.forEach(x=>{if(pst[x].st==='hit')hitSet.add(j+'|'+p[x].m)}));
   out.rnotes=refNotes.map(n=>({...n,st:'miss'}));const rIdx=new Map();E.forEach((ev,j)=>ev.n.forEach(r=>rIdx.set(r,j)));out.rnotes.forEach((r,k)=>{const j=rIdx.get(refNotes[k]);if(j!=null&&hitSet.has(j+'|'+r.m))r.st='ok'});
   const inSpan=out.rnotes.filter((r,k)=>{const j=rIdx.get(refNotes[k]);return j!=null&&j>=A.jStart&&j<=A.jEnd}).length;
   out.acc=Math.round(100*out.ok/Math.max(1,inSpan+.5*extra.length));out.refSpan=[E[Math.max(0,A.jStart)].t,E[A.jEnd].t];

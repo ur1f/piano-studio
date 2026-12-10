@@ -111,7 +111,8 @@ const GRAND={ready:false,list:[],p:null,load(){if(this.p)return this.p;return th
   const dc=new OfflineAudioContext(2,44100,44100),PC={C:0,Ds:3,Fs:6,A:9};
   const arr=await Promise.all(Object.entries(PIANO_SAMPLES).map(async([k,b64])=>{const mm=k.match(/^([A-Z]s?)(\d)$/);const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
     const b=await dc.decodeAudioData(u.buffer);return {m:(+mm[2]+1)*12+PC[mm[1]],b}}));this.list=arr.sort((a,b)=>a.m-b.m);this.ready=true;document.dispatchEvent(new Event('grand'))})().catch(e=>{console.warn(e);this.p=null})}};
-setTimeout(()=>GRAND.load(),1200);
+/* the iPad view only draws, it never plays sound: no need to download the piano */
+if(!new URLSearchParams(location.search).has('view'))setTimeout(()=>GRAND.load(),1200);
 /* Studio pack: the original Salamander Grand FLAC files (48 kHz, 24-bit, true stereo, full length, CC-BY 3.0 Alexander Holm), downloaded once and kept on this device */
 const HQ={COMMIT:'3382bf9496bba2486f5ab0de55a264d1dfc38404',SIZE:748397030,db:null,ready:false,busy:false,got:0,total:0,bytes:0,err:'',listeners:[],
   url(k){return 'https://raw.githubusercontent.com/sfzinstruments/SalamanderGrandPiano/'+this.COMMIT+'/Samples/'+encodeURIComponent(k.replace(/s(\d)/,'#$1'))+'.flac'},
@@ -172,7 +173,7 @@ const SG={REG:[['A0',21],['C1',24],['Ds1',27],['Fs1',30],['A1',33],['C2',36],['D
     const xs=()=>{for(let i=1;i<=88;i+=1)this.decX('rel'+i);['pedalD1','pedalU1','pedalD2','pedalU2'].forEach(k=>this.decX(k));if(HQ.ready)this.REG.slice(0,23).forEach(([r])=>{this.decX('harmL'+r);this.decX('harmS'+r)})};
     try{loadScript('sgx.js').then(xs).catch(()=>{if(HQ.ready)xs()});
       for(const v of this.ORDER.filter(v=>this.CORE.includes(v))){if(g!==this.gen)return;if(!HQ.ready)await this.layer(v);if(this.bytes<this.budget()*.8){for(const [r] of this.REG){if(g!==this.gen)return;await this.dec(r,v)}document.dispatchEvent(new Event('grand'))}await new Promise(r=>setTimeout(r,40))}}catch(e){console.warn('SG',e)}}};
-setTimeout(()=>SG.start(),1500);setInterval(()=>SG.sweep(),60e3);
+if(!new URLSearchParams(location.search).has('view')){setTimeout(()=>SG.start(),1500);setInterval(()=>SG.sweep(),60e3)}
 /* more real instruments from free sample libraries (Rhodes: jlearman CC BY-NC, the rest VCSL CC0) */
 const SMP={KIND:{upright:{g:2.3,vt:.45,rel:.32,lp:16000},rhodes:{g:.55,vt:.7,rel:.35,lp:12000},harpsi:{g:5.5,vt:.15,rel:.22,lp:18000},porgan:{g:1.45,vt:.1,rel:.25,atk:.03,lp:12000},harp:{g:9,vt:.5,rel:1.6,lp:16000},vibes:{g:3.6,vt:.5,rel:1.4,lp:14000}},
   I:{},P:{},dc:null,ctx(){return this.dc||(this.dc=new OfflineAudioContext(1,1,48000))},
@@ -189,8 +190,10 @@ const chordPlay=(ns,arp,gap=.3)=>ns.forEach((m,i)=>tone(m,arp?i*gap:i*.012,arp?1
 function click(t,acc){const e=eng(),c=AC,o=c.createOscillator(),g=c.createGain();o.frequency.value=acc?1760:1100;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.5:.32,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(g);g.connect(e.out);o.start(t);o.stop(t+.08)}
 
 /* ---------- input bus (MIDI, computer keys, screen) ---------- */
-const BUS={fns:[],held:new Map(),pedal:false,on(f){this.fns.push(f)},
+const BUS={fns:[],held:new Map(),uheld:new Set(),pedal:false,on(f){this.fns.push(f)},
   emit(type,a,b,src,at){if(type==='on'){this.held.set(a,b)}else if(type==='off'){this.held.delete(a)}else if(type==='pedal'){this.pedal=a}
+    /* keys your own hands are holding (keyboard, mouse, MIDI), apart from what the song plays */
+    if(src!=='play'&&src!=='silent'&&src!=='remote'){if(type==='on')this.uheld.add(a);else if(type==='off')this.uheld.delete(a)}
     this.fns.forEach(f=>{try{f(type,a,b,src,at)}catch(e){console.error(e)}})}};
 /* steady map between the page clock and the audio clock: ctx.currentTime moves in steps of one audio buffer (about 10 ms on Windows), so it can't be used as 'now' for precise scheduling */
 const CLK={s:[],o:0,tick(ctx){const p=performance.now()/1000,d=ctx.currentTime-p,s=this.s;while(s.length&&p-s[0][0]>.3)s.shift();if(!s.length||p-s[s.length-1][0]>.002)s.push([p,d]);else if(d>s[s.length-1][1])s[s.length-1][1]=d;let m=-1e9;for(const x of s)if(x[1]>m)m=x[1];this.o=m;return m},
@@ -199,8 +202,17 @@ const CLK={s:[],o:0,tick(ctx){const p=performance.now()/1000,d=ctx.currentTime-p
 BUS.on((type,a,b,src,at)=>{if(src==='silent')return;if(src==='play'&&window.__mute)return;if(src==='midi'&&EXT.on&&EXT.out())return;
   /* a key you are holding belongs to you: the song never re-strikes it or lets it go under your finger (that choked held notes on Noire) */
   if(src==='play'&&(type==='on'||type==='off')&&EXT.on&&EXT.userHeld.has(a)&&EXT.out()){if(window.NOIRE)NOIRE.count('kept');return}
+  /* the same with the app's own sound: a song note on a key you are holding used to re-strike it or cut your note short (a quick touch that vanishes) */
+  if(src==='play'&&(type==='on'||type==='off')&&BUS.uheld.has(a))return;
   /* the pedal is yours while you play: a song playing along would otherwise hold Noire's pedal down after you lift your foot */
-  if(src==='play'&&type==='pedal'&&EXT.on&&EXT.pedSeen&&EXT.out()&&performance.now()-(EXT.userT||0)<10000){if(window.NOIRE)NOIRE.count('kept');return}const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';const tt=e=>at!=null&&e?CLK.toCtx(e.ctx,at):undefined;if(type==='on'&&sound){const e=eng();e.noteOn(a,b,tt(e))}else if(type==='off'&&ENG)ENG.noteOff(a,tt(ENG));else if(type==='pedal'&&ENG)ENG.pedal(a,tt(ENG),b>0?b:null)});
+  /* …but the song still keeps its own notes ringing: while its pedal is down (and not sent), its releases wait for its pedal to come up,
+     so a recorded pianist's short key presses under the pedal don't come out as quick touches that vanish */
+  if(src==='play'&&EXT.on&&EXT.out()){const H=EXT.songHold||(EXT.songHold=new Map());
+    if(type==='pedal'){EXT.songPed=!!a;if(!a)songHoldFlush(at)}
+    else if(type==='on')H.delete(a);
+    else if(type==='off'&&EXT.songPed&&EXT.pedSkip){H.set(a,1);return}}
+  if(src==='play'&&type==='pedal'&&EXT.on&&EXT.pedSeen&&EXT.out()&&performance.now()-(EXT.userT||0)<10000){EXT.pedSkip=true;if(window.NOIRE)NOIRE.count('kept');return}if(src==='play'&&type==='pedal')EXT.pedSkip=false;const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';const tt=e=>at!=null&&e?CLK.toCtx(e.ctx,at):undefined;if(type==='on'&&sound){const e=eng();e.noteOn(a,b,tt(e))}else if(type==='off'&&ENG)ENG.noteOff(a,tt(ENG));else if(type==='pedal'&&ENG)ENG.pedal(a,tt(ENG),b>0?b:null)});
+function songHoldFlush(at){const H=EXT.songHold;if(!H||!H.size)return;if(ENG){const t0=at!=null?CLK.toCtx(ENG.ctx,at):undefined;H.forEach((v,m)=>{if(!EXT.userHeld.has(m))ENG.noteOff(m,t0)})}H.clear()}
 const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut',''),thru:store.get('midiThru',true),state:'idle',err:'',listeners:[],
   /* one connection only: two at once (the start-up auto-connect racing the Noire auto-connect, or a click on the MIDI button) left two
      listeners on the same keyboard, so every note, release and pedal went to Noire twice and the sound piled up */

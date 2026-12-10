@@ -16,7 +16,23 @@ async function libNotes(id){await libLoad();const it=LIBX.byId[id];if(!it)throw 
   if(it.gen)return it.gen();
   await libPack(it.p);const b=LIBP[id],q=LIBCAT.tpq,e=b.e,notes=[];let t=0;
   for(let i=0;i<e.length;i+=4){t+=e[i];const hf=e[i+3];notes.push({m:e[i+2],t:t/q,d:e[i+1]/q,h:hf>=8?'L':'R',f:(hf&7)||undefined,i:notes.length})}
-  return {notes,meas:b.m.map(x=>x/q),bpm:it.bpm}}
+  return {notes:libTidy(notes,1/q),meas:b.m.map(x=>x/q),bpm:it.bpm,tm:b.tm?b.tm.map(([k,v])=>[k/q,v]):null}}
+/* two voices sharing a notehead (or both hands on one key) were stored as two notes: the key was struck twice at once, a «miss» for
+   the coach when you pressed it once, and a doubled attack. 664 library pieces had them. One note stays: the longer. */
+function libDedupe(N,tick){const by=new Map();let dup=false;N.forEach(n=>{const k=Math.round(n.t/tick)+'|'+n.m,o=by.get(k);if(!o)by.set(k,n);else{dup=true;if(n.d>o.d){by.set(k,n);n._keep=1;o._drop=1}else n._drop=1}});
+  if(!dup)return N;const out=N.filter(n=>!n._drop);out.forEach(n=>{delete n._keep});N.forEach(n=>{delete n._drop});return out}
+/* a few scores carry leftovers one tick long (1/48 of a beat): a second copy of a chord note that is already there, or a chord note
+   that lost its length. They showed up as a quick touch that vanishes, sometimes in the wrong hand. The copy goes; a lone chord
+   note joins the chord it sits in (its length and hand). Fast runs written that short (a cadenza) stay as they are. */
+function libTidy(N,tick){N=libDedupe(N,tick);const tiny=n=>n.d<=tick+1e-6;if(!N.some(tiny))return N;const by=new Map();N.forEach(n=>{const k=Math.round(n.t/tick);if(!by.has(k))by.set(k,[]);by.get(k).push(n)});
+  const was=new Set(N.filter(tiny));const near=(n,dk)=>{const o=[];for(let k=-dk;k<=dk;k++)(by.get(Math.round(n.t/tick)+k)||[]).forEach(x=>o.push(x));return o};const drop=new Set();
+  N.forEach(n=>{if(!was.has(n))return;const at=near(n,1);if(at.some(x=>x!==n&&x.m===n.m&&!tiny(x))){drop.add(n);return}
+    const run=near(n,3).some(x=>x!==n&&tiny(x)&&Math.abs(x.t-n.t)>tick/2);if(run)return;
+    const ch=at.filter(x=>x!==n&&!tiny(x)&&Math.abs(x.t-n.t)<tick/2);if(ch.length>=2){const hs={};ch.forEach(x=>hs[x.h]=(hs[x.h]||0)+1);const h=(hs.L||0)>=(hs.R||0)?'L':'R';const same=ch.filter(x=>x.h===h);
+      const lo=Math.min(...same.map(x=>x.m)),hi=Math.max(...same.map(x=>x.m));if(n.m>=lo-12&&n.m<=hi+12){n.d=Math.min(...same.map(x=>x.d));n.h=h;n.f=undefined}}});
+  /* two tiny copies on the same key at the same moment (both hands): keep one */
+  const seen=new Set();N.forEach(n=>{if(!was.has(n)||drop.has(n))return;const k=Math.round(n.t/tick)+'|'+n.m;if(seen.has(k))drop.add(n);else seen.add(k)});
+  return drop.size?N.filter(n=>!drop.has(n)):N}
 /* simpler versions made from the real score */
 function verNotes(N,meas,v){if(v==='full'||!N.some(n=>n.h==='L'))return v==='mel'?libTopLine(N.filter(n=>n.h==='R')):N.map(n=>({...n}));
   const R=N.filter(n=>n.h==='R'),L=N.filter(n=>n.h==='L');
@@ -44,7 +60,9 @@ async function playLib(id,v,opt){const stay=opt&&opt.stay;if(id.startsWith('demo
   if(pm[0]==='h'&&H&&H.p[+pm.slice(1)])E=expressHuman(ns,r.meas,H.p[+pm.slice(1)],it);
   else if(pm==='model')E=expressModel(ns,r.meas,r.bpm,it);
   else{const sb=60/r.bpm;E={notes:ns.map(n=>({...n,t:n.t*sb,d:Math.max(.06,n.d*sb*.95),v:.7})),meas:r.meas.map(b=>b*sb),ped:[]}}
+  if(r.tm&&!(pm[0]==='h'&&H&&H.p[+pm.slice(1)]))E=libTempoWarp(E,r.tm,r.bpm);
   const t0=Math.min(...E.notes.map(n=>n.t)),off=1-Math.min(t0,E.meas[0]??t0);
+  {const km=(it.k||'').match(/^([A-G])(#|b)?/);if(km){const pc=({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[km[1]]+(km[2]==='#'?1:km[2]==='b'?-1:0)+12)%12;SONG._keyHint=/الصغير/.test(it.k)?(pc+3)%12:pc}}
   SONG._meas=E.meas.map(b=>b+off);SONG._ped=(E.ped||[]).map(p=>({...p,t:p.t+off}));SONG._soft=(E.soft||[]).map(p=>({...p,t:p.t+off}));SONG._perf={mode:pm,human:H?H.p.map(p=>p.who):[]};SONG._lib={id,v};
   setSong(E.notes.map(n=>({m:n.m,t:n.t+off,d:n.d,h:n.h,f:n.f,v:n.v})),(it.ar||it.t)+(v!=='full'?' · '+VERS[v]:''));
   if(SONG.lib&&SONG.lib.id===id&&keepRate)SONG.rate=keepRate;
@@ -54,6 +72,12 @@ async function playLib(id,v,opt){const stay=opt&&opt.stay;if(id.startsWith('demo
   updVerUI(it,r)}
 window.playLib=playLib;
 /* recordings whose repeats differ from the library score bring their own score notes */
+/* a score that changes tempo (a slow introduction, then the Allegro): the expression is made on one steady clock, then every time
+   is moved onto the score's own tempo map, so each part plays at its written speed. Before, the whole piece ran at its first tempo. */
+function libTempoWarp(E,tm,bpm){const sb=60/bpm,S=[];let s=0;tm.forEach(([q,b],k)=>{if(k)s+=(q-tm[k-1][0])*60/tm[k-1][1];S.push(s)});
+  const sec=x=>{const b=x/sb;let k=0;while(k+1<tm.length&&tm[k+1][0]<=b)k++;if(b<tm[0][0])return b*60/tm[0][1];return S[k]+(b-tm[k][0])*60/tm[k][1]};
+  const mv=a=>(a||[]).map(p=>({...p,t:sec(p.t)}));
+  return {...E,notes:E.notes.map(n=>{const t=sec(n.t);return {...n,t,d:Math.max(.04,sec(n.t+n.d)-t)}}),meas:(E.meas||[]).map(sec),ped:mv(E.ped),soft:mv(E.soft)}}
 function ownNotes(o,bpm){const e=o.e,notes=[];let t=0;for(let i=0;i<e.length;i+=4){t+=e[i];notes.push({m:e[i+2],t:t/48,d:e[i+1]/48,h:e[i+3]>=8?'L':'R',i:notes.length})}return {notes,meas:o.m.map(x=>x/48),bpm}}
 /* how the piece is played back: a real pianist, the expression model, or flat */
 function perfMode(it,H){const all=store.get('perfMode',{});let m=all[it.id]||store.get('perfDef','auto');if(m==='auto')m=H&&H.p.length?'h0':'model';if(m[0]==='h'&&!(H&&H.p[+m.slice(1)]))m='model';return m}
@@ -61,7 +85,9 @@ function updPerfUI(){const w=$('#sgPerfW');const P=SONG.perf;if(!SONG.lib||!P){w
   $('#sgPerf').innerHTML=P.human.map((who,i)=>`<option value="h${i}">عزف بشري ${P.human.length>1?(i+1)+' ':''}(${esc(who.replace(/\d+M?$/,''))})</option>`).join('')+'<option value="model">تعبيري (محسوب)</option><option value="flat">آلي (بدون تعبير)</option>';$('#sgPerf').value=P.mode}
 $('#sgPerf').onchange=e=>{if(!SONG.lib)return;const all=store.get('perfMode',{});all[SONG.lib.id]=e.target.value;store.set('perfMode',all);playLib(SONG.lib.id,SONG.lib.v)};
 function updVerUI(it,r){updPerfUI();const w=$('#sgVerW');if(!it||!SONG.lib){w.hidden=true;return}const two=it.h===2||(r&&r.notes.some(n=>n.h==='L'));const vs=two?['mel','easy','mid','full']:['mel','full'];
-  w.hidden=false;$('#sgVer').innerHTML=vs.map(k=>{const lv=r?estLv(verNotes(r.notes,r.meas,k),r.bpm):'';return `<option value="${k}">${VERS[k]}${lv?' · '+LVN[k==='full'?it.lv||lv:lv]:''}</option>`}).join('');$('#sgVer').value=SONG.lib.v}
+  w.hidden=false;/* a simpler version is rated against the piece's own level (how many steps easier than the original), so it is never shown
+     harder than the original or on a different scale from the library */
+  const lvF=r?estLv(verNotes(r.notes,r.meas,'full'),r.bpm):0;$('#sgVer').innerHTML=vs.map(k=>{const e=r?estLv(verNotes(r.notes,r.meas,k),r.bpm):0;const lv=!e?'':k==='full'?it.lv||e:it.lv?Math.max(1,Math.min(it.lv,it.lv-(lvF-e))):e;return `<option value="${k}">${VERS[k]}${lv?' · '+LVN[lv]:''}</option>`}).join('');$('#sgVer').value=SONG.lib.v}
 $('#sgVer').onchange=e=>{if(SONG.lib)playLib(SONG.lib.id,e.target.value)};
 async function libCoachRefs(){await libLoad().catch(()=>{});const ids=new Set((store.get('libRecent',[])||[]).map(x=>x.id));Object.entries(store.get('libStatus',{})).forEach(([k,v])=>{if(v>0)ids.add(k)});
   for(const id of [...ids].slice(0,20)){if(DEMOS[id]||id.startsWith('demo:'))continue;try{const r=await libNotes(id);const it=LIBX.byId[id];DEMOS[id]={name:it.ar||it.t,bpm:r.bpm,n:r.notes.map(n=>[n.m,n.t,n.d,n.h,n.f]),meas:r.meas,lib:1}}catch(e){}}}

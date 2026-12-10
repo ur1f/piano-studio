@@ -1,6 +1,6 @@
 // iPad screen: serves the app window as pictures to a browser on the same Wi-Fi.
 // Each picture is one HTTP request that waits for the next frame, so a slow Wi-Fi only drops frames, it never piles up delay.
-const http=require('http'),os=require('os'),crypto=require('crypto'),fs=require('fs'),path=require('path');
+const http=require('http'),os=require('os'),crypto=require('crypto'),fs=require('fs'),path=require('path'),zlib=require('zlib');
 const A=require('./cast-assets.js');
 const ICON=Buffer.from(A.icon,'base64'),WAKE=Buffer.from(A.wake,'base64');
 const PORTS=[8777,8778,8779,8787,8797,8807];
@@ -50,7 +50,7 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}
 <script>
 (()=>{
 const cv=document.getElementById('c'),x=cv.getContext('2d'),st=document.getElementById('st'),bar=document.getElementById('bar'),tip=document.getElementById('tip');
-let cover=false,last=null,s=0,frames=0,fails=0,lastOK=0,got=false,dead=false;
+let cover=false,last=null,s=0,frames=0,fails=0,lastOK=0,got=false,dead=false,shown=0;
 const vid=Math.random().toString(36).slice(2,9);
 function size(){const d=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);if(last)draw(last)}
 addEventListener('resize',size);size();
@@ -66,7 +66,7 @@ async function loop(){
   for(;;){
     try{
       const r=await fetch('f?s='+s+'&v='+vid,{cache:'no-store'});
-      if(r.status===200){const q=+r.headers.get('X-Seq');s=q||s+1;const b=await r.blob();fails=0;lastOK=Date.now();if(!got){got=true;st.classList.add('hide')}if(dead){dead=false;st.classList.add('hide')}show(b)}
+      if(r.status===200){const q=+r.headers.get('X-Seq')||s+1;s=q;fails=0;lastOK=Date.now();if(!got){got=true;st.classList.add('hide')}if(dead){dead=false;st.classList.add('hide')}r.blob().then(b=>{if(q>=shown||q<shown-500){shown=q;show(b)}}).catch(()=>{})}
       else if(r.status===204){fails=0;lastOK=Date.now();if(dead){dead=false;if(got)st.classList.add('hide')}}
       else if(r.status===404||r.status===410){status('الرابط تغيّر','افتح «شاشة الآيباد» في التطبيق وصوّر الكود الجديد');await sleep(4000)}
       else throw new Error('http '+r.status);
@@ -138,8 +138,19 @@ function sendVid(req,res,dir,name,dl){if(!name||name!==path.basename(name)||!VEX
 
 const PAGE_404=`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شاشة البيانو</title></head><body style="background:#111;color:#eee;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><h2 style="color:#d4ad62">الرابط هذا قديم</h2><p>افتح «شاشة الآيباد» في تطبيق البيانو وصوّر الكود من جديد.</p></div></body></html>`;
 
-function makeCast({onActive,onState,vdir}){
+/* «رسم على الآيباد»: the iPad runs the app itself and draws the studio at its own sharpness and speed; the PC only sends what changes */
+const APPEXT={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2','.mp3':'audio/mpeg','.wasm':'application/wasm'};
+const GZ=new Map();
+function sendApp(req,res,dir,name){name=name||'index.html';if(name!==path.basename(name)||!APPEXT[path.extname(name).toLowerCase()]){res.writeHead(404);return res.end()}
+  const f=path.join(dir,name);let st;try{st=fs.statSync(f);if(!st.isFile())throw 0}catch(e){res.writeHead(404);return res.end()}
+  const tag=`"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`,type=APPEXT[path.extname(name).toLowerCase()];
+  if(req.headers['if-none-match']===tag){res.writeHead(304,{ETag:tag});return res.end()}
+  const h={'Content-Type':type,ETag:tag,'Cache-Control':'no-cache'},gz=/gzip/.test(req.headers['accept-encoding']||'')&&/text|json|svg|wasm/.test(type);
+  try{if(gz){const k=f+tag;let b=GZ.get(k);if(!b){b=zlib.gzipSync(fs.readFileSync(f),{level:6});if(GZ.size>40)GZ.clear();GZ.set(k,b)}h['Content-Encoding']='gzip';h['Content-Length']=b.length;res.writeHead(200,h);return res.end(b)}
+    h['Content-Length']=st.size;res.writeHead(200,h);fs.createReadStream(f).on('error',()=>res.destroy()).pipe(res)}catch(e){res.writeHead(500);res.end()}}
+function makeCast({onActive,onState,vdir,wdir,mode,onLive}){
   let srv=null,port=0,token='',seq=0,last=null,waiters=new Set(),viewers=new Map(),active=false,tick=null,pushed=0,bytes=0;
+  const lives=new Set(),snap={};let liveN=0;
   const page=viewerHTML();
   function sendFrame(res){if(res.writableEnded)return;res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':last.length,'Cache-Control':'no-store','X-Seq':String(seq)});res.end(last)}
   function push(buf){seq++;last=buf;pushed++;bytes+=buf.length;const w=[...waiters];waiters.clear();for(const x of w){clearTimeout(x.t);sendFrame(x.res)}}
@@ -149,7 +160,12 @@ function makeCast({onActive,onState,vdir}){
     if(parts[0]!==token){res.writeHead(404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(PAGE_404)}
     const p=parts[1]||'';
     if(!p&&!u.pathname.endsWith('/')){res.writeHead(301,{Location:'/'+token+'/'});return res.end()}
-    if(!p){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(page)}
+    if(!p){if(mode&&mode()==='draw'&&wdir&&!u.searchParams.has('mirror')){res.writeHead(302,{Location:'app/index.html?view=1#studio','Cache-Control':'no-store'});return res.end()}
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(page)}
+    if(p==='app'){if(!wdir){res.writeHead(404);return res.end()}if(!parts[2]&&!u.pathname.endsWith('/')){res.writeHead(301,{Location:'/'+token+'/app/'});return res.end()}return sendApp(req,res,wdir(),parts[2])}
+    if(p==='live'){res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','Connection':'keep-alive','X-Accel-Buffering':'no'});try{req.socket.setNoDelay(true)}catch(e){}
+      res.write('retry: 1500\n\n');['cfg','song','time'].forEach(k=>{if(snap[k])res.write(`event: ${k}\ndata: ${snap[k]}\n\n`)});lives.add(res);liveCount();
+      res.on('close',()=>{lives.delete(res);liveCount()});return}
     if(p==='v'){const q=parts[2]||'';if(!vdir){res.writeHead(404);return res.end()}
       if(!q&&!u.pathname.endsWith('/')){res.writeHead(301,{Location:'/'+token+'/v/'});return res.end()}
       if(!q){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(vidsHTML())}
@@ -169,10 +185,12 @@ function makeCast({onActive,onState,vdir}){
     }
     res.writeHead(404,{'Content-Type':'text/plain'});res.end('');
   }
+  function liveCount(){if(lives.size!==liveN){liveN=lives.size;try{onLive&&onLive(liveN)}catch(e){}beat()}}
+  function live(type,data){const j=typeof data==='string'?data:JSON.stringify(data);if(type==='cfg'||type==='song'||type==='time')snap[type]=j;if(!lives.size)return;const msg=`event: ${type}\ndata: ${j}\n\n`;for(const r of lives){try{r.write(msg)}catch(e){}}}
   function beat(){
     const now=Date.now();for(const [v,t] of viewers)if(now-t>4000)viewers.delete(v);
     const a=viewers.size>0;if(a!==active){active=a;try{onActive(a)}catch(e){}}
-    try{onState({viewers:viewers.size,fps:pushed,kb:pushed?Math.round(bytes/pushed/1024):0})}catch(e){}
+    try{onState({viewers:viewers.size+lives.size,live:lives.size,fps:pushed,kb:pushed?Math.round(bytes/pushed/1024):0})}catch(e){}
   }
   function listen(p){return new Promise((ok,no)=>{const s=http.createServer(handle);s.keepAliveTimeout=20000;s.headersTimeout=25000;s.once('error',no);s.listen(p,'0.0.0.0',()=>{s.removeListener('error',no);ok(s)})})}
   async function start(tok,preferPort){
@@ -181,13 +199,13 @@ function makeCast({onActive,onState,vdir}){
     const tries=[...new Set([preferPort,...PORTS].filter(Boolean))];let err=null;
     for(const p of tries){try{srv=await listen(p);port=p;break}catch(e){err=e}}
     if(!srv)throw err||new Error('no port');
-    tick=setInterval(()=>{beat();pushed=0;bytes=0},1000);
+    tick=setInterval(()=>{beat();pushed=0;bytes=0;if((Date.now()/1000|0)%15===0)for(const r of lives){try{r.write(':\n\n')}catch(e){}}},1000);
     return info();
   }
-  function stop(){if(tick)clearInterval(tick);tick=null;for(const x of waiters){clearTimeout(x.t);try{x.res.destroy()}catch(e){}}waiters.clear();viewers.clear();if(active){active=false;try{onActive(false)}catch(e){}}
+  function stop(){if(tick)clearInterval(tick);tick=null;for(const r of lives){try{r.end()}catch(e){}}lives.clear();liveCount();for(const x of waiters){clearTimeout(x.t);try{x.res.destroy()}catch(e){}}waiters.clear();viewers.clear();if(active){active=false;try{onActive(false)}catch(e){}}
     if(srv){try{srv.close();srv.closeAllConnections&&srv.closeAllConnections()}catch(e){}}srv=null;last=null}
   function info(){const ips=lanAddrs();return {on:!!srv,port,token,urls:ips.map(a=>({ip:a.ip,name:a.name,url:`http://${a.ip}:${port}/${token}/`,vids:`http://${a.ip}:${port}/${token}/v/`}))}}
-  function setToken(t){token=t;for(const x of waiters){clearTimeout(x.t);try{x.res.destroy()}catch(e){}}waiters.clear();viewers.clear()}
-  return {start,stop,push,info,setToken,get active(){return active},get on(){return !!srv}};
+  function setToken(t){token=t;for(const r of lives){try{r.end()}catch(e){}}lives.clear();liveCount();for(const x of waiters){clearTimeout(x.t);try{x.res.destroy()}catch(e){}}waiters.clear();viewers.clear()}
+  return {start,stop,push,info,setToken,live,get active(){return active},get on(){return !!srv},get lives(){return lives.size}};
 }
 module.exports={makeCast,newToken,lanAddrs,listVids};

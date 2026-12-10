@@ -38,11 +38,11 @@ ipcMain.handle('setRepo',(e,r)=>{const c=cfg();c.repo=String(r||'').trim();saveC
 ipcMain.handle('check',()=>check(true));
 
 /* ---------- iPad screen ---------- */
-let cast=null,castOpt={mode:'stage',rect:null,q:'hi'},subOn=false,lastF=0,castMs=0;
-const CASTQ={lo:{w:960,j:62,fps:24},hi:{w:1440,j:76,fps:30},max:{w:1920,j:84,fps:30}};
+let cast=null,castOpt={mode:'stage',rect:null,q:'hi',view:'draw'},subOn=false,lastF=0,castMs=0;
+const CASTQ={lo:{w:1280,j:70,fps:30},hi:{w:1920,j:82,fps:30},max:{w:2560,j:88,fps:30}};
 // Uses Chromium's tab-capture path (the same one screen sharing uses), and only while an iPad is watching.
 function castFrame(img){
-  if(!cast||!cast.active||!img||img.isEmpty())return;const q=CASTQ[castOpt.q]||CASTQ.hi,now=Date.now();if(now-lastF<Math.max(1000/q.fps-8,castMs*3))return;lastF=now;const t0=process.hrtime.bigint();
+  if(!cast||!cast.active||!img||img.isEmpty())return;const q=CASTQ[castOpt.q]||CASTQ.hi,now=Date.now();if(now-lastF<Math.max(1000/q.fps-8,castMs*1.3))return;lastF=now;const t0=process.hrtime.bigint();
   try{let im=img;const s=im.getSize(),r=castOpt.mode==='stage'&&castOpt.rect;
     if(r){const x=Math.max(0,Math.round(r.x*s.width)),y=Math.max(0,Math.round(r.y*s.height)),w=Math.min(s.width-x,Math.round(r.w*s.width)),h=Math.min(s.height-y,Math.round(r.h*s.height));if(w>32&&h>32)im=im.crop({x,y,width:w,height:h})}
     if(im.getSize().width>q.w)im=im.resize({width:q.w,quality:'good'});cast.push(im.toJPEG(q.j))}catch(e){}
@@ -55,14 +55,19 @@ const VDIR=()=>{const d=path.join(app.getPath('videos'),'Piano Studio');try{fs.m
 const freePath=(dir,name)=>{const ext=path.extname(name),base=name.slice(0,name.length-ext.length);let p=path.join(dir,name),i=2;while(fs.existsSync(p))p=path.join(dir,`${base} (${i++})${ext}`);return p};
 ipcMain.handle('vids:list',()=>({dir:VDIR(),list:listVids(VDIR())}));
 ipcMain.handle('vids:open',()=>shell.openPath(VDIR()));
-function castMake(){if(!cast)cast=makeCast({vdir:VDIR,onActive:a=>castSub(a),onState:st=>castSend('cast:state',Object.assign(st,{ms:Math.round(castMs*10)/10}))});return cast}
+function castMake(){if(!cast)cast=makeCast({vdir:VDIR,wdir:()=>webDir().dir,mode:()=>castOpt.view,onLive:n=>castSend('live:n',n),onActive:a=>castSub(a),onState:st=>castSend('cast:state',Object.assign(st,{ms:Math.round(castMs*10)/10}))});return cast}
 async function castStart(){const c=cfg();if(!c.castToken){c.castToken=newToken();saveCfg(c)}
   try{const i=await castMake().start(c.castToken,c.castPort);if(c.castPort!==i.port||!c.cast){c.castPort=i.port;c.cast=true;saveCfg(c)}return i}catch(e){return {on:false,error:String(e.message||e)}}}
 ipcMain.handle('cast:start',()=>castStart());
 ipcMain.handle('cast:stop',()=>{if(cast)cast.stop();castSub(false);const c=cfg();c.cast=false;saveCfg(c);return {on:false}});
 ipcMain.handle('cast:info',()=>cast&&cast.on?cast.info():{on:false});
 ipcMain.handle('cast:newLink',()=>{const c=cfg();c.castToken=newToken();saveCfg(c);if(cast&&cast.on){cast.setToken(c.castToken);return cast.info()}return {on:false}});
-ipcMain.on('cast:opt',(e,o)=>{if(!o||typeof o!=='object')return;if(o.mode==='stage'||o.mode==='window')castOpt.mode=o.mode;if(CASTQ[o.q])castOpt.q=o.q;
+/* the coach is waiting for a score you're downloading: look in Downloads every few seconds (for up to 45 minutes) instead of only at start */
+let scoresTimer=null,scoresUntil=0;
+ipcMain.on('scores:watch',(e,on)=>{if(on){scoresUntil=Date.now()+45*60e3;if(!scoresTimer)scoresTimer=setInterval(()=>{if(Date.now()>scoresUntil){clearInterval(scoresTimer);scoresTimer=null;return}autoImport()},3000);setTimeout(autoImport,500)}
+  else{scoresUntil=0;if(scoresTimer){clearInterval(scoresTimer);scoresTimer=null}}});
+ipcMain.on('live:push',(e,t,d)=>{if(cast&&cast.on&&typeof t==='string'&&t.length<12)cast.live(t,d)});
+ipcMain.on('cast:opt',(e,o)=>{if(!o||typeof o!=='object')return;if(o.view==='draw'||o.view==='mirror')castOpt.view=o.view;if(o.mode==='stage'||o.mode==='window')castOpt.mode=o.mode;if(CASTQ[o.q])castOpt.q=o.q;
   if('rect' in o){const r=o.rect;castOpt.rect=r&&[r.x,r.y,r.w,r.h].every(v=>Number.isFinite(v)&&v>=0&&v<=1.001)&&r.w>.05&&r.h>.05?{x:r.x,y:r.y,w:r.w,h:r.h}:null}});
 /* ---------- song recognition upload (ACRCloud only) ---------- */
 ipcMain.handle('httpForm',async(e,url,fields,file)=>{const u=new URL(String(url));if(u.protocol!=='https:'||!/(^|\.)acrcloud\.com$/i.test(u.hostname))throw new Error('host not allowed');

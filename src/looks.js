@@ -93,7 +93,7 @@ function songPulse(t){const M=SONG.meas;if(!M||M.length<2)return 0;let lo=0,hi=M
 window.LK={
   afterBg(c,now,dt,light){LKS.st=SONG.time-avLag();LKP.v=S.pulse&&SONG.notes.length&&SONG.playing?songPulse(LKS.st):0;if(!(S.ambient>0)||light)return;
     let r=0,g=0,b=0,n=0,xs=0;const add=(m,col)=>{if(!col||col[0]!=='#'||m<G.lo||m>G.hi)return;const v=parseInt(col.slice(1),16);r+=v>>16;g+=v>>8&255;b+=v&255;xs+=G.x[m];n++};
-    live.forEach((v,m)=>add(m,v.col));SONG.sounding.forEach((v,m)=>add(m,colOf(m,.7)));
+    live.forEach((v,m)=>add(m,v.col));SONG.sounding.forEach((v,m)=>add(m,colOf(m,.7,SONG.keyH&&SONG.keyH.get(m))));
     const k=Math.min(1,dt*5);LKA.i+=((n?Math.min(1,n/5):0)-LKA.i)*k;if(n){LKA.r+=(r/n-LKA.r)*k;LKA.g+=(g/n-LKA.g)*k;LKA.b+=(b/n-LKA.b)*k;LKA.x+=(xs/n/CW-LKA.x)*k}
     if(LKA.i<.01)return;const a=.34*LKA.i*S.ambient/100,cx=LKA.x*CW,gr=c.createRadialGradient(cx,G.kbTop,0,cx,G.kbTop,CW*.6);const rgb=`${LKA.r|0},${LKA.g|0},${LKA.b|0}`;
     gr.addColorStop(0,`rgba(${rgb},${a})`);gr.addColorStop(.45,`rgba(${rgb},${a*.35})`);gr.addColorStop(1,`rgba(${rgb},0)`);c.save();c.globalCompositeOperation='lighter';c.fillStyle=gr;c.fillRect(0,0,CW,G.kbTop);c.restore()},
@@ -140,7 +140,7 @@ const HFX={
     draw(c,p,a,sc,kb){const k=sc*1.5,cx=keyX(p.m),f=a/p.life;if(!p.big){c.fillStyle=hexA(p.col,.7*(1-f));c.beginPath();c.arc(cx,kb,6*k*(1+f),Math.PI,0);c.fill();return}
       const top=kb*.15,seg=14,fr=Math.floor(a*40);c.strokeStyle=`rgba(255,255,255,${1-f})`;c.lineWidth=2.2*k;c.beginPath();let x=cx;c.moveTo(x,kb);for(let i=1;i<=seg;i++){x+=(hsh(p.seed+fr,i)-.5)*26*k;c.lineTo(x,kb-(kb-top)*i/seg)}c.stroke();c.strokeStyle=hexA(p.col,.45*(1-f));c.lineWidth=7*k;c.stroke();
       const g=c.createRadialGradient(cx,kb,0,cx,kb,90*k);g.addColorStop(0,hexA(p.col,.45*(1-f)));g.addColorStop(1,hexA(p.col,0));c.fillStyle=g;c.fillRect(cx-90*k,kb-90*k,180*k,90*k)}}};
-BUS.on((type,m,v,src,at)=>{if(type!=='on'||src==='silent'||!HFX[S.hitFx])return;if(!$('#studio.show')&&!(typeof REC!=='undefined'&&REC.on))return;const t0=at!=null&&VCLK==null?at:T();const col=colOf(m,v||.7);
+BUS.on((type,m,v,src,at)=>{if(type!=='on'||src==='silent'||!HFX[S.hitFx])return;if(!$('#studio.show')&&!(typeof REC!=='undefined'&&REC.on))return;const t0=at!=null&&VCLK==null?at:T();const col=colOf(m,v||.7,keyHand(m,src));
   LKFX.push(...HFX[S.hitFx].spawn(m,v||.7,t0,col&&col[0]==='#'?col:S.c1));if(LKFX.length>700)LKFX.splice(0,LKFX.length-700)});
 
 /* ---------- colour modes ---------- */

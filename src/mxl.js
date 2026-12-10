@@ -14,6 +14,15 @@ function mxlTitle(doc){const pick=s=>{const x=(s||'').trim();return x&&!MXL_PLAC
   /* the biggest words on the first page are the title */
   let best='',size=0;for(const c of cr){for(const w of c.querySelectorAll('credit-words')){const s=parseFloat(w.getAttribute('font-size')||'0'),x=pick(w.textContent);if(x&&x.length<80&&s>size){size=s;best=x}}}
   if(best)return best;const first=cr.map(c=>pick(c.querySelector('credit-words')?.textContent)).find(x=>x&&x.length<80);return first||''}
+/* a written chord symbol (<harmony>) as a name: root, kind, and the bass after a slash (G/B) */
+function mxlChordName(el){const st=el.querySelector('root>root-step');if(!st)return null;const al=+(el.querySelector('root>root-alter')?.textContent||0);
+  const acc=a=>a>0?'#'.repeat(a):a<0?'b'.repeat(-a):'';const kd=el.querySelector('kind');const kind=(kd?.textContent||'major').trim();
+  const K={'major':'','minor':'m','augmented':'aug','diminished':'dim','dominant':'7','major-seventh':'maj7','minor-seventh':'m7','diminished-seventh':'dim7','augmented-seventh':'aug7',
+    'half-diminished':'m7b5','major-minor':'m(maj7)','major-sixth':'6','minor-sixth':'m6','dominant-ninth':'9','major-ninth':'maj9','minor-ninth':'m9','dominant-11th':'11','minor-11th':'m11',
+    'dominant-13th':'13','suspended-second':'sus2','suspended-fourth':'sus4','power':'5','none':''};
+  let sfx=K[kind]??'';const tx=kd?.getAttribute('text');if(tx!=null&&tx!==''){sfx=tx.replace(/^M(?=\d)/,'maj').replace(/^Maj/,'maj').replace(/^min/,'m').replace(/^-/,'m')}
+  const bs=el.querySelector('bass>bass-step');const ba=bs?'/'+bs.textContent.trim()+acc(+(el.querySelector('bass>bass-alter')?.textContent||0)):'';
+  return st.textContent.trim()+acc(al)+sfx+ba}
 function parseMusicXML(txt){
   const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.querySelector('parsererror'))throw new Error('الملف مو MusicXML صحيح');
   let parts=[...doc.querySelectorAll('part')];if(!parts.length)throw new Error('ما فيه أجزاء');
@@ -24,7 +33,7 @@ function parseMusicXML(txt){
   const grand=parts.filter(p=>nStaves(p)>=2);
   if(grand.length)parts=grand;else{const nv=parts.filter(p=>!/voice|vocal|sopran|singer|vox|chant|canto|lyric/i.test(pname.get(p.getAttribute('id'))||''));if(nv.length)parts=nv}
   parts=parts.slice(0,2);const twoStaff=parts.some(p=>nStaves(p)>=2);
-  const MM=[],EV=[],NT=[];
+  const MM=[],EV=[],NT=[],HM=[];
   parts.forEach((part,pi)=>{let div=1,beats=4,btype=4;
     [...part.querySelectorAll(':scope>measure')].forEach((meas,mi)=>{
       const R=MM[mi]||(MM[mi]={num:meas.getAttribute('number')||String(mi+1),len:0,ts:null});let cur=0,maxc=0,last=0;
@@ -37,6 +46,7 @@ function parseMusicXML(txt){
         else if(tg==='barline'){const rp=el.querySelector('repeat'),en=el.querySelector('ending');if(pi!==0)continue;
           if(rp){if(rp.getAttribute('direction')==='forward')R.repF=1;else{R.repB=1;R.times=Math.max(2,+(rp.getAttribute('times')||2)||2)}}
           if(en){if(en.getAttribute('type')==='start')R.endS=(en.getAttribute('number')||'1').split(/[^0-9]+/).map(Number).filter(x=>x>0);else R.endE=1}}
+        else if(tg==='harmony'){const nm=mxlChordName(el);if(nm&&!HM.some(h=>h.mi===mi&&Math.abs(h.q-at(el))<1e-3))HM.push({mi,q:at(el),name:nm})}
         else if(tg==='direction'||tg==='sound'){const q=at(el),snds=tg==='sound'?[el]:[...el.querySelectorAll('sound')];
           for(const s of snds){const tp=parseFloat(s.getAttribute('tempo'));if(tp>0)EV.push({mi,q,k:'tempo',v:tp});
             if(s.getAttribute('segno'))R.segno=1;if(s.getAttribute('coda'))R.coda=1;if(s.getAttribute('dacapo')==='yes')R.dc=1;if(s.getAttribute('dalsegno'))R.ds=1;if(s.getAttribute('tocoda'))R.toc=1;if(s.getAttribute('fine'))R.fine=1;
@@ -152,7 +162,10 @@ function parseMusicXML(txt){
     if(down)ped.push({t:sec(Qend)+.3,on:false,q:Qend})}
   out.ped=ped;out.dyn=hasDyn;
   const tsCount=new Map();order.forEach(mi=>{const t=MM[mi].ts||'4/4';tsCount.set(t,(tsCount.get(t)||0)+MM[mi].len)});const ts=[...tsCount.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||'4/4';
-  return {notes:out,meas:occ.map(o=>sec(o.Q)),measQ:occ.map(o=>o.Q),measMap:order.slice(),measNum:order.map(i=>MM[i].num),qmap,ts,name:mxlTitle(doc),tempo:tempoAt(0),
+  /* the chord symbols written in the score, at each played bar (k) and how far into it (f), so they follow any timing put on the bars */
+  const chords=[];occ.forEach((o,k)=>{const L=MM[o.mi].len||1;HM.filter(h=>h.mi===o.mi).sort((a,b)=>a.q-b.q).forEach(h=>chords.push({k,f:Math.max(0,Math.min(1,h.q/L)),name:h.name}))});
+  const kf=doc.querySelector('part>measure attributes>key>fifths');
+  return {notes:out,chords,keyMaj:kf?((+kf.textContent||0)*7%12+12)%12:null,meas:occ.map(o=>sec(o.Q)),measQ:occ.map(o=>o.Q),measMap:order.slice(),measNum:order.map(i=>MM[i].num),qmap,ts,name:mxlTitle(doc),tempo:tempoAt(0),
     unrolled:order.length!==nM||order.some((x,i)=>x!==i)}}
 /* quarter (on the score's played clock) → seconds, from the reader's map */
 function qmapF(qmap){return q=>{let lo=0,hi=qmap.length-1;if(q<=qmap[0][0]){const [a,b]=[qmap[0],qmap[Math.min(1,hi)]];return a[1]+(q-a[0])*((b[1]-a[1])/((b[0]-a[0])||1))}

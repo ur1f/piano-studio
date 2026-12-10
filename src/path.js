@@ -15,10 +15,10 @@ const PATH=[
   {t:'البيدال والتعبير',s:[L_('البيدال','#pedal'),P_('lvb-14-1','easy','ضوء القمر، الحركة 1 (سهلة)'),P_('chp-04','full','مقدمة شوبان في E الصغير'),P_('mt-erik-satie-gymnopedie-no-1','full','جيمنوبيدي (الأصلية)'),P_('mt-fur-elise-fingered','full','من أجل إليزه (الأصلية)')]}]},
  {n:'متوسط متقدم',goal:'سلالم صغيرة، سرعة وانتظام، ومعزوفات بطول كامل.',units:[
   {t:'السلالم الصغيرة',s:[X_('min-A','سلّم A الصغير الهارموني'),X_('min-E','سلّم E الصغير الهارموني'),X_('maj-D','سلّم D الكبير'),X_('arp-G','أربيجيو G الكبير'),D_('rhythm',40,'ثبات الإيقاع: أقل من 40ms')]},
-  {t:'السرعة والانتظام',s:[P_('mt-wa-mozart-marche-turque-turkish-march-fi','mid','المارش التركي (متوسطة)'),P_('wam-16-1','mid','سوناتا K. 545 (متوسطة)'),P_('mt-the-entertainer-scott-joplin-1902','full','The Entertainer (الأصلية)')]},
+  {t:'السرعة والانتظام',s:[P_('mt-wa-mozart-marche-turque-turkish-march-fi','mid','المارش التركي (متوسطة)'),P_('wam-15-1','mid','سوناتا K. 545 (متوسطة)'),P_('mt-the-entertainer-scott-joplin-1902','full','The Entertainer (الأصلية)')]},
   {t:'الغناء بالأصابع',s:[P_('lvb-14-1','full','ضوء القمر، الحركة 1 (الأصلية)'),P_('mt-chopin-nocturne-op-9-no-2-e-flat-major','mid','نوكتورن Op. 9 رقم 2 (متوسطة)'),P_('mt-clair-de-lune-debussy','mid','ضوء القمر لديبوسي (متوسطة)')]}]},
  {n:'متقدم',goal:'قطع كبيرة كاملة بسرعتها الأصلية.',units:[
-  {t:'الكلاسيك الكبير',s:[P_('wam-16-1','full','سوناتا K. 545 (الأصلية)'),P_('mt-wa-mozart-marche-turque-turkish-march-fi','full','المارش التركي (الأصلية)'),P_('mt-prelude-no-2-bwv-847-in-c-minor','full','مقدمة باخ في C الصغير')]},
+  {t:'الكلاسيك الكبير',s:[P_('wam-15-1','full','سوناتا K. 545 (الأصلية)'),P_('mt-wa-mozart-marche-turque-turkish-march-fi','full','المارش التركي (الأصلية)'),P_('mt-prelude-no-2-bwv-847-in-c-minor','full','مقدمة باخ في C الصغير')]},
   {t:'الرومانسي',s:[P_('mt-chopin-nocturne-op-9-no-2-e-flat-major','full','نوكتورن Op. 9 رقم 2 (الأصلية)'),P_('mt-clair-de-lune-debussy','full','ضوء القمر لديبوسي (الأصلية)'),P_('mt-liebestraum-no-3-in-a-major','full','حلم الحب رقم 3')]},
   {t:'التحدي',s:[P_('jop-mapleleaf','full','Maple Leaf Rag'),P_('lvb-14-3','full','ضوء القمر، الحركة 3'),P_('asap-chopin-etudes-op-10-3','full','دراسة شوبان Op. 10 رقم 3')]}]}];
 const pkey=s=>s.k==='piece'?'p:'+s.id+':'+s.v:s.k==='drill'?'d:'+s.d+':'+s.goal:'l:'+s.href;
