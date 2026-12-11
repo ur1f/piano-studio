@@ -52,6 +52,7 @@ test('Library fixes: tempo changes, all mazurkas, hands on 3+ staves, K. 545, le
 test('Chords: written symbols shown, contradictions fixed, detection 85%+','t106_chords.py',needles=('CHORDS PASS',))
 test('Coach looks up a missing piece and compares when the file arrives','t107_coach_lookup.py',needles=('COACH LOOKUP PASS',))
 test('Keys light in their note hand colour','t108_key_colour.py',needles=('KEY COLOUR PASS',))
+test('Play from outside (shortcut) and while minimised','t109_outside_play.py',needles=('OUTSIDE PLAY PASS',))
 test('crowd-pleaser filter','t78_wow.py',needles=('errors []',))
 test('backup round trip','t81_backup.py',needles=('hello','errors []'))
 test('knows what you play','t82_livefind.py',needles=('"shown": true','loaded','errors []'))

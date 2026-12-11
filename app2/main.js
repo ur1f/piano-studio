@@ -1,4 +1,4 @@
-const {app,BrowserWindow,session,desktopCapturer,Menu,shell,ipcMain,net}=require('electron');
+const {app,BrowserWindow,session,desktopCapturer,Menu,shell,ipcMain,net,globalShortcut}=require('electron');
 const path=require('path'),fs=require('fs'),crypto=require('crypto');
 const pkg=require('./package.json');
 const {makeCast,newToken,listVids}=require('./cast');
@@ -32,6 +32,10 @@ async function check(manual){const R=repo();if(!R)return {error:'اكتب مست
     fs.writeFileSync(path.join(stg,'version.json'),JSON.stringify({version:ver,sha}));const cur2=path.join(UD(),'web','current');fs.rmSync(cur2,{recursive:true,force:true});fs.renameSync(stg,cur2);
     if(win){win.webContents.send('updated',ver);setTimeout(()=>win.loadFile(path.join(cur2,'index.html')),1500)}return {updated:true,version:ver}}
   catch(e){return {error:String(e.message||e)}}finally{checking=false}}
+/* a shortcut that works outside the app (minimised, or another program in front): plays or stops the song */
+ipcMain.handle('hotkey:set',(e,list)=>{globalShortcut.unregisterAll();const failed=[];(Array.isArray(list)?list:[]).slice(0,4).forEach(acc=>{
+  try{const ok=globalShortcut.register(String(acc),()=>{if(win&&!win.isDestroyed())win.webContents.send('hotkey','play')});if(!ok)failed.push(acc)}catch(x){failed.push(acc)}});return {failed}});
+app.on('will-quit',()=>{try{globalShortcut.unregisterAll()}catch(e){}});
 ipcMain.handle('ver',()=>({app:pkg.version,web:webDir().v}));
 ipcMain.handle('getRepo',()=>repo());
 ipcMain.handle('setRepo',(e,r)=>{const c=cfg();c.repo=String(r||'').trim();saveCfg(c);return true});

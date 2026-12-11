@@ -521,6 +521,17 @@
       <div class="fld"><label>عدد المفاتيح</label><div class="sw" id="stRange"></div></div>
       <div class="fld"><label>أسماء النوتات على المفاتيح</label><div class="sw" id="stNames"></div></div>
     </div>
+    <div class="box tabp" data-p="piano" id="hkBox" hidden>
+      <h3>شغّل ووقّف من برا البرنامج</h3>
+      <p class="note">اختصار يشتغل حتى لو البرنامج مصغّر أو إنت في برنامج ثاني: يشغّل المعزوفة أو يوقفها.</p>
+      <div class="fld" style="max-width:420px"><label for="hkSel">الاختصار</label><select id="hkSel">
+        <option value="both">زر التشغيل ⏯ في الكيبورد + Ctrl+Shift+Space</option>
+        <option value="media">زر التشغيل ⏯ في الكيبورد بس</option>
+        <option value="cs">Ctrl+Shift+Space بس</option>
+        <option value="f9">F9</option>
+        <option value="off">بدون اختصار</option></select></div>
+      <p class="note" id="hkState" style="margin:6px 0 0"></p>
+    </div>
     <div class="box tabp" data-p="piano">
       <h3>اليدين والأصابع</h3>
       <div class="tog"><label for="stHandsChk">اعرض اليدين وأرقام الأصابع</label><input type="checkbox" id="stHandsChk"></div>

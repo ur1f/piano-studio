@@ -3,6 +3,7 @@ contextBridge.exposeInMainWorld('pianoApp',{version:()=>ipcRenderer.invoke('ver'
   httpForm:(url,fields,file)=>ipcRenderer.invoke('httpForm',url,fields,file),
   vids:{list:()=>ipcRenderer.invoke('vids:list'),open:()=>ipcRenderer.invoke('vids:open'),onSaved:f=>{const h=(e,v)=>f(v);ipcRenderer.on('vid:saved',h);return ()=>ipcRenderer.removeListener('vid:saved',h)}},
   scoresWatch:on=>ipcRenderer.send('scores:watch',!!on),
+  hotkey:{set:list=>ipcRenderer.invoke('hotkey:set',list),on:cb=>{ipcRenderer.on('hotkey',(e,x)=>cb(x))}},
   live:{push:(t,d)=>ipcRenderer.send('live:push',t,d),onCount:f=>{const h=(e,v)=>f(v);ipcRenderer.on('live:n',h);return ()=>ipcRenderer.removeListener('live:n',h)}},
   cast:{start:()=>ipcRenderer.invoke('cast:start'),stop:()=>ipcRenderer.invoke('cast:stop'),info:()=>ipcRenderer.invoke('cast:info'),newLink:()=>ipcRenderer.invoke('cast:newLink'),
     opt:o=>ipcRenderer.send('cast:opt',o),onState:f=>{const h=(e,v)=>f(v);ipcRenderer.on('cast:state',h);return ()=>ipcRenderer.removeListener('cast:state',h)}}});

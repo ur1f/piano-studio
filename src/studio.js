@@ -215,7 +215,20 @@ function parseMidi(buf){const d=new DataView(buf);let p=0;const str=n=>{let s=''
 /* ---------- render loop ---------- */
 let lastT=T(),staffDirty=true,frameN=0;const FPS={n:0,t:T(),v:0};
 function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
-function frame(){requestAnimationFrame(frame);if(VCLK!=null)return;frameBody()}
+function frame(){requestAnimationFrame(frame);lastRaf=performance.now();if(VCLK!=null)return;frameBody()}
+/* when the window is minimised (or the tab hidden) the screen stops asking for frames, and the song used to crawl or stall because it
+   only moved on a frame. A small worker keeps a 20 ms beat that browsers don't slow down; while no frame has come for 60 ms it moves
+   the song on by itself (sound only, nothing drawn). */
+let lastRaf=performance.now();
+try{const wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),20)'],{type:'text/javascript'})));
+  wk.onmessage=()=>{if(VCLK!=null||performance.now()-lastRaf<60)return;const now=T();if(SONG.playing)songTick(Math.min(.25,now-lastT));lastT=now}}catch(e){}
+/* the outside shortcut (desktop app): play or stop the song even when the app is minimised or another program is in front */
+(()=>{const A=window.pianoApp&&pianoApp.hotkey;if(!A)return;const box=$('#hkBox'),sel=$('#hkSel');if(!box||!sel)return;box.hidden=false;
+  const MAP={both:['MediaPlayPause','CommandOrControl+Shift+Space'],media:['MediaPlayPause'],cs:['CommandOrControl+Shift+Space'],f9:['F9'],off:[]};
+  const apply=async v=>{let r=null;try{r=await A.set(MAP[v]||[])}catch(e){}const bad=(r&&r.failed)||[];
+    $('#hkState').textContent=v==='off'?'':bad.length?('ما قدرت أحجز: '+bad.map(x=>x.replace('CommandOrControl','Ctrl').replace('MediaPlayPause','⏯')).join('، ')+' (برنامج ثاني ماسكه)'):'شغال ✓'};
+  sel.value=store.get('hotkey','both');apply(sel.value);sel.onchange=()=>{store.set('hotkey',sel.value);apply(sel.value)};
+  A.on(x=>{if(x!=='play')return;if(!SONG.notes.length){toast('افتح معزوفة أول');return}$('#stPlay').click();toast(SONG.playing?'▶ تشتغل':'⏸ وقفت')})})();
 function frameBody(){if(!$('#studio.show')&&!REC.on&&!EXP.on){const now=T();if(window.__plBg&&SONG.playing)songTick(Math.min(.1,now-lastT));lastT=now;return}const now=T(),dt=Math.min(.1,now-lastT);lastT=now;songTick(dt);if(SHEET.on)sheetFollow();
   if(!CW)layout();camStep(dt,now);const c=ctx,{kbTop,kbH,x,w,ww,sc}=G,spd=S.speed*sc;
   drawBg(now);
