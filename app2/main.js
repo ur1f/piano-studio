@@ -50,7 +50,7 @@ function rbxStart(any){if(rbx){rbxSend('any '+(any?1:0));return Promise.resolve(
     try{rbx=spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',enc],{windowsHide:true})}catch(e){rbx=null;return fin({ok:false,err:String(e.message||e)})}
     let errTxt='';rbx.stderr.on('data',d=>{errTxt+=d.toString()});
     rbx.stdout.on('data',d=>{rbxOut+=d.toString();let i;while((i=rbxOut.indexOf('\n'))>=0){const l=rbxOut.slice(0,i).trim();rbxOut=rbxOut.slice(i+1);
-      if(l==='ready'){rbxSend('any '+(any?1:0));fin({ok:true});rbxState({on:true})}else if(l==='front'||l==='back'){const w=rbxWait.shift();if(w)w(l==='front')}else if(l.startsWith('err'))rbxState({on:true,err:l})}});
+      if(l==='ready'){rbxSend('any '+(any?1:0));fin({ok:true});rbxState({on:true})}else if(/^(front|back)\b/.test(l)){const w=rbxWait.shift();const pt=l.split(' ');if(w)w({front:pt[0]==='front',sent:+pt[1]||0,err:pt.slice(2).join(' ')})}else if(l.startsWith('err'))rbxState({on:true,err:l})}});
     rbx.on('exit',code=>{rbx=null;rbxWait.splice(0).forEach(w=>w(false));fin({ok:false,err:(errTxt.trim().split('\n').slice(-3).join(' ')||'stopped '+code).slice(0,300)});rbxState({on:false})});
     setTimeout(()=>fin({ok:false,err:'slow start'}),20000)})}
 function rbxStop(){if(!rbx)return;const p=rbx;rbxSend('x');try{p.stdin.end()}catch(e){}setTimeout(()=>{try{p.kill()}catch(e){}},600);rbx=null}

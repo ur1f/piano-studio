@@ -22,7 +22,7 @@ public static class RbxKeys
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
 
-    const uint KEYEVENTF_KEYUP = 0x0002, KEYEVENTF_SCANCODE = 0x0008;
+    const uint KEYEVENTF_KEYUP = 0x0002;
     const ushort VK_SHIFT = 0x10;
     static readonly HashSet<ushort> down = new HashSet<ushort>();
     static bool shiftDown = false;
@@ -33,10 +33,16 @@ public static class RbxKeys
     {
         INPUT i = new INPUT(); i.type = 1;
         i.ki.wVk = vk; i.ki.wScan = (ushort)MapVirtualKey(vk, 0);
-        i.ki.dwFlags = KEYEVENTF_SCANCODE | (up ? KEYEVENTF_KEYUP : 0);
+        i.ki.dwFlags = up ? KEYEVENTF_KEYUP : 0;
         return i;
     }
-    static void Send(params INPUT[] a) { if (a.Length > 0) SendInput((uint)a.Length, a, Marshal.SizeOf(typeof(INPUT))); }
+    public static int Sent = 0; public static string LastErr = "";
+    static void Send(params INPUT[] a)
+    {
+        if (a.Length == 0) return;
+        uint n = SendInput((uint)a.Length, a, Marshal.SizeOf(typeof(INPUT)));
+        if (n == a.Length) Sent += (int)n; else LastErr = "SendInput " + n + "/" + a.Length + " err " + Marshal.GetLastWin32Error() + " size " + Marshal.SizeOf(typeof(INPUT));
+    }
 
     /* is a Roblox window in front? (the Roblox player, or the Microsoft Store version) checked at most every 250 ms */
     public static bool RobloxInFront()
@@ -71,7 +77,7 @@ public static class RbxKeys
         {
             if (p[0] == "x") { ReleaseAll(); return "ok"; }
             if (p[0] == "any") { AnyWindow = p.Length > 1 && p[1] == "1"; return "ok"; }
-            if (p[0] == "ping") return RobloxInFront() ? "front" : "back";
+            if (p[0] == "ping") return (RobloxInFront() ? "front" : "back") + " " + Sent + (LastErr.Length > 0 ? " " + LastErr : "");
             if (!RobloxInFront()) { if (down.Count > 0 || shiftDown) ReleaseAll(); return "back"; }
             ushort vk = ushort.Parse(p[1]);
             if (p[0] == "d")
