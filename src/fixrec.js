@@ -63,7 +63,8 @@ function fxTick(){if(!FX.on)return;const p=$('#fxBar');if(!p||!$('#stage').conta
   const st=SONG.time-FX.OFF,prev=FX.prevT==null?st:FX.prevT;FX.prevT=st;
   /* a seek (the timeline, ⏪, a marker): what you jump over waits in the summary; what you go back over asks again */
   if(st>prev+.5)FX.cases.forEach(c=>{if(!c.passed&&c.t<st-.02)c.passed=true});else if(st<prev-.05)FX.cases.forEach(c=>{if(c.t>st+.02)c.passed=false});
-  for(const c of FX.cases){if(c.passed||c.t>st+.02)continue;
+  /* while a question (or an edit) is open, don't ask again: re-drawing the card every tick ate real, slower clicks */
+  if(!FX.ask&&!FX.held&&!FX.sel&&!FX.editing)for(const c of FX.cases){if(c.passed||c.t>st+.02)continue;
     if(c.state!=null||c.conf==='high'){if(c.state==null){c.state='yes';msg('✓ '+fxShort(c),1400)}c.passed=true;continue}
     fxPause();fxAsk(c);break}
   fxPaint();if(!SONG.playing&&!FX.ask&&!FX.summary&&SONG.time>=SONG.end-.05&&FX.cases.every(c=>c.passed))fxSummary()}
