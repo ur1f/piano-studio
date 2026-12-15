@@ -1,6 +1,6 @@
 /* ---------- «العزف في روبلوكس»: the notes you play on the piano become key presses in the Roblox piano layout (desktop app). ----------
    Roblox Virtual Piano: 61 keys C2–C7; white keys are 1234567890qwertyuiopasdfghjklzxcvbnm, a black key is Shift + the white key under it. */
-const RBX={on:false,oct:+store.get('rbxOct',0),ped:store.get('rbxPed',false),soft:store.get('rbxSoft',true),any:store.get('rbxAny',false),held:new Map(),front:null};
+const RBX={song:store.get('rbxSong',false),on:false,oct:+store.get('rbxOct',0),ped:store.get('rbxPed',false),soft:store.get('rbxSoft',true),any:store.get('rbxAny',false),held:new Map(),front:null};
 const RBX_W='1234567890qwertyuiopasdfghjklzxcvbnm',RBX_BLK=new Set([1,3,6,8,10]);
 /* note -> [virtual key, shift] (exported for the test) */
 function rbxKey(m){m+=12*RBX.oct;while(m<36)m+=12;while(m>96)m-=12;const blk=RBX_BLK.has(m%12),base=blk?m-1:m;
@@ -15,13 +15,15 @@ async function rbxSet(on){const A=window.pianoApp&&window.pianoApp.roblox;if(!A)
 async function rbxPoll(){const A=window.pianoApp&&window.pianoApp.roblox;while(RBX.on&&A){const p=await A.ping();
     /* app 2.8.1+ answers {front, sent, err}: how many presses Windows took, and why it refused */
     if(p&&typeof p==='object'){RBX.front=p.front;RBX.sent=p.sent;RBX.err=p.err}else{RBX.front=p;RBX.sent=null;RBX.err=''}rbxUI();await new Promise(r=>setTimeout(r,1000))}}
-BUS.on((type,a,b,src)=>{if(!RBX.on||src!=='midi')return;const A=window.pianoApp&&window.pianoApp.roblox;if(!A)return;
-  if(type==='on'){if(RBX.soft&&b<.08)return;const k=rbxKey(a);if(!k)return;RBX.held.set(a,k[0]);A.cmd('d '+k[0]+' '+k[1])}
-  else if(type==='off'){const vk=RBX.held.get(a);if(vk==null)return;RBX.held.delete(a);if(![...RBX.held.values()].includes(vk))A.cmd('u '+vk)}
+/* your own playing always; the song the app is playing (library, your songs) too when «المعزوفات بعد» is on */
+BUS.on((type,a,b,src)=>{if(!RBX.on||!(src==='midi'||(src==='play'&&RBX.song)))return;const A=window.pianoApp&&window.pianoApp.roblox;if(!A)return;const key=src+':'+a;
+  if(type==='on'){if(src==='midi'&&RBX.soft&&b<.08)return;const k=rbxKey(a);if(!k)return;RBX.held.set(key,k[0]);A.cmd('d '+k[0]+' '+k[1])}
+  else if(type==='off'){const vk=RBX.held.get(key);if(vk==null)return;RBX.held.delete(key);if(![...RBX.held.values()].includes(vk))A.cmd('u '+vk)}
   else if(type==='pedal'&&RBX.ped)A.cmd(a?'d 32 0':'u 32')});
 (function(){const A=window.pianoApp&&window.pianoApp.roblox;if(!$('#rbxBox'))return;
   if(!A){const w=$('#rbxWeb');w.hidden=false;if(window.pianoApp)w.textContent='يحتاج تحديث تطبيق الكمبيوتر (2.8.0 أو أحدث).';$('#rbxCtl').hidden=true;return}
-  $('#rbxOct').value=String(RBX.oct);$('#rbxPed').checked=RBX.ped;$('#rbxSoft').checked=RBX.soft;$('#rbxAny').checked=RBX.any;
+  $('#rbxOct').value=String(RBX.oct);$('#rbxPed').checked=RBX.ped;$('#rbxSoft').checked=RBX.soft;$('#rbxAny').checked=RBX.any;$('#rbxSong').checked=RBX.song;
+  $('#rbxSong').onchange=e=>{RBX.song=e.target.checked;store.set('rbxSong',RBX.song);if(!RBX.song&&RBX.on){[...RBX.held.keys()].filter(k=>k.startsWith('play:')).forEach(k=>{const vk=RBX.held.get(k);RBX.held.delete(k);if(![...RBX.held.values()].includes(vk))A.cmd('u '+vk)})}};
   $('#rbxGo').onclick=()=>rbxSet(!RBX.on);
   $('#rbxOct').onchange=e=>{if(RBX.on)A.cmd('x');RBX.held.clear();RBX.oct=+e.target.value;store.set('rbxOct',RBX.oct)};
   $('#rbxPed').onchange=e=>{RBX.ped=e.target.checked;store.set('rbxPed',RBX.ped);if(!RBX.ped&&RBX.on)A.cmd('u 32')};
