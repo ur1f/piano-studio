@@ -91,7 +91,7 @@ function heuristic(take){const notes=take.notes,ts=notes.map(n=>n.t),vmed=median
 /* pedal: a tap (down for a blink) and a blur (held through a bass step, old notes clashing a semitone with the new chord) */
 function pedal(take){const ped=[...take.ped].sort((a,b)=>a[0]-b[0]),notes=[...take.notes].sort((a,b)=>a.t-b.t),spans=[];let down=null;
   ped.forEach(([t,v])=>{if(v&&down==null)down=t;else if(!v&&down!=null){spans.push([down,t]);down=null}});if(down!=null)spans.push([down,notes.length?notes[notes.length-1].off:down+1]);
-  const cases=[];spans.forEach(([a,b])=>{if(b-a<.05)cases.push({kind:'pedal',what:'tap',t:a,conf:'mid',fix:{do:'drop',down:a,up:b}})});
+  const cases=[];spans.forEach(([a,b])=>{if(b-a<.05&&a>.3)cases.push({kind:'pedal',what:'tap',t:a,conf:'mid',fix:{do:'drop',down:a,up:b}})});
   const G=takeGroups(notes);spans.forEach(([a,b])=>{let last=a,bass=null;G.forEach(g=>{if(!(g.t>a+.12&&g.t<b-.08))return;const lo=g.ps[0];if(bass==null){bass=lo;return}
     if(lo>=60||lo%12===bass%12)return;
     const rel=notes.filter(n=>n.t>=last-.02&&n.t<g.t-.05&&n.off<g.t-.03),old=new Set(rel.map(n=>n.m%12)),oldBass=new Set(rel.filter(n=>n.m<60&&n.m<=bass+7).map(n=>n.m%12));
