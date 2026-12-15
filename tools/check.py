@@ -57,6 +57,8 @@ test('MIDI that never answers is reported after 6 s','t110_midi_stuck.py',needle
 test('Review my take: wrong presses, pedal, clean copy','t111_review.py',needles=('REVIEW PASS',))
 test('Edit a note yourself in the review','t112_edit_note.py',needles=('EDIT NOTE PASS',))
 test('Review a song nobody has the score of (model)','t113_review_free.py',needles=('REVIEW FREE PASS',))
+test('Play along with your own pedal on Noire','t114_play_along_pedal.py',needles=('PLAY ALONG PEDAL PASS',))
+test('Review: wrong song open, «مو هي؟», safe re-pedal','t115_review_wrong_ref.py',needles=('WRONG REF PASS',))
 test('crowd-pleaser filter','t78_wow.py',needles=('errors []',))
 test('backup round trip','t81_backup.py',needles=('hello','errors []'))
 test('knows what you play','t82_livefind.py',needles=('"shown": true','loaded','errors []'))

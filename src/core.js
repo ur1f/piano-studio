@@ -207,11 +207,22 @@ BUS.on((type,a,b,src,at)=>{if(src==='silent')return;if(src==='play'&&window.__mu
   /* the pedal is yours while you play: a song playing along would otherwise hold Noire's pedal down after you lift your foot */
   /* …but the song still keeps its own notes ringing: while its pedal is down (and not sent), its releases wait for its pedal to come up,
      so a recorded pianist's short key presses under the pedal don't come out as quick touches that vanish */
-  if(src==='play'&&EXT.on&&EXT.out()){const H=EXT.songHold||(EXT.songHold=new Map());
-    if(type==='pedal'){EXT.songPed=!!a;if(!a)songHoldFlush(at)}
+  if(src==='play'&&EXT.on&&EXT.out()){const H=EXT.songHold||(EXT.songHold=new Map()),own=EXT.pedSeen&&performance.now()-(EXT.userPedT||0)<10000;
+    /* your foot stopped for 10 s: the pedal goes back to the song (its current state is sent, what it was holding rings on that pedal) */
+    if(!own&&EXT.ownWas){EXT.ownWas=false;if(EXT.songPed&&ENG){const t0=at!=null?CLK.toCtx(ENG.ctx,at):undefined;ENG.pedal(true,t0);EXT.songPedSent=true}songHoldFlush(at)}
+    if(own)EXT.ownWas=true;
+    if(type==='pedal'){EXT.songPed=!!a;if(!a)songHoldFlush(at);
+      if(own){/* the pedal is yours: the song's pedal isn't sent… unless the song had pressed Noire's pedal before you started and you aren't
+               holding yours now: then it is lifted, or Noire's pedal stayed down and everything rang on (stuck notes) */
+        if(!a&&EXT.songPedSent&&!(EXT.userPed>=64)){EXT.songPedSent=false;if(ENG)ENG.pedal(false,at!=null?CLK.toCtx(ENG.ctx,at):undefined,null)}
+        EXT.pedSkip=true;if(window.NOIRE)NOIRE.count('kept');return}
+      EXT.pedSkip=false;EXT.songPedSent=!!a}
     else if(type==='on')H.delete(a);
-    else if(type==='off'&&EXT.songPed&&EXT.pedSkip){H.set(a,1);return}}
-  if(src==='play'&&type==='pedal'&&EXT.on&&EXT.pedSeen&&EXT.out()&&performance.now()-(EXT.userT||0)<10000){EXT.pedSkip=true;if(window.NOIRE)NOIRE.count('kept');return}if(src==='play'&&type==='pedal')EXT.pedSkip=false;const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';const tt=e=>at!=null&&e?CLK.toCtx(e.ctx,at):undefined;if(type==='on'&&sound){const e=eng();e.noteOn(a,b,tt(e))}else if(type==='off'&&ENG)ENG.noteOff(a,tt(ENG));else if(type==='pedal'&&ENG)ENG.pedal(a,tt(ENG),b>0?b:null)});
+    /* while the song's pedal is down and yours rules, the song's releases wait for its pedal to come up, so its notes keep ringing as
+       recorded instead of being cut short by your foot (the quick touches that vanish) */
+    else if(type==='off'&&EXT.songPed&&own){H.set(a,1);return}}
+  else if(src==='play'&&type==='pedal')EXT.pedSkip=false;
+  const sound=settingsSound.on||src==='key'||src==='mouse'||src==='play';const tt=e=>at!=null&&e?CLK.toCtx(e.ctx,at):undefined;if(type==='on'&&sound){const e=eng();e.noteOn(a,b,tt(e))}else if(type==='off'&&ENG)ENG.noteOff(a,tt(ENG));else if(type==='pedal'&&ENG)ENG.pedal(a,tt(ENG),b>0?b:null)});
 function songHoldFlush(at){const H=EXT.songHold;if(!H||!H.size)return;if(ENG){const t0=at!=null?CLK.toCtx(ENG.ctx,at):undefined;H.forEach((v,m)=>{if(!EXT.userHeld.has(m))ENG.noteOff(m,t0)})}H.clear()}
 const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut',''),thru:store.get('midiThru',true),state:'idle',err:'',listeners:[],
   /* one connection only: two at once (the start-up auto-connect racing the Noire auto-connect, or a click on the MIDI button) left two
@@ -254,7 +265,7 @@ const EXT={on:store.get('extOn',false),port:store.get('extPort',''),pname:store.
      'direct': the keyboard is wired to Kontakt itself and the app only listens (cleanest; nothing is ever sent twice). */
   mode:store.get('extMode','thru'),userHeld:new Set(),userPed:0,pedSeen:false,lagS:[],leadMs:2,
   fwd(ev){const d=ev.data,s=d[0],cmd=s&0xf0;
-    if(cmd===0x90&&d[2]>0)this.userHeld.add(d[1]);else if(cmd===0x80||(cmd===0x90&&d[2]===0))this.userHeld.delete(d[1]);else if(cmd===0xb0&&d[1]===64){this.userPed=d[2];this.pedSeen=true}
+    if(cmd===0x90&&d[2]>0)this.userHeld.add(d[1]);else if(cmd===0x80||(cmd===0x90&&d[2]===0))this.userHeld.delete(d[1]);else if(cmd===0xb0&&d[1]===64){this.userPed=d[2];this.pedSeen=true;this.userPedT=performance.now();this.songPedSent=false}
     if(cmd===0x90||cmd===0x80||(cmd===0xb0&&d[1]===64))this.userT=performance.now();
     if(this.mode==='direct')return;const o=this.out();if(!o)return;const now=performance.now(),ts=ev.timeStamp;
     const ok=ts>0&&ts<=now+2,lag=ok?now-ts:0;if(ok){const L=this.lagS;L.push(lag);if(L.length>240)L.shift();if((this._n=(this._n||0)+1)%24===0){const q=[...L].sort((a,b)=>a-b),p90=q[Math.floor(q.length*.9)]||0;this.leadMs=Math.max(1,Math.min(25,this.leadMs*.7+(p90+1)*.3))}}

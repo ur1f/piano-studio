@@ -97,7 +97,7 @@ function pedal(take){const ped=[...take.ped].sort((a,b)=>a[0]-b[0]),notes=[...ta
     const rel=notes.filter(n=>n.t>=last-.02&&n.t<g.t-.05&&n.off<g.t-.03),old=new Set(rel.map(n=>n.m%12)),oldBass=new Set(rel.filter(n=>n.m<60&&n.m<=bass+7).map(n=>n.m%12));
     const nw=new Set(notes.filter(n=>n.t>=g.t-.02&&n.t<g.t+.3).map(n=>n.m%12));let clash=0;old.forEach(x=>nw.forEach(y=>{if([1,11].includes(((x-y)%12+12)%12))clash++}));
     const bclash=[...oldBass].some(x=>[1,11,2,10].includes(((x-lo)%12+12)%12));
-    if(bclash&&clash>=2&&g.t-last>1&&nw.size>=2){cases.push({kind:'pedal',what:'blur',t:g.t,clash,conf:'mid',fix:{do:'repedal',up:g.t-.01,down:g.t+.08}});last=g.t}
+    if(bclash&&clash>=2&&g.t-last>1&&nw.size>=2){const firstOff=Math.min(...g.n.map(n=>n.off));const dn=Math.max(g.t+.03,Math.min(g.t+.06,firstOff-.02));cases.push({kind:'pedal',what:'blur',t:g.t,clash,conf:'mid',fix:{do:'repedal',up:g.t-.005,down:dn}});last=g.t}
     bass=lo})});return cases.sort((a,b)=>a.t-b.t)}
 
 /* ---- the wrong-press model (no reference needed): features mirror tools/pfix/feats.py, trees from tools/pfix/fit_model.py ---- */
@@ -145,7 +145,8 @@ function fromRec(r){const open=new Map(),notes=[],ped=[];r.ev.forEach(([t,k,a,v]
 /* the accepted cases -> a new list of events */
 function applyCases(take,cases){const del=new Set(),rep=new Map(),add=[];let ped=take.ped.map(p=>[...p]);
   cases.forEach(c=>{if(c.kind==='extra'){if(c.fix.do==='replace')rep.set(c.note,c.fix.m);else del.add(c.note)}else if(c.kind==='missed')add.push(c);
-    else if(c.fix.do==='repedal')ped.push([c.fix.up,0],[c.fix.down,1]);else if(c.fix.do==='drop')ped=ped.filter(p=>!(Math.abs(p[0]-c.fix.down)<1e-4&&p[1])&&!(Math.abs(p[0]-c.fix.up)<1e-4&&!p[1]))});
+    else if(c.fix.do==='repedal'){const P=take.ped,downAt=t=>{let st=0;P.forEach(([tt,v])=>{if(tt<=t)st=v});return st};const between=P.some(([tt])=>tt>c.fix.up&&tt<=c.fix.down+.05);
+      if(downAt(c.fix.up)&&!between)ped.push([c.fix.up,0],[c.fix.down,1]);else if(downAt(c.fix.up))ped.push([c.fix.up,0])}else if(c.fix.do==='drop')ped=ped.filter(p=>!(Math.abs(p[0]-c.fix.down)<1e-4&&p[1])&&!(Math.abs(p[0]-c.fix.up)<1e-4&&!p[1]))});
   const N=take.notes.filter(n=>!del.has(n.id)&&!n.del).map(n=>({t:n.t,off:n.off,m:rep.has(n.id)?rep.get(n.id):n.m,v:n.v}));
   add.forEach(c=>{const near=take.notes.filter(n=>Math.abs(n.t-c.t)<1.5).map(n=>n.v);const dur=Math.max(.12,Math.min(1.5,(c.d||.5)*.45));N.push({t:c.t,off:c.t+dur,m:c.m,v:Math.round(median(near.length?near:[64]))})});
   const ev=[];N.forEach(n=>{ev.push([Math.round(n.t*1000),1,n.m,n.v|0]);ev.push([Math.round(n.off*1000),0,n.m,0])});ped.forEach(([t,v])=>ev.push([Math.round(t*1000),2,v,0]));

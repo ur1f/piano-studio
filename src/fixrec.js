@@ -23,13 +23,17 @@ async function fxRefs(take,r){const out=[];try{const s=await IDB.get(r.id+':ref'
 /* in words, why the model thinks so (for the question) */
 function fxWhy(n,take){const out=[],T=take.notes;if(T.some(x=>x!==n&&Math.abs(x.t-n.t)<.06&&[1,2].includes(Math.abs(x.m-n.m))&&x.v>=n.v))out.push('neighbour');
   if(T.some(x=>x!==n&&x.m===n.m&&n.t-x.t>0&&n.t-x.t<.25))out.push('double');return out.length?out:['shape']}
-async function fxStart(r){if(REC.on||EXP.on)return;const take=FIXE.fromRec(r);if(take.notes.length<8){toast('العزفة قصيرة، ما فيها شي أراجعه');return}
+async function fxStart(r,opt={}){if(REC.on||EXP.on)return;if(FX.on)fxExit();const take=FIXE.fromRec(r);if(take.notes.length<8){toast('العزفة قصيرة، ما فيها شي أراجعه');return}
   toast('أدوّر وش المعزوفة وأقارن…');await new Promise(res=>setTimeout(res,30));
-  const refs=await fxRefs(take,r);let best=null;
-  for(const ref of refs){await new Promise(res=>setTimeout(res,0));const res=FIXE.analyze(take,ref);if(!best||res.fit>best.res.fit)best={ref,res}}
+  const skip=opt.skip||new Set();const refs=opt.free?[]:(await fxRefs(take,r)).filter(x=>!skip.has(x.name));const tried=[];
+  for(const ref of refs){await new Promise(res=>setTimeout(res,0));tried.push({ref,fit:FIXE.analyze(take,ref).fit})}
+  tried.sort((a,b)=>b.fit-a.fit);
+  for(const x of tried.slice(0,2)){await new Promise(res=>setTimeout(res,0));const sh=k=>({notes:x.ref.notes.map(n=>({...n,m:n.m+k}))});x.decoy=Math.max(FIXE.analyze(take,sh(1)).fit,FIXE.analyze(take,sh(-1)).fit);x.margin=x.fit-x.decoy}
+  const best=tried.slice(0,2).sort((a,b)=>b.margin-a.margin)[0];
   let res,who;const lib=refs.filter(x=>x.s!=null),other=lib.find(x=>x!==(best&&best.ref));const sure=!!best&&best.ref.s!=null&&best.ref.s>.08&&best.ref.s>3*(other?other.s:0);
-  if(best&&best.res.fit>=(sure?.3:.55)){res=refs.length>1?FIXE.analyze(take,best.ref):best.res;who=best.ref.name;FX.mode='ref'}
+  if(best&&best.margin>=(sure?.2:.3)&&best.fit>=(sure?.3:.45)){res=FIXE.analyze(take,best.ref);who=best.ref.name;FX.mode='ref'}
   else{res=null;who='';FX.mode='free'}
+  FX.skip=skip;FX.tried=tried.map(x=>x.ref.name);
   /* the trained model (fixmodel.js): with no reference it decides alone; with one, a weak case it believes in becomes a question */
   let MD=null;try{await loadScript('fixmodel.js');MD=window.FIXMODEL}catch(e){}
   if(MD){const N=FIXE.scoreNotes(take,MD),P=new Map(N.map(n=>[n.id,n.p]));
@@ -49,7 +53,7 @@ async function fxStart(r){if(REC.on||EXP.on)return;const take=FIXE.fromRec(r);if
   msg(cases.length?`لقيت ${hi} غلطة أكيدة و${mid} مشكوك فيها. اضغط شغّل`:'ما لقيت أغلاط واضحة 👌',5000);
   clearInterval(FX.timer);FX.timer=setInterval(fxTick,50)}
 function fxPanel(){let p=$('#fxBar');if(!p){p=document.createElement('div');p.id='fxBar';p.className='fxBar';$('#stage').appendChild(p)}
-  p.innerHTML=`<div class="fxTop"><b>مراجعة عزفتك</b><span class="note">${FX.mode==='ref'?'مقارنة بـ «'+esc(FX.ref)+'»':'ما عرفت المعزوفة: أعلّم الضغطات الواضحة بس'}</span><button type="button" data-fx="x" aria-label="اطلع من المراجعة">×</button></div>
+  p.innerHTML=`<div class="fxTop"><b>مراجعة عزفتك</b><span class="note">${FX.mode==='ref'?'مقارنة بـ «<bdi dir="auto">'+esc(FX.ref)+'</bdi>»':'ما عرفت المعزوفة: أعلّم الغلط من شكله بس'}</span>${FX.mode==='ref'?'<button type="button" data-fx="notit" class="fxNot" title="قارن بغيرها أو بدون مقارنة">مو هي؟</button>':''}<button type="button" data-fx="x" aria-label="اطلع من المراجعة">×</button></div>
     <div class="fxLine" dir="ltr">${FX.cases.map(c=>`<i data-fxc="${c.i}" style="left:${(c.t+FX.OFF)/Math.max(1,SONG.end)*100}%" title="${fxTime(c.t)} ${esc(fxShort(c))}"></i>`).join('')}<b class="fxNow"></b></div>
     <div class="fxRow"><button type="button" data-fx="play" class="fxMain">▶ شغّل</button><button type="button" data-fx="back">⏪ ٣ ثواني</button><span class="fxCnt"></span><button type="button" data-fx="edit" title="اضغط على أي نوتة وعدّلها بنفسك">✎ عدّل نوتة</button><span style="flex:1"></span><button type="button" data-fx="all">وافق على الكل</button><button type="button" data-fx="done">خلّصت</button></div>
     <div class="fxAsk" hidden></div>`;fxPaint()}
@@ -103,6 +107,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fx],[data-
   else if(a==='again'){FX.summary=false;$('#fxBar .fxAsk').hidden=true;FX.cases.forEach(c=>c.passed=false);songReset(0);FX.prevT=-FX.OFF;fxPlay()}
   else if(a==='save')fxSave();else if(a==='video'){const r=FX.saved;fxExit();if(r)makeVideo(r)}else if(a==='listen'){if(FX.saved)replay(FX.saved)}
   else if(a==='edit'){fxPause();fxAskAside();FX.summary=false;FX.editing=true;const ask=$('#fxBar .fxAsk');ask.hidden=false;ask.innerHTML=`<p>اضغط على أي نوتة في الشاشة عشان تعدّلها: تطولها، تقصرها، تغيّر قوتها، أو تحذفها.</p><div class="row"><button type="button" data-fe="ok" class="fxYes">رجوع</button></div>`}
+  else if(a==='notit'){const r=FX.r,sk=new Set(FX.skip||[]);sk.add(FX.ref);fxStart(r,{skip:sk})}
   else if(a==='x')fxExit()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#fxBar'))return;
   if(t.dataset.fxs!=null){const c=FX.cases[+t.dataset.fxs];if(c)c.state=t.checked?'yes':'no'}else if(t.hasAttribute('data-fxmis'))FX.cases.forEach(c=>{if(c.kind==='missed')c.state=t.checked?'yes':'no'})});

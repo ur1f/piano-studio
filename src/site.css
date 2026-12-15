@@ -668,3 +668,5 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 .fxAsk .fxDel{border-color:#b3362b;color:#ffb4ab}.fxAsk button:disabled{opacity:.4}
 
 .fxBar.fxL{right:auto;left:10px}
+
+.fxTop .fxNot{font:600 12px var(--ui);color:#d4ad62;border:1px solid #4a3f2c;border-radius:999px;min-height:28px;padding:2px 10px;min-width:0}

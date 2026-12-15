@@ -481,8 +481,10 @@ def pedal_cases(take):
             clash = sum(1 for x in old for y in new if (x - y) % 12 in (1, 11))
             bclash = any((x - lo) % 12 in (1, 11, 2, 10) for x in oldbass)
             if bclash and clash >= 2 and g['t'] - last > 1.0 and len(new) >= 2:
+                first_off = min(n['off'] for n in g['n'])
+                dn = max(g['t'] + .03, min(g['t'] + .06, first_off - .02))
                 cases.append(dict(kind='pedal', what='blur', t=round(g['t'], 3), clash=clash, conf='mid',
-                                  fix={'do': 'repedal', 'up': round(g['t'] - 0.01, 3), 'down': round(g['t'] + 0.08, 3)}))
+                                  fix={'do': 'repedal', 'up': round(g['t'] - 0.005, 3), 'down': round(dn, 3)}))
                 last = g['t']
             bass = lo
     return sorted(cases, key=lambda c: c['t'])
@@ -590,7 +592,10 @@ def apply(dirn, only=None, skip=(), add=False):
         if c['kind'] != 'pedal': continue
         fx = c['fix']
         if fx['do'] == 'repedal':
-            ped += [(fx['up'], 0), (fx['down'], 1)]
+            P0 = sorted(take['ped']); down_at = lambda t: ([v for tt, v in P0 if tt <= t] or [0])[-1]
+            between = any(fx['up'] < tt <= fx['down'] + .05 for tt, v in P0)
+            if down_at(fx['up']) and not between: ped += [(fx['up'], 0), (fx['down'], 1)]
+            elif down_at(fx['up']): ped += [(fx['up'], 0)]
         elif fx['do'] == 'drop':
             ped = [p for p in ped if not (abs(p[0] - fx['down']) < 1e-4 and p[1]) and not (abs(p[0] - fx['up']) < 1e-4 and not p[1])]
     for t, v in sorted(ped):
@@ -656,18 +661,22 @@ def main():
         cand = [(ref, None)]
     else:
         cand = [(L[p], s) for p, s in guesses[:max(o.top, 5)]]
-    best = None
+    tried = []
     for ref, s in cand:
         r = analyze(take, ref)
-        fit = r['matched'] / max(1, r['total'])
-        if best is None or fit > best[2]:
-            best = (ref, r, fit, s)
-    ref, res, fit, s = best
+        tried.append([ref, r, r['matched'] / max(1, r['total']), s, 0.0])
+    tried.sort(key=lambda x: -x[2])
+    # a different piece in the same key can match half the notes by chance: the right one has to beat its own copy moved a semitone
+    for x in tried[:2]:
+        sh = lambda k: dict(x[0], notes=[dict(n, m=n['m'] + k) for n in x[0]['notes']])
+        dec = max(analyze(take, sh(k))['matched'] / max(1, len(take['notes'])) for k in (1, -1))
+        x[4] = x[2] - dec
+    ref, res, fit, s, margin = max(tried[:2], key=lambda x: x[4])
     sure_id = len(guesses) > 0 and guesses[0][1] > 0.08 and (len(guesses) < 2 or guesses[0][1] > 3 * guesses[1][1]) and ref['id'] == guesses[0][0]
-    if o.noref or (fit < (0.3 if sure_id else 0.55) and not o.ref):
+    if o.noref or (not o.ref and (margin < (0.2 if sure_id else 0.3) or fit < (0.3 if sure_id else 0.45))):
         res = model_cases(take); ref = None
     else:
-        if len(cand) > 1: res = analyze(take, ref)      # the notes carry the links of the last candidate tried: redo the best
+        res = analyze(take, ref)      # the notes carry the links of the last candidate tried: redo the best
         if not o.nomodel: model_adjust(take, res)
     if take['ped']:
         res['cases'] = sorted(res['cases'] + pedal_cases(take), key=lambda c: c['t'])
