@@ -1,0 +1,27 @@
+/* ---------- «العزف في روبلوكس»: the notes you play on the piano become key presses in the Roblox piano layout (desktop app). ----------
+   Roblox Virtual Piano: 61 keys C2–C7; white keys are 1234567890qwertyuiopasdfghjklzxcvbnm, a black key is Shift + the white key under it. */
+const RBX={on:false,oct:+store.get('rbxOct',0),ped:store.get('rbxPed',false),soft:store.get('rbxSoft',true),any:store.get('rbxAny',false),held:new Map(),front:null};
+const RBX_W='1234567890qwertyuiopasdfghjklzxcvbnm',RBX_BLK=new Set([1,3,6,8,10]);
+/* note -> [virtual key, shift] (exported for the test) */
+function rbxKey(m){m+=12*RBX.oct;while(m<36)m+=12;while(m>96)m-=12;const blk=RBX_BLK.has(m%12),base=blk?m-1:m;
+  let wi=0;for(let k=36;k<base;k++)if(!RBX_BLK.has(k%12))wi++;const ch=RBX_W[wi];if(!ch)return null;return [ch.toUpperCase().charCodeAt(0),blk?1:0]}
+function rbxUI(){const go=$('#rbxGo');if(!go)return;go.textContent=RBX.on?'وقّف وضع روبلوكس':'شغّل وضع روبلوكس';go.classList.toggle('on',RBX.on);
+  const st=$('#rbxSt');if(st)st.textContent=!RBX.on?'':RBX.front===true?'✓ روبلوكس قدّام، اعزف':RBX.any?'شغّال (أي نافذة)':'افتح روبلوكس وخلّ نافذته قدّام'}
+async function rbxSet(on){const A=window.pianoApp&&window.pianoApp.roblox;if(!A)return;
+  if(on){$('#rbxSt').textContent='أجهّزه… (أول مرة تاخذ ثواني)';const r=await A.set(true,RBX.any);if(!r||!r.ok){RBX.on=false;rbxUI();$('#rbxSt').textContent='ما اشتغل: '+((r&&r.err)||'');return}RBX.on=true;rbxPoll()}
+  else{RBX.held.clear();await A.set(false);RBX.on=false}rbxUI()}
+async function rbxPoll(){const A=window.pianoApp&&window.pianoApp.roblox;while(RBX.on&&A){RBX.front=await A.ping();rbxUI();await new Promise(r=>setTimeout(r,1500))}}
+BUS.on((type,a,b,src)=>{if(!RBX.on||src!=='midi')return;const A=window.pianoApp&&window.pianoApp.roblox;if(!A)return;
+  if(type==='on'){if(RBX.soft&&b<.08)return;const k=rbxKey(a);if(!k)return;RBX.held.set(a,k[0]);A.cmd('d '+k[0]+' '+k[1])}
+  else if(type==='off'){const vk=RBX.held.get(a);if(vk==null)return;RBX.held.delete(a);if(![...RBX.held.values()].includes(vk))A.cmd('u '+vk)}
+  else if(type==='pedal'&&RBX.ped)A.cmd(a?'d 32 0':'u 32')});
+(function(){const A=window.pianoApp&&window.pianoApp.roblox;if(!$('#rbxBox'))return;
+  if(!A){const w=$('#rbxWeb');w.hidden=false;if(window.pianoApp)w.textContent='يحتاج تحديث تطبيق الكمبيوتر (2.8.0 أو أحدث).';$('#rbxCtl').hidden=true;return}
+  $('#rbxOct').value=String(RBX.oct);$('#rbxPed').checked=RBX.ped;$('#rbxSoft').checked=RBX.soft;$('#rbxAny').checked=RBX.any;
+  $('#rbxGo').onclick=()=>rbxSet(!RBX.on);
+  $('#rbxOct').onchange=e=>{if(RBX.on)A.cmd('x');RBX.held.clear();RBX.oct=+e.target.value;store.set('rbxOct',RBX.oct)};
+  $('#rbxPed').onchange=e=>{RBX.ped=e.target.checked;store.set('rbxPed',RBX.ped);if(!RBX.ped&&RBX.on)A.cmd('u 32')};
+  $('#rbxSoft').onchange=e=>{RBX.soft=e.target.checked;store.set('rbxSoft',RBX.soft)};
+  $('#rbxAny').onchange=e=>{RBX.any=e.target.checked;store.set('rbxAny',RBX.any);if(RBX.on)A.cmd('any '+(RBX.any?1:0));rbxUI()};
+  A.onState(st=>{if(!st.on&&RBX.on){RBX.on=false;RBX.held.clear();rbxUI()}if(st.err)$('#rbxSt').textContent='مشكلة: '+st.err})})();
+window.rbxKey=rbxKey;window.__rbx=RBX;

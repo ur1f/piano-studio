@@ -35,7 +35,28 @@ async function check(manual){const R=repo();if(!R)return {error:'اكتب مست
 /* a shortcut that works outside the app (minimised, or another program in front): plays or stops the song */
 ipcMain.handle('hotkey:set',(e,list)=>{globalShortcut.unregisterAll();const failed=[];(Array.isArray(list)?list:[]).slice(0,4).forEach(acc=>{
   try{const ok=globalShortcut.register(String(acc),()=>{if(win&&!win.isDestroyed())win.webContents.send('hotkey','play')});if(!ok)failed.push(acc)}catch(x){failed.push(acc)}});return {failed}});
-app.on('will-quit',()=>{try{globalShortcut.unregisterAll()}catch(e){}});
+app.on('will-quit',()=>{try{globalShortcut.unregisterAll()}catch(e){}rbxStop()});
+/* «وضع روبلوكس»: the notes you play become key presses for a Roblox piano. A small helper (rbxkeys.cs, compiled by PowerShell
+   when you turn it on) presses the keys, only while a Roblox window is in front, and lets go of everything when it stops. */
+const {spawn}=require('child_process');let rbx=null,rbxOut='',rbxWait=[];
+function rbxSend(line){if(rbx&&rbx.stdin.writable)try{rbx.stdin.write(line+'\n')}catch(e){}}
+function rbxState(st){if(win&&!win.isDestroyed())win.webContents.send('rbx:state',st)}
+function rbxStart(any){if(rbx){rbxSend('any '+(any?1:0));return Promise.resolve({ok:true})}
+  if(process.platform!=='win32')return Promise.resolve({ok:false,err:'windows only'});
+  let cs='';try{cs=fs.readFileSync(path.join(__dirname,'rbxkeys.cs'),'utf8')}catch(e){return Promise.resolve({ok:false,err:'missing helper'})}
+  const ps="$ErrorActionPreference='Stop'\nAdd-Type -TypeDefinition @'\n"+cs+"\n'@\n[Console]::Out.WriteLine('ready')\n$r=[Console]::In\nwhile(($l=$r.ReadLine()) -ne $null){$o=[RbxKeys]::Line($l);if($l -eq 'ping' -or $o.StartsWith('err')){[Console]::Out.WriteLine($o)}}\n[RbxKeys]::ReleaseAll()\n";
+  const enc=Buffer.from(ps,'utf16le').toString('base64');
+  return new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};
+    try{rbx=spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',enc],{windowsHide:true})}catch(e){rbx=null;return fin({ok:false,err:String(e.message||e)})}
+    let errTxt='';rbx.stderr.on('data',d=>{errTxt+=d.toString()});
+    rbx.stdout.on('data',d=>{rbxOut+=d.toString();let i;while((i=rbxOut.indexOf('\n'))>=0){const l=rbxOut.slice(0,i).trim();rbxOut=rbxOut.slice(i+1);
+      if(l==='ready'){rbxSend('any '+(any?1:0));fin({ok:true});rbxState({on:true})}else if(l==='front'||l==='back'){const w=rbxWait.shift();if(w)w(l==='front')}else if(l.startsWith('err'))rbxState({on:true,err:l})}});
+    rbx.on('exit',code=>{rbx=null;rbxWait.splice(0).forEach(w=>w(false));fin({ok:false,err:(errTxt.trim().split('\n').slice(-3).join(' ')||'stopped '+code).slice(0,300)});rbxState({on:false})});
+    setTimeout(()=>fin({ok:false,err:'slow start'}),20000)})}
+function rbxStop(){if(!rbx)return;const p=rbx;rbxSend('x');try{p.stdin.end()}catch(e){}setTimeout(()=>{try{p.kill()}catch(e){}},600);rbx=null}
+ipcMain.handle('rbx:set',(e,on,any)=>on?rbxStart(!!any):(rbxStop(),{ok:true}));
+ipcMain.on('rbx:cmd',(e,lines)=>{if(!rbx)return;(Array.isArray(lines)?lines:[lines]).slice(0,64).forEach(l=>{if(/^(d \d{1,3} [01]|u \d{1,3}|x|any [01])$/.test(String(l)))rbxSend(String(l))})});
+ipcMain.handle('rbx:ping',()=>new Promise(res=>{if(!rbx)return res(null);rbxWait.push(res);rbxSend('ping');setTimeout(()=>{const i=rbxWait.indexOf(res);if(i>=0){rbxWait.splice(i,1);res(null)}},1500)}));
 ipcMain.handle('ver',()=>({app:pkg.version,web:webDir().v}));
 ipcMain.handle('getRepo',()=>repo());
 ipcMain.handle('setRepo',(e,r)=>{const c=cfg();c.repo=String(r||'').trim();saveCfg(c);return true});

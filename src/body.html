@@ -521,6 +521,21 @@
       <div class="fld"><label>عدد المفاتيح</label><div class="sw" id="stRange"></div></div>
       <div class="fld"><label>أسماء النوتات على المفاتيح</label><div class="sw" id="stNames"></div></div>
     </div>
+    <div class="box tabp" data-p="piano" id="rbxBox">
+      <h3>العزف في روبلوكس</h3>
+      <p class="note">بيانو روبلوكس ياخذ أزرار الكيبورد بس. هنا كل مفتاح تضغطه على البيانو يصير زر في الكيبورد بنفس ترتيب بيانو روبلوكس (٦١ مفتاح: الأبيض حروف وأرقام، والأسود نفس الحرف مع Shift). يضغط الأزرار بس لما تكون نافذة روبلوكس قدّام.</p>
+      <p class="note" id="rbxWeb" hidden>يشتغل في تطبيق الكمبيوتر بس.</p>
+      <div id="rbxCtl">
+        <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><button type="button" class="pri" id="rbxGo">شغّل وضع روبلوكس</button><span class="note" id="rbxSt" role="status"></span></div>
+        <div class="row" style="gap:16px;flex-wrap:wrap;margin-top:10px">
+          <div class="fld" style="max-width:240px"><label for="rbxOct">الأوكتاف</label><select id="rbxOct"><option value="-1">أوطى بأوكتاف</option><option value="0" selected>مثل ما تعزف</option><option value="1">أعلى بأوكتاف</option></select></div>
+          <label class="tog" style="margin:0;gap:8px"><input type="checkbox" id="rbxPed"> البدال يضغط مسافة (Space)</label>
+          <label class="tog" style="margin:0;gap:8px"><input type="checkbox" id="rbxSoft" checked> تجاهل اللمسات الخفيفة جدًا (غالبًا بالغلط)</label>
+          <label class="tog" style="margin:0;gap:8px"><input type="checkbox" id="rbxAny"> اضغط في أي نافذة (مو بس روبلوكس)</label>
+        </div>
+        <p class="note">قوة الضغط ما تنتقل: روبلوكس يعزف كل النوتات بنفس القوة. والنوتات اللي برا الـ٦١ تنقلب أوكتاف عشان تدخل. صوت التطبيق ما يتغيّر، فلو تبي تسمع روبلوكس بس، وطّه أنت.</p>
+      </div>
+    </div>
     <div class="box tabp" data-p="piano" id="hkBox" hidden>
       <h3>شغّل ووقّف من برا البرنامج</h3>
       <p class="note">اختصار يشتغل حتى لو البرنامج مصغّر أو إنت في برنامج ثاني: يشغّل المعزوفة أو يوقفها.</p>
