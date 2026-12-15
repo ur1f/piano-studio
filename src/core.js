@@ -218,9 +218,12 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
      listeners on the same keyboard, so every note, release and pedal went to Noire twice and the sound piled up */
   async connect(){if(!navigator.requestMIDIAccess){this.state='unsupported';this.upd();return false}
     if(this.access){this.scan();return true}if(this._busyP)return this._busyP;
-    this._busyP=(async()=>{try{const acc=await navigator.requestMIDIAccess({sysex:false});if(this.access&&this.access!==acc){this.scan();return true}
+    /* Windows sometimes never answers (a driver stuck because another program holds the piano): say so after 6 s instead of hanging */
+    const slow=setTimeout(()=>{if(this.access)return;this.stuck=true;const d=$('#midiDot');if(d){d.classList.add('busy');$('span',d).textContent='الميدي ما رد';d.title='ويندوز ما رد على الميدي. غالبًا برنامج ثاني ماسك البيانو (Kontakt أو كروم أو نسخة ثانية من البرنامج): سكّره، وافصل سلك البيانو ورجّعه، وبعدين اضغط هنا'}
+      try{toast('ويندوز ما رد على الميدي. غالبًا برنامج ثاني ماسك البيانو (Kontakt أو كروم أو نسخة ثانية من البرنامج): سكّره، وافصل سلك البيانو ورجّعه، وأعد فتح البرنامج',9000)}catch(e){}},6000);
+    this._busyP=(async()=>{try{const acc=await navigator.requestMIDIAccess({sysex:false});clearTimeout(slow);this.stuck=false;if(this.access&&this.access!==acc){this.scan();return true}
         this.access=acc;this.state='ok';acc.onstatechange=()=>this.scan();this.scan();return true}
-      catch(e){this.state='denied';this.err=String(e&&e.message||e);this.upd();return false}finally{this._busyP=null}})();
+      catch(e){clearTimeout(slow);this.state='denied';this.err=String(e&&e.message||e);this.upd();return false}finally{this._busyP=null}})();
     return this._busyP},
   scan(){this.inputs=[...this.access.inputs.values()];this.outputs=[...this.access.outputs.values()];this.busy=this.busy||new Set();this.inputs.forEach(i=>{i.onmidimessage=ev=>this.msg(ev,i);if(i.open)i.open().then(()=>{this.busy.delete(i.id);this.upd()}).catch(()=>{this.busy.add(i.id);this.upd()})});this.upd()},
   out(){return this.outSel&&this.access?this.access.outputs.get(this.outSel):null},

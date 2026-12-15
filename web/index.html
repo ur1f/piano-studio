@@ -669,6 +669,28 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 .viewSt div{background:rgba(20,18,16,.88);border:1px solid rgba(212,173,98,.35);border-radius:18px;padding:18px 24px;text-align:center;line-height:1.7;max-width:80vw}
 .viewSt b{display:block;font-size:20px;color:#d4ad62}.viewSt span{font-size:15px;color:#bbb}.viewSt.hide{opacity:0}
 
+/* «راجع عزفتي» */
+.fxBar{position:absolute;right:10px;top:10px;z-index:6;width:min(460px,calc(100% - 20px));background:rgba(18,16,14,.92);color:#ece5d6;border:1px solid #332e29;border-radius:12px;padding:10px 12px;backdrop-filter:blur(6px);font-family:var(--ui)}
+.fxTop{display:flex;align-items:center;gap:10px;margin-bottom:2px}.fxTop .note{color:#a89f92;font-size:13px;flex:1}.fxTop button{background:none;border:0;color:#a89f92;font-size:20px;min-width:36px;min-height:36px;cursor:pointer}
+.fxLine{position:relative;height:16px;background:#2a2622;border-radius:8px;margin:4px 0 8px;cursor:pointer}
+.fxLine i{position:absolute;top:2px;width:8px;height:12px;margin-left:-4px;border-radius:3px;background:#e040fb;cursor:pointer}
+.fxLine i.fx-high{background:#e5484d}.fxLine i.fx-ped{background:#a77bd6}.fxLine i.fx-mis{background:#3fa66b;opacity:.6}.fxLine i.ok{outline:2px solid #ece5d6}.fxLine i.no{opacity:.3}
+.fxLine .fxNow{position:absolute;top:-3px;bottom:-3px;width:2px;background:#d4ad62}
+.fxRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fxRow button,.fxAsk button{min-height:38px;padding:6px 12px;border-radius:8px;border:1px solid #332e29;background:#1e1b18;color:#ece5d6;font:500 14px var(--ui);cursor:pointer}
+.fxRow .fxMain,.fxAsk .fxYes{background:#d4ad62;color:#14110e;border-color:#d4ad62;font-weight:700}.fxCnt{color:#a89f92;font-size:13px}
+.fxAsk{margin-top:8px;border-top:1px solid #332e29;padding-top:8px}.fxAsk p{margin:0 0 8px;font-size:15px;line-height:1.6}.fxAsk .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.fxList{max-height:150px;overflow:auto;margin-bottom:8px}.fxRowc{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}.fxRowc input{width:18px;height:18px}
+.recKeep{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:8px;background:rgba(18,16,14,.92);color:#ece5d6;border:1px solid #332e29;border-radius:999px;padding:4px 6px 4px 14px;font:500 14px var(--ui)}
+.recKeep button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid #332e29;background:#1e1b18;color:#ece5d6;font:500 13px var(--ui);cursor:pointer}.recKeep button[data-rk=del]{border-color:#b3362b;color:#ffb4ab}
+
+.castPick{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px}.castPickRow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.castPickRow:last-child{border-bottom:0}.castPickRow input{width:20px;height:20px;flex:none}.castPickN{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}.castPickRow small{color:var(--mute);flex:none}
+
+.fxVel{align-items:center}.fxVel input{flex:1;min-width:120px;accent-color:#d4ad62}.fxVel small{color:#a89f92}.fxVel output{min-width:44px;text-align:center;font-weight:700}
+.fxAsk .fxDel{border-color:#b3362b;color:#ffb4ab}.fxAsk button:disabled{opacity:.4}
+
+.fxBar.fxL{right:auto;left:10px}
+
 </style>
 </head>
 <body>
@@ -1898,9 +1920,12 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
      listeners on the same keyboard, so every note, release and pedal went to Noire twice and the sound piled up */
   async connect(){if(!navigator.requestMIDIAccess){this.state='unsupported';this.upd();return false}
     if(this.access){this.scan();return true}if(this._busyP)return this._busyP;
-    this._busyP=(async()=>{try{const acc=await navigator.requestMIDIAccess({sysex:false});if(this.access&&this.access!==acc){this.scan();return true}
+    /* Windows sometimes never answers (a driver stuck because another program holds the piano): say so after 6 s instead of hanging */
+    const slow=setTimeout(()=>{if(this.access)return;this.stuck=true;const d=$('#midiDot');if(d){d.classList.add('busy');$('span',d).textContent='الميدي ما رد';d.title='ويندوز ما رد على الميدي. غالبًا برنامج ثاني ماسك البيانو (Kontakt أو كروم أو نسخة ثانية من البرنامج): سكّره، وافصل سلك البيانو ورجّعه، وبعدين اضغط هنا'}
+      try{toast('ويندوز ما رد على الميدي. غالبًا برنامج ثاني ماسك البيانو (Kontakt أو كروم أو نسخة ثانية من البرنامج): سكّره، وافصل سلك البيانو ورجّعه، وأعد فتح البرنامج',9000)}catch(e){}},6000);
+    this._busyP=(async()=>{try{const acc=await navigator.requestMIDIAccess({sysex:false});clearTimeout(slow);this.stuck=false;if(this.access&&this.access!==acc){this.scan();return true}
         this.access=acc;this.state='ok';acc.onstatechange=()=>this.scan();this.scan();return true}
-      catch(e){this.state='denied';this.err=String(e&&e.message||e);this.upd();return false}finally{this._busyP=null}})();
+      catch(e){clearTimeout(slow);this.state='denied';this.err=String(e&&e.message||e);this.upd();return false}finally{this._busyP=null}})();
     return this._busyP},
   scan(){this.inputs=[...this.access.inputs.values()];this.outputs=[...this.access.outputs.values()];this.busy=this.busy||new Set();this.inputs.forEach(i=>{i.onmidimessage=ev=>this.msg(ev,i);if(i.open)i.open().then(()=>{this.busy.delete(i.id);this.upd()}).catch(()=>{this.busy.add(i.id);this.upd()})});this.upd()},
   out(){return this.outSel&&this.access?this.access.outputs.get(this.outSel):null},
@@ -2567,7 +2592,8 @@ function frameBody(){if(!$('#studio.show')&&!REC.on&&!EXP.on){const now=T();if(w
     const LS=window.NSHAPES&&NSHAPES[S.noteStyle]&&NSHAPES[S.noteStyle].label;if((f||lab)&&LS){LS(c,String(f||lab),cx,yTop,yBot,bw,h,col,sc*1.4)}else if(f||lab){const fs=Math.min(bw*.62,18*sc*1.6);if(h>fs*1.3){c.font=`700 ${fs}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=(S.noteStyle==='neon'||S.noteStyle==='ribbon')?'rgba(255,255,255,.92)':'rgba(0,0,0,.55)';c.fillText(f||lab,cx,yBot-fs*.75)}}};
   const label=m=>S.names==='letters'?N[m%12]:S.names==='sol'?SOL[m%12]:'';
   if(songMode){const st=SONG.time-avLag();for(const n of SONG.notes){if(n.t-st>kbTop/spd)break;if(n.t+n.d<st-.05)continue;const yb=kbTop-(n.t-st)*spd,yt=yb-n.d*spd;
-      const mine=userHand(n.h);let col=colOf(n.m,n.v||.7,n.h);if(S.velShade!==false&&n.v!=null&&S.colorMode!=='vel'&&col[0]==='#')col=mix('#14110e',col,.4+.6*Math.min(1,n.v/.78));if(n.hit)col=shade(col,.35);drawBar(n.m,yt,yb,col,n.v,n.f,label(n.m));
+      const mine=userHand(n.h);let col=colOf(n.m,n.v||.7,n.h);if(S.velShade!==false&&n.v!=null&&S.colorMode!=='vel'&&col[0]==='#')col=mix('#14110e',col,.4+.6*Math.min(1,n.v/.78));if(n.hit)col=shade(col,.35);if(n.mk)col=n.mk==='bad'?'#e5484d':'#e040fb';drawBar(n.m,yt,yb,col,n.v,n.f,label(n.m));
+      if(typeof FX!=='undefined'&&FX.sel===n){c.save();c.strokeStyle='#fff';c.lineWidth=3*sc;c.setLineDash([6*sc,4*sc]);rr(c,x[n.m]-2*sc,yt-2*sc,(isBlack(n.m)?w[n.m]:ww)+4*sc,yb-yt+4*sc,S.round*sc);c.stroke();c.restore();c.fillStyle='#fff';c.fillRect(x[n.m]+(isBlack(n.m)?w[n.m]:ww)/2-10*sc,yt-3*sc,20*sc,4*sc)}
       if(mine&&!n.hit&&SONG.need.has(n.m)){c.strokeStyle='#fff';c.lineWidth=2*sc*1.4;rr(c,x[n.m],yt,w[n.m],yb-yt,S.round*sc);c.stroke()}}}
   else{for(let i=trails.length-1;i>=0;i--){const n=trails[i],yb=kbTop-(now-n.t1)*spd;if(yb<0){trails.splice(i,1);continue}drawBar(n.m,kbTop-(now-n.t0)*spd,yb,n.col,n.vel,0,label(n.m))}
     live.forEach(n=>drawBar(n.m,kbTop-(now-n.t0)*spd,kbTop,n.col,n.vel,0,label(n.m)))}
@@ -2575,6 +2601,10 @@ function frameBody(){if(!$('#studio.show')&&!REC.on&&!EXP.on){const now=T();if(w
   if(songMode)drawPedal(c,kbTop,spd,sc);drawDyn(c,kbTop,x,w,ww,sc);
   if(S.parts){c.globalCompositeOperation=light?'source-over':'lighter';for(let i=parts.length-1;i>=0;i--){const p=parts[i];const k=dt*60;p.x+=p.vx*sc*1.6*k;p.y+=p.vy*sc*1.6*k;p.vy+=.02*k;p.l-=.018*k;if(p.l<=0){parts.splice(i,1);continue}c.globalAlpha=p.l;c.fillStyle=p.col;c.beginPath();c.arc(p.x,p.y,p.r*sc*1.6,0,6.283);c.fill()}c.globalAlpha=1;c.globalCompositeOperation='source-over';
     if((frameN+=dt*60)>=3){frameN=0;live.forEach(n=>{if(n.m>=G.lo&&n.m<=G.hi)burst(n.m,n.col,1)})}}
+  if(typeof FX!=='undefined'&&FX.on&&FX.ask){const a=FX.ask,pin=(m,col,lab)=>{if(m==null||m<G.lo||m>G.hi)return;const kw=isBlack(m)?w[m]:ww,cx=x[m]+kw/2,y=kbTop-(isBlack(m)?34:28)*sc;
+      c.save();c.fillStyle=col;c.beginPath();c.moveTo(cx,y);c.lineTo(cx-9*sc,y-14*sc);c.lineTo(cx+9*sc,y-14*sc);c.closePath();c.fill();c.font=`700 ${16*sc}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='bottom';c.fillText(lab,cx,y-17*sc);
+      c.strokeStyle=col;c.lineWidth=2*sc;c.beginPath();c.moveTo(cx,y);c.lineTo(cx,kbTop);c.stroke();c.restore()};
+    if(a.kind==='extra'){pin(a.m,a.conf==='high'?'#e5484d':'#e040fb',a.name);if(a.fix.do==='replace')pin(a.fix.m,'#3fbf74',a.fix.name)}else if(a.kind==='missed')pin(a.m,'#3fbf74',a.name)}
   if(S.hitFx!=='none'){const cols=[];live.forEach(n=>{if(n.m>=G.lo&&n.m<=G.hi)cols.push(n)});if(songMode)SONG.sounding.forEach((e,m)=>{if(!live.has(m)&&m>=G.lo&&m<=G.hi)cols.push({m,col:colOf(m,.7,SONG.keyH&&SONG.keyH.get(m)),t0:now})});
     c.globalCompositeOperation=light?'source-over':'lighter';cols.forEach(n=>{const cx=x[n.m]+(isBlack(n.m)?w[n.m]:ww)/2,age=Math.min(1,(now-(n.t0||now))/0.35),col=n.col&&n.col[0]==='#'?n.col:S.c1;
       if(S.hitFx==='beam'){const H=kbTop*.55,g=c.createLinearGradient(0,kbTop,0,kbTop-H);g.addColorStop(0,hexA(col,.42));g.addColorStop(1,hexA(col,0));c.fillStyle=g;const bw=ww*1.1;c.fillRect(cx-bw/2,kbTop-H,bw,H)}
@@ -2613,6 +2643,12 @@ function drawStaffBox(){const h=[...live.keys()].sort((a,b)=>a-b);const t=h.filt
 const sPtr=new Map();
 const keyAt=(px,py)=>{const r=cv.getBoundingClientRect(),X=(px-r.left)*CW/r.width,Y=(py-r.top)*CH/r.height;if(Y<G.kbTop||Y>G.kbTop+G.kbH)return null;
   if(Y<G.kbTop+G.kbH*.62)for(let m=G.lo;m<=G.hi;m++)if(isBlack(m)&&X>=G.x[m]&&X<=G.x[m]+G.w[m])return m;for(let m=G.lo;m<=G.hi;m++)if(!isBlack(m)&&X>=G.x[m]&&X<G.x[m]+G.ww)return m;return null};
+/* which falling note is under the pointer (for editing a note in «راجع الأغلاط»): its note, and whether you grabbed its top end (its length) */
+function songNoteAt(cx,cy){if(!SONG.notes.length||!G.x)return null;const r=cv.getBoundingClientRect(),k=cv.width/Math.max(1,r.width),px=(cx-r.left)*k,py=(cy-r.top)*k;
+  const {kbTop,x,w,ww,sc}=G,spd=S.speed*sc,st=SONG.time-avLag();if(py>kbTop+4)return null;let best=null;
+  for(const n of SONG.notes){if(n.t-st>kbTop/spd)break;if(n.t+n.d<st-.05)continue;const yb=kbTop-(n.t-st)*spd,yt=yb-n.d*spd,blk=isBlack(n.m),kw=blk?w[n.m]:ww,x0=x[n.m];
+    if(px>=x0-3*sc&&px<=x0+kw+3*sc&&py>=yt-10*sc&&py<=yb+6*sc){const hit={n,edge:py<yt+Math.min(16*sc,(yb-yt)*.35)?'top':'body',k,spd};if(!best||blk)best=hit}}
+  return best}
 cv.addEventListener('pointerdown',e=>{const m=keyAt(e.clientX,e.clientY);if(m==null)return;cv.setPointerCapture(e.pointerId);sPtr.set(e.pointerId,m);BUS.emit('on',m,.8,'mouse')});
 cv.addEventListener('pointermove',e=>{if(!sPtr.has(e.pointerId))return;const m=keyAt(e.clientX,e.clientY),o=sPtr.get(e.pointerId);if(m!=null&&m!==o){BUS.emit('off',o,0,'mouse');sPtr.set(e.pointerId,m);BUS.emit('on',m,.8,'mouse')}});
 const sUp=e=>{const m=sPtr.get(e.pointerId);if(m!=null){sPtr.delete(e.pointerId);BUS.emit('off',m,0,'mouse')}};cv.addEventListener('pointerup',sUp);cv.addEventListener('pointercancel',sUp);
@@ -2671,7 +2707,14 @@ async function stopRec(){REC.on=false;clearInterval(REC.timer);$('#stRec').textC
   const id='r'+Date.now(),d=new Date(),name='تسجيل '+d.toLocaleDateString('ar-SA-u-nu-latn',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('ar-SA-u-nu-latn',{hour:'2-digit',minute:'2-digit'});
   const rec={id,name,dur,ev:REC.ev,inst:ENG?ENG.inst:'piano',hasVid:!!out.video,hasWav:!!out.pcm,lat:S.lat};
   if(out.video)await IDB.put(id+':v',out.video);if(out.pcm)await IDB.put(id+':w',encodeWav([concatF(out.pcm.L),concatF(out.pcm.R)],out.pcm.sr,24));
-  RECS.unshift(rec);saveRecs();renderRecs();msg('انحفظ التسجيل ✓')}
+  if(SONG.notes.length&&!SONG._fx){try{await IDB.put(id+':ref',{name:SONG.name,n:SONG.notes.map(n=>[Math.round(n.t*1000)/1000,n.m,Math.round((n.d||.2)*1000)/1000,n.h||'R'])})}catch(e){}}
+  RECS.unshift(rec);saveRecs();renderRecs();recKeepAsk(rec)}
+/* every take is kept by default; for a few seconds after stopping you can throw it away */
+function recKeepAsk(rec){let b=$('#recKeep');if(!b){b=document.createElement('div');b.id='recKeep';b.className='recKeep';b.setAttribute('role','status');$('#stage').appendChild(b)}
+  b.innerHTML=`<span>انحفظ التسجيل ✓</span><button type="button" data-rk="del">احذفه</button><button type="button" data-rk="ok" aria-label="إخفاء">×</button>`;b.hidden=false;
+  clearTimeout(b._t);b._t=setTimeout(()=>{b.hidden=true},12000);
+  b.onclick=async e=>{const k=e.target.closest('[data-rk]');if(!k)return;b.hidden=true;if(k.dataset.rk!=='del')return;
+    RECS=RECS.filter(x=>x.id!==rec.id);saveRecs();await IDB.del(rec.id+':v');await IDB.del(rec.id+':w');await IDB.del(rec.id+':ref');renderRecs();msg('انحذف التسجيل')}}
 const concatF=arr=>{const n=arr.reduce((s,a)=>s+a.length,0),o=new Float32Array(n);let p=0;arr.forEach(a=>{o.set(a,p);p+=a.length});return o};
 function encodeWav(ch,sr,bits=16){const n=ch[0].length,nc=ch.length,bps=bits/8,buf=new ArrayBuffer(44+n*nc*bps),v=new DataView(buf);let p=0;const ws=s=>{for(const c of s)v.setUint8(p++,c.charCodeAt(0))};
   ws('RIFF');v.setUint32(p,36+n*nc*bps,true);p+=4;ws('WAVEfmt ');v.setUint32(p,16,true);p+=4;v.setUint16(p,1,true);p+=2;v.setUint16(p,nc,true);p+=2;v.setUint32(p,sr,true);p+=4;v.setUint32(p,sr*nc*bps,true);p+=4;v.setUint16(p,nc*bps,true);p+=2;v.setUint16(p,bits,true);p+=2;ws('data');v.setUint32(p,n*nc*bps,true);p+=4;
@@ -2681,9 +2724,10 @@ let RECS=store.get('recs',[]);const saveRecs=()=>{if(!store.set('recs',RECS))toa
 const fmtT=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function renderRecs(){const el=$('#stRecs');if(!RECS.length){el.innerHTML='<p class="note">ما عندك تسجيلات للحين. اضغط ● سجّل فوق.</p>';return}
   el.innerHTML=RECS.map(r=>`<div class="r" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><span class="note">${fmtT(r.dur)} · ${r.ev.filter(e=>e[1]===1).length} نوتة${r.hasWav?' · صوت خارجي':''}${r.hasVid?' · فيديو':''}</span>
-  <div class="row"><button data-a="play">▶ أعد</button><button data-a="learn">تعلّمها</button>${r.hasVid?'<button data-a="vid">نزّل الفيديو</button>':''}<button data-a="mp4" title="كل إطار ينرسم بوقته بالضبط ويتشفّر بكرت الشاشة: أنعم وأوضح">فيديو MP4 فائق</button><button data-a="mkvid">${r.hasVid?'فيديو جديد':'اصنع فيديو'}</button>${r.hasWav?'<button data-a="wavx">WAV خارجي</button>':''}<button data-a="wav">WAV</button><button data-a="mid">MIDI</button><button data-a="cloud">ارفعه للجوال</button><button data-a="json">نسخة احتياطية</button><button data-a="ren">تسمية</button><button data-a="del">حذف</button></div></div>`).join('')}
+  <div class="row"><button data-a="play">▶ أعد</button><button data-a="learn">تعلّمها</button><button data-a="fix" title="يشغّل عزفتك ويعلّم الأغلاط، ويطلع لك نسخة نظيفة">راجع الأغلاط</button>${r.hasVid?'<button data-a="vid">نزّل الفيديو</button>':''}<button data-a="mp4" title="كل إطار ينرسم بوقته بالضبط ويتشفّر بكرت الشاشة: أنعم وأوضح">فيديو MP4 فائق</button><button data-a="mkvid">${r.hasVid?'فيديو جديد':'اصنع فيديو'}</button>${r.hasWav?'<button data-a="wavx">WAV خارجي</button>':''}<button data-a="wav">WAV</button><button data-a="mid">MIDI</button><button data-a="cloud">ارفعه للجوال</button><button data-a="json">نسخة احتياطية</button><button data-a="ren">تسمية</button><button data-a="del">حذف</button></div></div>`).join('')}
 $('#stRecs').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.r').dataset.id,r=RECS.find(x=>x.id===id);if(!r)return;const a=b.dataset.a,base=r.name.replace(/[\\/:*?"<>|]/g,'-');
   if(a==='play')replay(r);else if(a==='learn')setSong(recToNotes(r),r.name);
+  else if(a==='fix'){fxStart(r)}
   else if(a==='vid'){const v=await IDB.get(id+':v');if(v)saveFile(base+(v.type.includes('mp4')?'.mp4':'.webm'),v);else toast('الفيديو مو موجود')}
   else if(a==='wavx'){const w=await IDB.get(id+':w');if(w)saveFile(base+'.wav',w);else toast('الصوت مو موجود')}
   else if(a==='wav'){await renderWav(r,base)}else if(a==='mid'){saveFile(base+'.mid',makeMidi(r),'audio/midi')}
@@ -2691,7 +2735,7 @@ $('#stRecs').addEventListener('click',async e=>{const b=e.target.closest('button
   else if(a==='json'){saveFile(base+'.piano.json',JSON.stringify({type:'piano-recording',v:1,rec:r}),'application/json')}
   else if(a==='cloud'){cloudUploadRec(r,base)}
   else if(a==='ren'){const box=b.closest('.r');box.querySelector('b').outerHTML=`<input type="text" value="${esc(r.name)}" aria-label="اسم التسجيل">`;const inp=$('input',box);inp.focus();inp.select();const done=()=>{r.name=inp.value.trim()||r.name;saveRecs();renderRecs()};inp.onblur=done;inp.onkeydown=k=>{if(k.key==='Enter')inp.blur()}}
-  else if(a==='del'){if(b.dataset.sure){RECS=RECS.filter(x=>x.id!==id);saveRecs();IDB.del(id+':v');IDB.del(id+':w');renderRecs()}else{b.dataset.sure=1;b.textContent='متأكد؟';setTimeout(()=>{if(b.isConnected){b.textContent='حذف';delete b.dataset.sure}},3000)}}});
+  else if(a==='del'){if(b.dataset.sure){RECS=RECS.filter(x=>x.id!==id);saveRecs();IDB.del(id+':v');IDB.del(id+':w');IDB.del(id+':ref');renderRecs()}else{b.dataset.sure=1;b.textContent='متأكد؟';setTimeout(()=>{if(b.isConnected){b.textContent='حذف';delete b.dataset.sure}},3000)}}});
 function recToNotes(r){const open=new Map(),out=[];r.ev.forEach(([t,k,m,v])=>{if(k===1)open.set(m,{m,t:t/1000+1,v:v/127});else if(k===0&&open.has(m)){const n=open.get(m);n.d=Math.max(.06,t/1000+1-n.t);n.h=m<S.split?'L':'R';out.push(n);open.delete(m)}});open.forEach(n=>{n.d=.5;n.h=n.m<S.split?'L':'R';out.push(n)});return out}
 let playTim=[];function replay(r,onEnd){playTim.forEach(clearTimeout);playTim=[];[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'play'));
   r.ev.forEach(([t,k,a,v])=>playTim.push(setTimeout(()=>{if(k===1)BUS.emit('on',a,v/127,'play');else if(k===0)BUS.emit('off',a,0,'play');else BUS.emit('pedal',!!a,0,'play')},t+200)));
@@ -2962,7 +3006,7 @@ $('#tnWidth').addEventListener('input',()=>{if(ENG)ENG.setStereo()});$('#tnFlip'
   const tryPick=()=>{const o=EXT.pick();if(!o)return false;if(MIDI.outSel===o.id){MIDI.outSel='';store.set('midiOut','')}if(!settingsSound.on){settingsSound.on=true;store.set('sound',settingsSound);const c=$('#stSnd');if(c)c.checked=true}
     const was=EXT.on&&EXT.port===o.id;EXT.set(true,o.id);waiting=false;ui();if(!was){toast('وصلنا بـ '+o.name+' ✓ لو سمعت الكورد من نوار يعني كل شي تمام');setTimeout(test,250)}return true};
   MIDI.listeners.push(()=>{if(waiting)tryPick();ui()});EXT.listeners.push(ui);
-  $('#extGo').onclick=async()=>{if(!MIDI.access){const ok=await MIDI.connect();if(!ok){$('#extState').textContent='المتصفح ما سمح بالميدي';return}}waiting=true;if(!tryPick())ui()};
+  $('#extGo').onclick=async()=>{if(!MIDI.access){$('#extState').textContent='أفتح الميدي…';const ok=await MIDI.connect();if(!ok){$('#extState').textContent='المتصفح ما سمح بالميدي';return}}waiting=true;if(!tryPick())ui()};
   $('#extTest').onclick=test;$('#extOff').onclick=()=>{waiting=false;EXT.set(false);ui();toast('رجع صوت البرنامج')};
   if(EXT.on&&!MIDI.access)MIDI.connect().then(()=>{if(!EXT.out())tryPick();ui()});ui()})();
 let rackBusy=null;const liveRackStruct=()=>{store.set('sound',settingsSound);if(ENG){clearTimeout(rackBusy);rackBusy=setTimeout(()=>ENG.setRack(settingsSound.rack),60)}};
@@ -6785,24 +6829,27 @@ function castPaint(full){const d=$('#castDlg');if(!d||!d.open)return;const a=cas
       <p class="note" id="castErr"></p></section><div class="dlgFoot"><button type="button" class="pri" id="castGo">شغّلها</button></div>`;
     d.querySelector('#castGo').onclick=castStart;return}
   const i=CAST.info||{urls:[]},u=i.urls[0],tabs=`<div class="seg castTabs" role="tablist">${[['screen','شاشة الآيباد'],['vids','مقاطعي على الجوال']].map(([v,l])=>`<button type="button" role="tab" data-ctab="${v}" class="${CAST.tab===v?'sel':''}" aria-selected="${CAST.tab===v}">${l}</button>`).join('')}</div>`;
-  if(CAST.tab==='vids'){const V=CAST.vids||{list:[]},n=V.list.length,old=typeof RECS!=='undefined'?RECS.filter(r=>r.hasVid&&!r.vMoved).length:0;
+  if(CAST.tab==='vids'){const V=CAST.vids||{list:[]},n=V.pick?V.list.filter(x=>x.ph).length:V.list.length,old=typeof RECS!=='undefined'?RECS.filter(r=>r.hasVid&&!r.vMoved).length:0;
     body.innerHTML=tabs+`<section class="castMain"><div class="castQR">${u&&u.vids?QR.svg(u.vids,200):''}</div><div class="castSide">
       <h3>صوّر الكود بكاميرا جوالك</h3><p class="castUrl ltr">${u&&u.vids?esc(u.vids):u?'حدّث تطبيق الكمبيوتر (2.3.0) عشان تشتغل هذي':'ما لقيت شبكة: تأكد إن الكمبيوتر متصل بالواي فاي أو بالكيبل'}</p>
       <div class="row"><button type="button" id="castCopyV">انسخ الرابط</button><button type="button" id="castOpenDir">افتح المجلد</button></div>
-      <p class="castSt">${n?`فيه <b>${n}</b> ${n>=3&&n<=10?'مقاطع':'مقطع'} جاهز للتنزيل`:'ما فيه مقاطع للحين'}</p>
-      <p class="note">كل فيديو تسجله أو تصدّره ينحفظ تلقائي في مجلد <b>Piano Studio</b> داخل «الفيديوهات»، ويطلع في الصفحة هذي.</p></div></section>
+      <p class="castSt">${n?`فيه <b>${n}</b> ${n>=3&&n<=10?'مقاطع':'مقطع'} ${V.pick?'في جوالك':'جاهز للتنزيل'}`:V.pick?'ما اخترت مقاطع للجوال':'ما فيه مقاطع للحين'}</p>
+      <p class="note">${V.pick?'كل فيديو تسجله أو تصدّره ينحفظ في مجلد <b>Piano Studio</b> داخل «الفيديوهات». يطلع في جوالك بس اللي تختاره تحت.':'كل فيديو تسجله أو تصدّره ينحفظ تلقائي في مجلد <b>Piano Studio</b> داخل «الفيديوهات»، ويطلع في الصفحة هذي.'}</p></div></section>
+    ${V.pick?`<section><h3>وش يطلع في الجوال؟</h3>${V.list.length?`<div class="castPick">${V.list.slice(0,60).map(x=>`<label class="castPickRow"><input type="checkbox" data-vph="${esc(x.n)}" ${x.ph?'checked':''}><span class="castPickN">${esc(x.n)}</span><small>${(x.s/1048576).toFixed(x.s>1e8?0:1)} MB · ${new Date(x.t).toLocaleDateString('ar-SA-u-nu-latn',{day:'numeric',month:'short'})}</small></label>`).join('')}</div>`:'<p class="note">ما فيه مقاطع في المجلد للحين.</p>'}</section>`:''}
     ${old?`<section><h3>تسجيلات قديمة فيها فيديو</h3><p class="note">عندك ${old} تسجيل قديم محفوظ داخل التطبيق بس. انقلها للمجلد عشان تطلع في جوالك.</p><div class="row"><button type="button" id="castMoveOld">انقلها</button></div></section>`:''}
     <section><h3>في الآيفون</h3><p class="note">اضغط «تنزيل»، وبعدها افتح تطبيق <b>الملفات</b> ← <b>التنزيلات</b> ← المقطع ← زر المشاركة ← <b>حفظ الفيديو</b>، ويصير في الصور.</p></section>
     <div class="dlgFoot"><button type="button" id="castStop">وقّف الاثنين</button></div>`;
     castTabWire(d,a);d.querySelector('#castCopyV').onclick=async()=>{try{await navigator.clipboard.writeText(u.vids);toast('انسخ الرابط ✓')}catch(e){}};
     d.querySelector('#castOpenDir').onclick=()=>{try{window.pianoApp.vids.open()}catch(e){}};
     const mv=d.querySelector('#castMoveOld');if(mv)mv.onclick=()=>vidsMoveOld(mv);
+    d.querySelectorAll('[data-vph]').forEach(cb=>cb.onchange=async()=>{try{await window.pianoApp.vids.share(cb.dataset.vph,cb.checked);const x=V.list.find(v=>v.n===cb.dataset.vph);if(x)x.ph=cb.checked;
+      const st=d.querySelector('.castSt'),k=V.list.filter(v=>v.ph).length;if(st)st.innerHTML=k?`فيه <b>${k}</b> ${k>=3&&k<=10?'مقاطع':'مقطع'} في جوالك`:'ما اخترت مقاطع للجوال'}catch(e){toast('ما قدرت أغيّرها')}});
     d.querySelector('#castStop').onclick=async()=>{try{await a.stop()}catch(e){}CAST.on=false;castUnwire();castLive();castPaint()};return}
   body.innerHTML=tabs+`<section class="castMain"><div class="castQR">${u?QR.svg(u.url,200):''}</div><div class="castSide">
       <h3>صوّر الكود بكاميرا الآيباد</h3><p class="castUrl ltr">${u?esc(u.url):'ما لقيت شبكة: تأكد إن الكمبيوتر متصل بالواي فاي أو بالكيبل'}</p>
       <div class="row"><button type="button" id="castCopy">انسخ الرابط</button><button type="button" id="castNew" title="الرابط القديم يوقف">رابط جديد</button></div>
       <p class="castSt" id="castSt">${castStTxt()}</p>
-      <p class="note">من Safari: زر المشاركة ← <b>إضافة إلى الشاشة الرئيسية</b>، وتصير مثل تطبيق وتفتح على طول.</p></div></section>
+      <p class="note">${i.local?'أول مرة بس: صوّر الكود. الصفحة تنتقل لحالها للعنوان الثابت <span class="ltr">piano.local</span>. بعدها من Safari: زر المشاركة ← <b>إضافة إلى الشاشة الرئيسية</b>. من بعدها تفتحه بضغطة، حتى لو تغيّر عنوان الكمبيوتر.':'من Safari: زر المشاركة ← <b>إضافة إلى الشاشة الرئيسية</b>، وتصير مثل تطبيق وتفتح على طول.'}</p></div></section>
     <section><h3>طريقة العرض</h3><div class="seg" data-cseg="castView">${[['draw','الآيباد يرسمه بنفسه','أوضح وأسرع، الاستوديو بس'],['mirror','صورة من الشاشة','أي شي على الشاشة']].map(([v,l,s])=>`<button type="button" data-v="${v}" class="${(S.castView||'draw')===v?'sel':''}"><b>${l}</b><small>${s}</small></button>`).join('')}</div>
       <p class="note">${(S.castView||'draw')==='draw'?'الآيباد يشغّل الاستوديو عنده بدقته الكاملة وسرعته (60 فريم أو أكثر)، والكمبيوتر يرسل له بس النوتات ووين وصلت الأغنية. لو الآيباد فاتح الصفحة قبل، حدّثها.':'الكمبيوتر يصوّر الشاشة ويرسل صور. ينفع لو تبي تعرض شي غير الاستوديو.'}</p></section>
     ${(S.castView||'draw')==='mirror'?`<section><h3>وش يطلع على الآيباد؟</h3><div class="seg" data-cseg="castMode">${[['stage','الاستوديو بس','النوتات والبيانو واليدين'],['window','التطبيق كامل','كل اللي على الشاشة']].map(([v,l,s])=>`<button type="button" data-v="${v}" class="${(S.castMode||'stage')===v?'sel':''}"><b>${l}</b><small>${s}</small></button>`).join('')}</div></section>
@@ -6827,7 +6874,7 @@ async function vidsMoveOld(btn){const todo=RECS.filter(r=>r.hasVid&&!r.vMoved);b
   for(const r of todo){try{const v=await IDB.get(r.id+':v');if(v){await saveFile(r.name.replace(/[\\/:*?"<>|]/g,'-')+(v.type.includes('mp4')?'.mp4':'.webm'),v);n++}r.vMoved=true}catch(e){}btn.textContent=`أنقل… ${n}/${todo.length}`;await new Promise(z=>setTimeout(z,400))}
   saveRecs();toast(`انتقل ${n} مقطع ✓`);setTimeout(async()=>{await vidsRefresh();castPaint()},800)}
 (()=>{const b=$('#stCast');if(b)b.onclick=()=>castDialog('screen');const v=$('#stVidsPhone');if(v)v.onclick=()=>castDialog('vids');castBoot();
-  const V=window.pianoApp&&window.pianoApp.vids;if(V&&V.onSaved)V.onSaved(x=>{if(!x||!x.ok)return;toast(CAST.on?'انحفظ في «مقاطعي» ✓ تقدر تنزله على جوالك':'انحفظ في مجلد Piano Studio ✓');vidsRefresh().then(()=>{const d=$('#castDlg');if(d&&d.open&&CAST.tab==='vids')castPaint()})})})();
+  const V=window.pianoApp&&window.pianoApp.vids;if(V&&V.onSaved)V.onSaved(x=>{if(!x||!x.ok)return;toast(CAST.vids&&CAST.vids.pick?'انحفظ في مجلد Piano Studio ✓ عشان يطلع في جوالك، علّمه من «المقاطع على الجوال»':CAST.on?'انحفظ في «مقاطعي» ✓ تقدر تنزله على جوالك':'انحفظ في مجلد Piano Studio ✓');vidsRefresh().then(()=>{const d=$('#castDlg');if(d&&d.open&&CAST.tab==='vids')castPaint()})})})();
 
 /* ---------- colour picker: a colour map, a hue strip, the #hex number, swatches, recent colours and an eyedropper.
    It takes over every <input type="color"> in the app (also ones made later), so all colour choices look and work the same. ---------- */
@@ -6927,6 +6974,308 @@ if(VIEW)(()=>{const H=document.documentElement;H.classList.add('viewMode');windo
   /* keep the screen on where Safari allows it, and a tap brings up a small bar */
   document.addEventListener('pointerdown',()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}},{once:true});
 })();
+
+/* ---------- «راجع عزفتي»: the engine that finds wrong presses in a take (no DOM here; tools/pfix/pfix.py is its twin) ----------
+   take = {notes:[{id,t,off,d,m,v}], ped:[[t,on]]}   ref = {notes:[{b,d,m,h}]} (b in beats or seconds: only the order matters)
+   Each case: {kind:'extra'|'missed'|'pedal', conf:'high'|'mid'|'low'|'info', t, m, fix:{do:'delete'|'replace'|'add'|'repedal'|'drop', ...}}
+   'high' = marked and accepted while the take plays on; 'mid' = the take stops and asks. */
+const FIXE=(()=>{
+const NAMES=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];const nname=m=>NAMES[m%12]+(Math.floor(m/12)-1);
+const median=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),k=s.length>>1;return s.length%2?s[k]:(s[k-1]+s[k])/2};
+const lowerBound=(a,x)=>{let lo=0,hi=a.length;while(lo<hi){const mid=(lo+hi)>>1;if(a[mid]<x)lo=mid+1;else hi=mid}return lo};
+function takeGroups(notes,win=.035){const s=[...notes].sort((a,b)=>a.t-b.t||a.m-b.m),G=[];
+  s.forEach(n=>{const g=G[G.length-1];if(g&&n.t-g.t0<win)g.n.push(n);else G.push({t0:n.t,n:[n]})});
+  G.forEach(g=>{g.t=g.n.reduce((a,n)=>a+n.t,0)/g.n.length;g.ps=[...new Set(g.n.map(n=>n.m))].sort((a,b)=>a-b)});return G}
+function refGroups(notes){const G=[];notes.forEach(n=>{const g=G[G.length-1];if(g&&Math.abs(n.b-g.b)<1e-6)g.n.push(n);else G.push({b:n.b,n:[n]})});
+  G.forEach(g=>{g.ps=[...new Set(g.n.map(n=>n.m))].sort((a,b)=>a-b)});return G}
+/* pitch sets as 4×32-bit masks */
+const mask=ps=>{const k=new Uint32Array(4);ps.forEach(m=>{k[m>>5]|=1<<(m&31)});return k};
+const pop=x=>{x-=(x>>>1)&0x55555555;x=(x&0x33333333)+((x>>>2)&0x33333333);return(((x+(x>>>4))&0xF0F0F0F)*0x1010101)>>>24};
+function costRow(a,na,RM,RN,out){for(let j=0;j<RN.length;j++){const b=RM[j];const i=pop(a[0]&b[0])+pop(a[1]&b[1])+pop(a[2]&b[2])+pop(a[3]&b[3]);out[j]=1-2*i/Math.max(1,na+RN[j])}}
+/* subsequence DTW over one window of take groups; steps (1,1) (1,2) (2,1) and a penalised (1,0) */
+function sdtw(C,n,m){const INF=1e9,D=[],L=[],P=[];D[0]=Float64Array.from(C[0]);L[0]=new Float64Array(m).fill(1);P[0]=new Int8Array(m);
+  for(let i=1;i<n;i++){const d=new Float64Array(m).fill(INF),l=new Float64Array(m).fill(1),p=new Int8Array(m);
+    for(let j=0;j<m;j++){let best=INF,bl=1,bk=3,c,ln;
+      if(j>=1){c=D[i-1][j-1];ln=L[i-1][j-1];if(c/ln<best/bl){best=c;bl=ln;bk=0}}
+      if(j>=2){c=D[i-1][j-2]+C[i][j-1];ln=L[i-1][j-2]+1;if(c/ln<best/bl){best=c;bl=ln;bk=1}}
+      if(i>=2&&j>=1){c=D[i-2][j-1]+C[i-1][j];ln=L[i-2][j-1]+1;if(c/ln<best/bl){best=c;bl=ln;bk=2}}
+      c=D[i-1][j]+.3;ln=L[i-1][j];if(c/ln<best/bl){best=c;bl=ln;bk=3}
+      d[j]=best+C[i][j];l[j]=bl+1;p[j]=bk}
+    D[i]=d;L[i]=l;P[i]=p}
+  let j=0,bv=INF;for(let k=0;k<m;k++){const v=D[n-1][k]/L[n-1][k];if(v<bv){bv=v;j=k}}
+  const path=new Map();let i=n-1;while(i>=0){path.set(i,j);if(i===0)break;const k=P[i][j];
+    if(k===0){i--;j--}else if(k===1){i--;j-=2}else if(k===2){path.set(i-1,Math.max(0,j-1));i-=2;j--}else i--;j=Math.max(j,0)}
+  return {path,cost:bv}}
+function align(TG,RG,W=40,step=20){const RM=RG.map(g=>mask(g.ps)),RN=RG.map(g=>g.ps.length),m=RG.length,n=TG.length;
+  const C=TG.map(g=>{const r=new Float32Array(m);costRow(mask(g.ps),g.ps.length,RM,RN,r);return r});
+  const best=new Map();const starts=[];for(let s=0;s<=Math.max(0,n-W);s+=step)starts.push(s);if(!starts.length)starts.push(0);if(starts[starts.length-1]+W<n)starts.push(Math.max(0,n-W));
+  starts.forEach(s=>{const e=Math.min(n,s+W),{path,cost}=sdtw(C.slice(s,e),e-s,m);
+    path.forEach((j,i)=>{const gi=s+i,centr=Math.abs(i-(e-s)/2),o=best.get(gi);if(!o||cost<o.c||(cost===o.c&&centr<o.z))best.set(gi,{j,c:cost,z:centr})})});
+  return {map:best,C}}
+function makeMap(pairs){if(pairs.length<2)return null;const P=[...pairs].sort((a,b)=>a[0]-b[0]),bs=P.map(p=>p[0]),tt=P.map(p=>p[1]);
+  const fit=(x,y)=>{const n=x.length,mx=x.reduce((a,b)=>a+b,0)/n,my=y.reduce((a,b)=>a+b,0)/n;let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2}const a=sxx>1e-12?sxy/sxx:0;return [a,my-a*mx]};
+  return b=>{const k=lowerBound(bs,b),lo=Math.max(0,k-8),hi=Math.min(bs.length,k+8);let x=bs.slice(lo,hi),y=tt.slice(lo,hi);
+    if(Math.max(...x)-Math.min(...x)<1e-6)return median(y);let a,c;
+    for(let it=0;it<2;it++){[a,c]=fit(x,y);const r=x.map((xx,i)=>Math.abs(y[i]-(a*xx+c))),thr=Math.max(.12,median(r)*3),keep=r.map(v=>v<thr);const nk=keep.filter(Boolean).length;
+      if(nk<3||nk===keep.length)break;x=x.filter((_,i)=>keep[i]);y=y.filter((_,i)=>keep[i])}
+    return a*b+c}}
+function analyze(take,ref){const notes=take.notes;notes.forEach(n=>{delete n.ref;delete n.rj});
+  const TG=takeGroups(notes),RG=refGroups(ref.notes);if(!TG.length||!RG.length)return {cases:[],matched:0,total:notes.length,fit:0};
+  const {map,C}=align(TG,RG);TG.forEach((g,i)=>{const a=map.get(i);g.j=a?a.j:null;g.lc=a?C[i][a.j]:1});
+  TG.forEach((g,i)=>{let s=0,c=0;for(let k=Math.max(0,i-6);k<Math.min(TG.length,i+7);k++){s+=TG[k].lc;c++}g.rel=1-s/c});
+  /* passes: a jump back (repeat, restart) or far ahead (skip) starts a new one */
+  let passes=[],cur=[];TG.forEach((g,i)=>{if(g.j==null)return;if(cur.length){const pj=TG[cur[cur.length-1]].j;if(g.j<pj-4||g.j>pj+30){passes.push(cur);cur=[]}}cur.push(i)});if(cur.length)passes.push(cur);
+  const merged=[];passes.forEach(p=>{if(merged.length&&p.length<4)merged[merged.length-1].push(...p);else merged.push(p)});passes=merged;
+  const vmed=median(notes.map(n=>n.v)),byId=new Map(notes.map(n=>[n.id,n]));const missed=[];
+  passes.forEach(P=>{const js=P.map(i=>TG[i].j),j0=Math.max(0,Math.min(...js)-1),j1=Math.min(RG.length-1,Math.max(...js)+1);const pn=P.flatMap(i=>TG[i].n);let used=new Set();
+    for(const radius of [0,1,2,3])P.forEach(i=>{const g=TG[i];g.n.forEach(n=>{if(n.ref)return;for(const dj of radius?[-radius,radius]:[0]){const j=g.j+dj;if(j<0||j>=RG.length)continue;
+      const hit=RG[j].n.find(r=>r.m===n.m&&!used.has(r));if(hit){used.add(hit);n.ref=hit;n.rj=j;break}}})});
+    const first=new Set(pn.filter(n=>n.ref).map(n=>n.ref.b+'|'+n.ref.m+'|'+n.id));
+    const f=makeMap(pn.filter(n=>n.ref).map(n=>[n.ref.b,n.t]));pn.forEach(n=>{delete n.ref;delete n.rj});if(!f)return;
+    const byM=new Map();pn.forEach(n=>{if(!byM.has(n.m))byM.set(n.m,[]);byM.get(n.m).push(n)});const cand=[],teOf=new Map();
+    for(let j=j0;j<=j1;j++)RG[j].n.forEach(r=>{const te=f(r.b);teOf.set(r,te);(byM.get(r.m)||[]).forEach(n=>{const dt=Math.abs(n.t-te);if(dt<.35){const pen=(n.d<.09&&n.v<.6*vmed)?.04:0,bonus=first.has(r.b+'|'+r.m+'|'+n.id)?.12:0;cand.push([dt+pen-bonus,r,n,j])}})});
+    cand.sort((a,b)=>a[0]-b[0]);used=new Set();const takenN=new Set();cand.forEach(([,r,n,j])=>{if(used.has(r)||takenN.has(n))return;used.add(r);takenN.add(n);n.ref=r;n.rj=j});
+    const tA=Math.min(...pn.map(n=>n.t))-.1,tB=Math.max(...pn.map(n=>n.t))+.1;const allr=[];for(let j=j0;j<=j1;j++)RG[j].n.forEach(r=>allr.push([teOf.get(r),r.h,used.has(r)]));
+    for(let j=j0;j<=j1;j++)RG[j].n.forEach(r=>{if(used.has(r))return;const te=teOf.get(r);if(te<tA||te>tB)return;
+      const same=allr.filter(([t2,h2])=>h2===r.h&&Math.abs(t2-te)<2),frac=same.filter(x=>x[2]).length/Math.max(1,same.length);
+      missed.push({m:r.m,b:r.b,d:r.d,h:r.h,t:te,j,arr:frac<.8})})});
+  const ts=notes.map(n=>n.t),gof=new Map();TG.forEach(g=>g.n.forEach(n=>gof.set(n.id,g)));const cases=[];
+  notes.filter(n=>!n.ref).forEach(n=>{const lo=lowerBound(ts,n.t-.08),hi=lowerBound(ts,n.t+.08001),near=[];for(let k=lo;k<hi;k++)if(notes[k]!==n)near.push(notes[k]);
+    const nearOk=near.filter(x=>x.ref),g=gof.get(n.id),reasons=[];let score=0,fix=null,sub=null;
+    missed.forEach(mm=>{if(mm.used!=null||mm.t==null)return;if(Math.abs(mm.m-n.m)<=2&&Math.abs(mm.t-n.t)<.18&&(!sub||Math.abs(mm.t-n.t)<Math.abs(sub.t-n.t)))sub=mm});
+    if(sub){reasons.push('sub');score+=3;fix={do:'replace',m:sub.m,name:nname(sub.m)};sub.used=n.id}
+    if(nearOk.some(x=>[1,2].includes(Math.abs(x.m-n.m)))){reasons.push('neighbour');score+=2}
+    if(notes.some(x=>x.m===n.m&&n.t-x.t>0&&n.t-x.t<.15)){reasons.push('double');score+=2}
+    if(n.d<.09){reasons.push('short');score+=1}if(n.v<.6*vmed){reasons.push('soft');score+=1}
+    const oct=nearOk.some(x=>Math.abs(x.m-n.m)===12);if(oct)reasons.push('octave');
+    const lo2=lowerBound(ts,n.t-2),hi2=lowerBound(ts,n.t+2.0001);let tot=0,ok=0;for(let k=lo2;k<hi2;k++)if(notes[k]!==n){tot++;if(notes[k].ref)ok++}const frac=ok/Math.max(1,tot);
+    if(frac>=.85&&score<2){reasons.push('alone');score=2}if(g.rel<.45)reasons.push('unsure');
+    let conf=score>=3&&g.rel>=.45&&frac>=.6?'high':score>=2?'mid':'low';if(oct&&!sub&&score<3)conf='low';
+    cases.push({kind:'extra',note:n.id,m:n.m,name:nname(n.m),t:n.t,d:n.d,v:n.v,reasons,conf,g:g,fix:fix||{do:'delete'}})});
+  const subsByG=new Map();cases.forEach(c=>{if(c.reasons.includes('sub')){if(!subsByG.has(c.g))subsByG.set(c.g,[]);subsByG.get(c.g).push(c)}});
+  subsByG.forEach(cs=>{if(cs.length>=3)cs.forEach(c=>{c.conf='mid';c.reasons.push('chord')})});cases.forEach(c=>delete c.g);
+  const tF=notes[0].t-.1,tL=notes[notes.length-1].t+.1;
+  missed.forEach(mm=>{if(mm.used!=null||mm.t==null||mm.t<tF||mm.t>tL||mm.arr)return;cases.push({kind:'missed',m:mm.m,name:nname(mm.m),t:mm.t,b:mm.b,d:mm.d,h:mm.h,conf:'info',fix:{do:'add'}})});
+  cases.sort((a,b)=>a.t-b.t);const matched=notes.filter(n=>n.ref).length;return {cases,matched,total:notes.length,fit:matched/Math.max(1,notes.length)}}
+/* no reference: only the clear slips */
+function heuristic(take){const notes=take.notes,ts=notes.map(n=>n.t),vmed=median(notes.map(n=>n.v)),cases=[];
+  notes.forEach(n=>{const lo=lowerBound(ts,n.t-.06),hi=lowerBound(ts,n.t+.06001),near=[];for(let k=lo;k<hi;k++)if(notes[k]!==n)near.push(notes[k]);
+    const nb=near.filter(x=>[1,2].includes(Math.abs(x.m-n.m))&&x.v>n.v*1.4),reasons=[];let score=0;
+    if(nb.length){reasons.push('neighbour');score+=2}if(n.d<.09){reasons.push('short');score+=1}if(n.v<.55*vmed){reasons.push('soft');score+=1}
+    if(notes.some(x=>x.m===n.m&&n.t-x.t>0&&n.t-x.t<.08)){reasons.push('double');score+=2}
+    if(score>=3){const strong=nb.length&&n.d<.07&&n.v<.4*Math.max(...nb.map(x=>x.v));cases.push({kind:'extra',note:n.id,m:n.m,name:nname(n.m),t:n.t,d:n.d,v:n.v,reasons,conf:strong?'high':'mid',fix:{do:'delete'}})}});
+  return {cases,matched:null,total:notes.length,fit:null}}
+/* pedal: a tap (down for a blink) and a blur (held through a bass step, old notes clashing a semitone with the new chord) */
+function pedal(take){const ped=[...take.ped].sort((a,b)=>a[0]-b[0]),notes=[...take.notes].sort((a,b)=>a.t-b.t),spans=[];let down=null;
+  ped.forEach(([t,v])=>{if(v&&down==null)down=t;else if(!v&&down!=null){spans.push([down,t]);down=null}});if(down!=null)spans.push([down,notes.length?notes[notes.length-1].off:down+1]);
+  const cases=[];spans.forEach(([a,b])=>{if(b-a<.05)cases.push({kind:'pedal',what:'tap',t:a,conf:'mid',fix:{do:'drop',down:a,up:b}})});
+  const G=takeGroups(notes);spans.forEach(([a,b])=>{let last=a,bass=null;G.forEach(g=>{if(!(g.t>a+.12&&g.t<b-.08))return;const lo=g.ps[0];if(bass==null){bass=lo;return}
+    if(lo>=60||lo%12===bass%12)return;
+    const rel=notes.filter(n=>n.t>=last-.02&&n.t<g.t-.05&&n.off<g.t-.03),old=new Set(rel.map(n=>n.m%12)),oldBass=new Set(rel.filter(n=>n.m<60&&n.m<=bass+7).map(n=>n.m%12));
+    const nw=new Set(notes.filter(n=>n.t>=g.t-.02&&n.t<g.t+.3).map(n=>n.m%12));let clash=0;old.forEach(x=>nw.forEach(y=>{if([1,11].includes(((x-y)%12+12)%12))clash++}));
+    const bclash=[...oldBass].some(x=>[1,11,2,10].includes(((x-lo)%12+12)%12));
+    if(bclash&&clash>=2&&g.t-last>1&&nw.size>=2){cases.push({kind:'pedal',what:'blur',t:g.t,clash,conf:'mid',fix:{do:'repedal',up:g.t-.01,down:g.t+.08}});last=g.t}
+    bass=lo})});return cases.sort((a,b)=>a.t-b.t)}
+
+/* ---- the wrong-press model (no reference needed): features mirror tools/pfix/feats.py, trees from tools/pfix/fit_model.py ---- */
+const KMAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],KMIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+const corr=(a,b)=>{const n=a.length,ma=a.reduce((x,y)=>x+y,0)/n,mb=b.reduce((x,y)=>x+y,0)/n;let sab=0,saa=0,sbb=0;for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);saa+=(a[i]-ma)**2;sbb+=(b[i]-mb)**2}return saa>0&&sbb>0?sab/Math.sqrt(saa*sbb):NaN};
+const roll=(P,r)=>P.map((_,i)=>P[((i-r)%12+12)%12]);
+function feats(notes){const n=notes.length,T=notes.map(x=>x.t),D=notes.map(x=>x.d),M=notes.map(x=>x.m),V=notes.map(x=>+x.v),OFF=T.map((t,i)=>t+D[i]);const F=[];
+  const G=[];let cur=[],t0=null;T.forEach((t,i)=>{if(cur.length&&t-t0<.035)cur.push(i);else{if(cur.length)G.push(cur);cur=[i];t0=t}});if(cur.length)G.push(cur);
+  const gof=new Int32Array(n);G.forEach((g,gi)=>g.forEach(i=>gof[i]=gi));const top=G.map(g=>Math.max(...g.map(i=>M[i])));
+  const ctx=new Map(),keys=G.map((g,gi)=>{if(gi>=3&&gi+3<G.length){const k=top.slice(gi-3,gi).concat(top.slice(gi+1,gi+4)).join(',');if(!ctx.has(k))ctx.set(k,[]);ctx.get(k).push(gi);return k}return null});
+  const gsets=G.map(g=>new Set(g.map(i=>M[i])));const lastOn=new Map(),lastOff=new Map();
+  for(let i=0;i<n;i++){const t=T[i],m=M[i],v=V[i],d=D[i],f=new Array(19).fill(0);
+    const lo=lowerBound(T,t-1.5),hi=lowerBound(T,t+1.5),idx=[];for(let k=lo;k<hi;k++)if(k!==i)idx.push(k);
+    const vm=idx.length?median(idx.map(k=>V[k])):v,dm=idx.length?median(idx.map(k=>D[k])):d;
+    f[0]=Math.min(d,2);f[1]=Math.log((v+1)/(vm+1));const g=G[gof[i]],others=g.filter(k=>k!==i);f[2]=v/Math.max(Math.max(...g.map(k=>V[k])),1);
+    const lo2=lowerBound(T,t-.06),hi2=lowerBound(T,t+.06),nb=[];for(let k=lo2;k<hi2;k++)if(k!==i&&[1,2].includes(Math.abs(M[k]-m))&&V[k]>=v)nb.push(k);
+    if(nb.length){const k=nb.reduce((a,b)=>Math.abs(T[b]-t)<Math.abs(T[a]-t)?b:a);f[3]=1;f[4]=v/Math.max(V[k],1);f[5]=Math.abs(T[k]-t)}else{f[4]=1;f[5]=.1}
+    f[6]=lastOff.has(m)?Math.min(1,t-lastOff.get(m)):1;f[7]=lastOn.has(m)?Math.min(1,t-lastOn.get(m)):1;lastOn.set(m,t);lastOff.set(m,OFF[i]);
+    const lo3=lowerBound(T,t-3),hi3=lowerBound(T,t+3);const h=new Array(12).fill(0);let any=false;for(let k=lo3;k<hi3;k++)if(k!==i){h[M[k]%12]+=Math.min(D[k],1)+.1;any=true}
+    if(any){const hs=h.reduce((a,b)=>a+b,0);f[8]=h[m%12]/hs;let best=-2,bk=[0,0];for(let r=0;r<12;r++)for(const [mode,P] of [[0,KMAJ],[1,KMIN]]){const c=corr(h,roll(P,r));if(c>best){best=c;bk=[r,mode]}}
+      const P=roll(bk[1]===0?KMAJ:KMIN,bk[0]),pmin=Math.min(...P),pmax=Math.max(...P);f[9]=(P[m%12]-pmin)/(pmax-pmin);f[18]=h[m%12]<1e-9?1:0}else{f[8]=0;f[9]=.5;f[18]=0}
+    f[10]=g.length;const ps=[...g.map(k=>M[k])].sort((a,b)=>a-b);f[11]=ps.length===1?.5:ps.indexOf(m)/(ps.length-1);f[12]=others.length?Math.min(...others.map(k=>Math.abs(M[k]-m)),12):12;
+    const k_=keys[gof[i]];if(k_!=null){const reps=ctx.get(k_).filter(gj=>Math.abs(gj-gof[i])>3);f[13]=Math.min(reps.length,5);f[14]=reps.length?reps.filter(gj=>gsets[gj].has(m)).length/reps.length:.5}else{f[13]=0;f[14]=.5}
+    const lo4=lowerBound(T,t-1),hi4=lowerBound(T,t+1);f[15]=(hi4-lo4)/2;f[16]=Math.log((d+.02)/(dm+.02));
+    const lo5=lowerBound(T,t-4);let cl=0;for(let k=lo5;k<i;k++)if(OFF[k]>t+.03&&[1,11].includes(((M[k]-m)%12+12)%12)&&V[k]>=v*.8)cl++;f[17]=Math.min(cl,3);
+    F.push(f)}
+  return F}
+function modelP(f,MD){let raw=MD.init;for(const tr of MD.trees){let i=0;while(tr[i][2]!==-1){i=Math.fround(f[tr[i][0]])<=tr[i][1]?tr[i][2]:tr[i][3]}raw+=MD.lr*tr[i][4]}return 1/(1+Math.exp(-raw))}
+/* the model's say on every note: [p] in note order (notes sorted by t, m) */
+function scoreNotes(take,MD){const N=[...take.notes].sort((a,b)=>a.t-b.t||a.m-b.m),F=feats(N);N.forEach((n,i)=>{n.p=modelP(F[i],MD)});return N}
+/* identification against the library index (tools/pfix/build_idx.py: per piece, 16-bit hashes of melody and bass 4-grams) */
+const h16=(tag,a)=>{let h=2166136261^tag;for(const x of a){h^=x;h=Math.imul(h,16777619)>>>0}return((h>>>16)^h)&0xffff};
+function takeGrams(take){const G=takeGroups(take.notes),mel=G.map(g=>g.ps[g.ps.length-1]),bas=G.map(g=>g.ps[0]),out=new Set();
+  for(let i=0;i+3<mel.length;i++)out.add(h16(1,mel.slice(i,i+4)));for(let i=0;i+3<bas.length;i++)out.add(h16(2,bas.slice(i,i+4)));return out}
+function identify(take,IDX,top=5){const q=takeGrams(take);if(!q.size)return [];const df=new Uint32Array(65536);const N=IDX.ids.length,sc=new Float64Array(N);
+  for(let p=0;p<N;p++){const a=IDX.off[p],b=IDX.off[p+1];for(let k=a;k<b;k++)df[IDX.g[k]]++}
+  let tot=0;const w=new Map();q.forEach(g=>{const v=Math.max(0,Math.log(N/(1+df[g])));w.set(g,v);tot+=v});
+  for(let p=0;p<N;p++){const a=IDX.off[p],b=IDX.off[p+1];let s=0;for(let k=a;k<b;k++){const v=w.get(IDX.g[k]);if(v)s+=v}sc[p]=(s-tot*(b-a)/65536)/Math.max(tot,1e-9)}
+  return [...sc.keys()].sort((a,b)=>sc[b]-sc[a]).slice(0,top).map(p=>({id:IDX.ids[p],s:sc[p]}))}
+/* a recording's events -> take */
+function fromRec(r){const open=new Map(),notes=[],ped=[];r.ev.forEach(([t,k,a,v],idx)=>{t/=1000;
+    if(k===1){if(open.has(a)){const n=open.get(a);n.off=t;notes.push(n)}open.set(a,{t,m:a,v,eon:idx})}
+    else if(k===0&&open.has(a)){const n=open.get(a);n.off=t;n.eoff=idx;notes.push(n);open.delete(a)}else if(k===2)ped.push([t,a?1:0])});
+  open.forEach(n=>{n.off=r.dur/1000;notes.push(n)});notes.sort((a,b)=>a.t-b.t||a.m-b.m);notes.forEach((n,i)=>{n.id=i;n.d=Math.max(0,n.off-n.t)});return {notes,ped}}
+/* the accepted cases -> a new list of events */
+function applyCases(take,cases){const del=new Set(),rep=new Map(),add=[];let ped=take.ped.map(p=>[...p]);
+  cases.forEach(c=>{if(c.kind==='extra'){if(c.fix.do==='replace')rep.set(c.note,c.fix.m);else del.add(c.note)}else if(c.kind==='missed')add.push(c);
+    else if(c.fix.do==='repedal')ped.push([c.fix.up,0],[c.fix.down,1]);else if(c.fix.do==='drop')ped=ped.filter(p=>!(Math.abs(p[0]-c.fix.down)<1e-4&&p[1])&&!(Math.abs(p[0]-c.fix.up)<1e-4&&!p[1]))});
+  const N=take.notes.filter(n=>!del.has(n.id)&&!n.del).map(n=>({t:n.t,off:n.off,m:rep.has(n.id)?rep.get(n.id):n.m,v:n.v}));
+  add.forEach(c=>{const near=take.notes.filter(n=>Math.abs(n.t-c.t)<1.5).map(n=>n.v);const dur=Math.max(.12,Math.min(1.5,(c.d||.5)*.45));N.push({t:c.t,off:c.t+dur,m:c.m,v:Math.round(median(near.length?near:[64]))})});
+  const ev=[];N.forEach(n=>{ev.push([Math.round(n.t*1000),1,n.m,n.v|0]);ev.push([Math.round(n.off*1000),0,n.m,0])});ped.forEach(([t,v])=>ev.push([Math.round(t*1000),2,v,0]));
+  ev.sort((a,b)=>a[0]-b[0]||(a[1]===0?0:a[1]===2?1:2)-(b[1]===0?0:b[1]===2?1:2));
+  const held=new Set(),out=[];ev.forEach(e=>{if(e[1]===1){if(held.has(e[2]))out.push([e[0]-1,0,e[2],0]);held.add(e[2])}else if(e[1]===0){if(!held.has(e[2]))return;held.delete(e[2])}out.push(e)});
+  return out.sort((a,b)=>a[0]-b[0])}
+return {analyze,heuristic,pedal,identify,takeGrams,fromRec,applyCases,nname,h16,feats,modelP,scoreNotes}})();
+if(typeof window!=='undefined')window.FIXE=FIXE;else if(typeof module!=='undefined')module.exports=FIXE;
+
+/* ---------- «راجع عزفتي»: your take plays in the studio with its slips marked. The sure ones are fixed as it passes them; at a
+   doubtful one it stops and asks (you can hear it as you played it and as it would be fixed). At the end: a clean copy of the
+   recording, ready for «اصنع فيديو» so the external piano plays it again clean. The engine is FIXE (fixeng.js). ---------- */
+const FX={on:false,r:null,take:null,cases:[],ref:'',mode:'',timer:null,ask:null,aud:[],OFF:1,summary:false};
+const fxDesc=c=>{if(c.kind==='pedal')return c.what==='tap'?'دعسة بدال سريعة جدًا، غالبًا بالغلط. أشيلها؟':'البدال ماسك والكورد تغيّر، فالصوت يتداخل. أرفع البدال وأرجعه هنا؟';
+  if(c.kind==='missed')return `فيه نوتة مكتوبة هنا (${c.name}) ما عزفتها. أضيفها؟`;
+  if(c.fix.do==='replace')return `عزفت ${c.name} والمكتوب ${c.fix.name}. أصلّحها؟`;
+  if(c.reasons.includes('double'))return `ضغطت ${c.name} مرتين ورا بعض. أشيل الثانية؟`;
+  if(c.reasons.includes('neighbour'))return `لمست ${c.name} مع المفتاح اللي جنبه. أشيلها؟`;
+  if(c.reasons.includes('shape'))return `نوتة ${c.name} شكلها ضغطة بالغلط (خفيفة وقصيرة وما تشبه اللي حولها). أشيلها؟`;
+  return `نوتة ${c.name} زايدة، مو في النوتة. أشيلها؟`};
+const fxShort=c=>c.kind==='pedal'?(c.what==='tap'?'دعسة بدال بالغلط':'رفعة بدال'):c.kind==='missed'?`نوتة ناقصة ${c.name}`:c.fix.do==='replace'?`${c.name} ← ${c.fix.name}`:`${c.name} زايدة`;
+const fxTime=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+/* reference: the song that was open when you recorded, your «أغانيي» scores, then the library */
+async function fxRefs(take,r){const out=[];try{const s=await IDB.get(r.id+':ref');if(s&&s.n&&s.n.length)out.push({name:s.name||'الأغنية اللي كانت مفتوحة',notes:s.n.map(([t,m,d,h])=>({b:t,m,d,h}))})}catch(e){}
+  try{if(typeof WISH!=='undefined'){const q=FIXE.takeGrams(take),sc=[];for(const w of WISH){const vs=typeof wishVers==='function'?wishVers(w):[];const k=vs[0]?vs[0].k:(w.fn?'wish:'+w.id:null);if(!k)continue;
+      try{let N=FX.wcache&&FX.wcache.get(k);if(!N){const d=await IDB.get(k);if(!d||!d.buf)continue;const p=await wishParse(d.name,d.buf);N=p.notes.map(n=>({b:n.t,m:n.m,d:n.d,h:n.h||(n.m<60?'L':'R')})).sort((a,b)=>a.b-b.b||a.m-b.m);(FX.wcache||(FX.wcache=new Map())).set(k,N)}
+        const g=FIXE.takeGrams({notes:N.map((n,i)=>({id:i,t:n.b,m:n.m,v:64,d:n.d,off:n.b+n.d}))});let hit=0;q.forEach(x=>{if(g.has(x))hit++});sc.push({ws:hit/Math.max(1,q.size),name:w.t,notes:N})}catch(e){}}
+    sc.sort((a,b)=>b.ws-a.ws).slice(0,2).filter(x=>x.ws>.12).forEach(x=>out.push(x))}}catch(e){console.warn('fx wish',e)}
+  try{await loadScript('libidx.js');if(!FX.idx){const X=window.LIBIDX,b=s=>{const r=atob(s),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u.buffer};FX.idx={ids:X.ids,g:new Uint16Array(b(X.g)),off:new Uint32Array(b(X.off))}}
+    const g=FIXE.identify(take,FX.idx,5);for(const x of g){try{const L=await libNotes(x.id),it=LIBX.byId[x.id];out.push({name:it?(it.ar||it.t):x.id,id:x.id,s:x.s,notes:L.notes.map(n=>({b:n.t,m:n.m,d:n.d,h:n.h})).sort((a,b)=>a.b-b.b||a.m-b.m)})}catch(e){}}}catch(e){console.warn('fx lib',e)}
+  return out}
+/* in words, why the model thinks so (for the question) */
+function fxWhy(n,take){const out=[],T=take.notes;if(T.some(x=>x!==n&&Math.abs(x.t-n.t)<.06&&[1,2].includes(Math.abs(x.m-n.m))&&x.v>=n.v))out.push('neighbour');
+  if(T.some(x=>x!==n&&x.m===n.m&&n.t-x.t>0&&n.t-x.t<.25))out.push('double');return out.length?out:['shape']}
+async function fxStart(r){if(REC.on||EXP.on)return;const take=FIXE.fromRec(r);if(take.notes.length<8){toast('العزفة قصيرة، ما فيها شي أراجعه');return}
+  toast('أدوّر وش المعزوفة وأقارن…');await new Promise(res=>setTimeout(res,30));
+  const refs=await fxRefs(take,r);let best=null;
+  for(const ref of refs){await new Promise(res=>setTimeout(res,0));const res=FIXE.analyze(take,ref);if(!best||res.fit>best.res.fit)best={ref,res}}
+  let res,who;const lib=refs.filter(x=>x.s!=null),other=lib.find(x=>x!==(best&&best.ref));const sure=!!best&&best.ref.s!=null&&best.ref.s>.08&&best.ref.s>3*(other?other.s:0);
+  if(best&&best.res.fit>=(sure?.3:.55)){res=refs.length>1?FIXE.analyze(take,best.ref):best.res;who=best.ref.name;FX.mode='ref'}
+  else{res=null;who='';FX.mode='free'}
+  /* the trained model (fixmodel.js): with no reference it decides alone; with one, a weak case it believes in becomes a question */
+  let MD=null;try{await loadScript('fixmodel.js');MD=window.FIXMODEL}catch(e){}
+  if(MD){const N=FIXE.scoreNotes(take,MD),P=new Map(N.map(n=>[n.id,n.p]));
+    if(!res)res={cases:N.filter(n=>n.p>=.5).map(n=>({kind:'extra',note:n.id,m:n.m,name:FIXE.nname(n.m),t:n.t,d:n.d,v:n.v,p:n.p,reasons:fxWhy(n,take),conf:n.p>=.9?'high':'mid',fix:{do:'delete'}})),matched:null,total:take.notes.length,fit:null};
+    else res.cases.forEach(c=>{if(c.kind!=='extra')return;c.p=P.get(c.note);if(c.conf==='low'&&c.p>=.6){c.conf='mid';c.reasons.push('model')}})}
+  if(!res)res=FIXE.heuristic(take);
+  const cases=res.cases.concat(take.ped.length?FIXE.pedal(take):[]).filter(c=>c.conf!=='low').sort((a,b)=>a.t-b.t);
+  cases.forEach((c,i)=>{c.i=i;c.state=c.kind==='missed'?'no':null;c.passed=false});
+  Object.assign(FX,{prevT:-FX.OFF,on:true,r,take,cases,ref:who,fit:res.fit,summary:false,ask:null,sel:null,undo:[],edits:0});
+  const mk=new Map();cases.forEach(c=>{if(c.kind==='extra')mk.set(c.note,c.conf==='high'?'bad':'ask')});
+  const notes=take.notes.map(n=>({m:n.m,t:n.t+FX.OFF,d:Math.max(.06,n.d),v:n.v/127,h:n.ref?n.ref.h:(n.m<S.split?'L':'R'),mk:mk.get(n.id),fxid:n.id}));
+  SONG._ped=take.ped.map(([t,on])=>({t:t+FX.OFF,on:!!on,val:on?127:0}));SONG._lib=null;
+  setSong(notes,'مراجعة: '+r.name);SONG._fx=true;location.hash='#studio';fxPanel();
+  const hi=cases.filter(c=>c.conf==='high').length,mid=cases.filter(c=>c.conf==='mid').length;
+  msg(cases.length?`لقيت ${hi} غلطة أكيدة و${mid} مشكوك فيها. اضغط شغّل`:'ما لقيت أغلاط واضحة 👌',5000);
+  clearInterval(FX.timer);FX.timer=setInterval(fxTick,50)}
+function fxPanel(){let p=$('#fxBar');if(!p){p=document.createElement('div');p.id='fxBar';p.className='fxBar';$('#stage').appendChild(p)}
+  p.innerHTML=`<div class="fxTop"><b>مراجعة عزفتك</b><span class="note">${FX.mode==='ref'?'مقارنة بـ «'+esc(FX.ref)+'»':'ما عرفت المعزوفة: أعلّم الضغطات الواضحة بس'}</span><button type="button" data-fx="x" aria-label="اطلع من المراجعة">×</button></div>
+    <div class="fxLine" dir="ltr">${FX.cases.map(c=>`<i data-fxc="${c.i}" style="left:${(c.t+FX.OFF)/Math.max(1,SONG.end)*100}%" title="${fxTime(c.t)} ${esc(fxShort(c))}"></i>`).join('')}<b class="fxNow"></b></div>
+    <div class="fxRow"><button type="button" data-fx="play" class="fxMain">▶ شغّل</button><button type="button" data-fx="back">⏪ ٣ ثواني</button><span class="fxCnt"></span><button type="button" data-fx="edit" title="اضغط على أي نوتة وعدّلها بنفسك">✎ عدّل نوتة</button><span style="flex:1"></span><button type="button" data-fx="all">وافق على الكل</button><button type="button" data-fx="done">خلّصت</button></div>
+    <div class="fxAsk" hidden></div>`;fxPaint()}
+function fxPaint(){const p=$('#fxBar');if(!p)return;FX.cases.forEach(c=>{const el=p.querySelector(`[data-fxc="${c.i}"]`);if(!el)return;el.className='fx-'+(c.kind==='pedal'?'ped':c.kind==='missed'?'mis':c.conf)+(c.state==='yes'?' ok':c.state==='no'?' no':'')});
+  const yes=FX.cases.filter(c=>c.state==='yes').length,left=FX.cases.filter(c=>c.state==null).length;
+  p.querySelector('.fxCnt').textContent=`صلّحت ${yes}${left?` · باقي ${left}`:''}`;p.querySelector('[data-fx="play"]').textContent=SONG.playing?'⏸ وقّف':'▶ شغّل'}
+function fxPause(){if(SONG.playing){SONG.playing=false;songAllOff();updSongUI()}}
+function fxPlay(){eng();if(FX.ask)return;if(FX.sel)fxUnsel();if(SONG.time>=SONG.end)songReset(0);SONG.playing=true;updSongUI()}
+function fxTick(){if(!FX.on)return;const p=$('#fxBar');if(!p||!$('#stage').contains(p)){fxExit();return}
+  const now=p.querySelector('.fxNow');if(now)now.style.left=Math.min(100,SONG.time/Math.max(1,SONG.end)*100)+'%';
+  const st=SONG.time-FX.OFF,prev=FX.prevT==null?st:FX.prevT;FX.prevT=st;
+  /* a seek (the timeline, ⏪, a marker): what you jump over waits in the summary; what you go back over asks again */
+  if(st>prev+.5)FX.cases.forEach(c=>{if(!c.passed&&c.t<st-.02)c.passed=true});else if(st<prev-.05)FX.cases.forEach(c=>{if(c.t>st+.02)c.passed=false});
+  for(const c of FX.cases){if(c.passed||c.t>st+.02)continue;
+    if(c.state!=null||c.conf==='high'){if(c.state==null){c.state='yes';msg('✓ '+fxShort(c),1400)}c.passed=true;continue}
+    fxPause();fxAsk(c);break}
+  fxPaint();if(!SONG.playing&&!FX.ask&&!FX.summary&&SONG.time>=SONG.end-.05&&FX.cases.every(c=>c.passed))fxSummary()}
+function fxAsk(c){FX.ask=c;const a=$('#fxBar .fxAsk');a.hidden=false;
+  a.innerHTML=`<p><b>${fxTime(c.t)}</b> · ${esc(fxDesc(c))}</p><div class="row"><button type="button" data-fx="hearA">🔊 كذا عزفتها</button><button type="button" data-fx="hearB">🔊 كذا بعد التصحيح</button></div>
+    <div class="row"><button type="button" data-fx="yes" class="fxYes">غلط، صلّحها</button><button type="button" data-fx="no">صح، خلّها</button><button type="button" data-fx="back">⏪ ٣ ثواني</button></div>`}
+function fxAnswer(v){const c=FX.ask;if(!c)return;c.state=v;c.passed=true;FX.ask=null;$('#fxBar .fxAsk').hidden=true;
+  if(c.kind==='extra'){const n=SONG.notes.find(x=>x.fxid===c.note);if(n)n.mk=v==='yes'?'bad':null}fxPaint();fxPlay()}
+/* hear a few seconds as played, or as it would be with this one fix */
+function fxHear(fixed){fxAudStop();const c=FX.ask;if(!c)return;const ev=fixed?FIXE.applyCases(FX.take,[c]):FX.r.ev,t0=Math.max(0,c.t-1.6)*1000,t1=(c.t+1.4)*1000;
+  let ped=false;ev.forEach(([t,k,a])=>{if(k===2&&t<t0)ped=!!a});if(ped)BUS.emit('pedal',true,1,'play');
+  ev.forEach(([t,k,a,v])=>{if(t<t0||t>t1)return;FX.aud.push(setTimeout(()=>{if(k===1)BUS.emit('on',a,v/127,'play');else if(k===0)BUS.emit('off',a,0,'play');else BUS.emit('pedal',!!a,0,'play')},t-t0+60))});
+  FX.aud.push(setTimeout(fxAudStop,t1-t0+300))}
+function fxAudStop(){FX.aud.forEach(clearTimeout);FX.aud=[];[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'play'));BUS.emit('pedal',false,0,'play')}
+function fxBack(){fxAudStop();const t=Math.max(0,SONG.time-3);if(FX.ask){FX.ask.passed=false;FX.ask=null;$('#fxBar .fxAsk').hidden=true}
+  FX.cases.forEach(c=>{if(c.t+FX.OFF>t-.02)c.passed=false});songReset(t);FX.prevT=t-FX.OFF;fxPlay()}
+function fxSummary(){FX.summary=true;fxPause();const a=$('#fxBar .fxAsk');a.hidden=false;const mis=FX.cases.filter(c=>c.kind==='missed');
+  const rows=FX.cases.filter(c=>c.kind!=='missed').map(c=>`<label class="fxRowc"><input type="checkbox" data-fxs="${c.i}" ${c.state==='yes'?'checked':''}> <b>${fxTime(c.t)}</b> ${esc(fxShort(c))}</label>`).join('');
+  a.innerHTML=`<p><b>خلصت المراجعة.</b> علّم اللي تبي يتصلّح وشيل الصح عن اللي تبيه يبقى.</p><div class="fxList">${rows||'<p class="note">ما فيه شي يتصلّح.</p>'}</div>
+    ${mis.length?`<label class="fxRowc"><input type="checkbox" data-fxmis ${mis.every(c=>c.state==='yes')?'checked':''}> ضيف النوتات المكتوبة اللي ما عزفتها (${mis.length})</label>`:''}
+    <div class="row"><button type="button" data-fx="save" class="fxYes">احفظ نسخة نظيفة</button><button type="button" data-fx="again">راجعها من البداية</button></div>`}
+async function fxSave(){const acc=FX.cases.filter(c=>c.state==='yes'&&!(c.kind==='extra'&&FX.take.notes[c.note]&&FX.take.notes[c.note].del));const ev=FIXE.applyCases(FX.take,acc),r=FX.r;
+  const id='r'+Date.now(),rec={id,name:r.name+' (نظيف)',dur:Math.max(r.dur,ev.length?ev[ev.length-1][0]+300:0),ev,inst:r.inst||'piano',hasVid:false,hasWav:false,lat:r.lat||0,cleanOf:r.id,fixed:acc.length,edited:FX.edits};
+  try{const s=await IDB.get(r.id+':ref');if(s)await IDB.put(id+':ref',s)}catch(e){}
+  RECS.unshift(rec);saveRecs();renderRecs();
+  const a=$('#fxBar .fxAsk');a.innerHTML=`<p><b>انحفظت «${esc(rec.name)}» ✓</b> (${acc.length} تصحيح${FX.edits?` و${FX.edits} تعديل منك`:''}). الحين خلّ البيانو الخارجي يعزفها من جديد عشان يطلع صوت وفيديو نظيفين:</p>
+    <div class="row"><button type="button" data-fx="video" class="fxYes">اصنع فيديو بالصوت النظيف</button><button type="button" data-fx="listen">اسمعها</button><button type="button" data-fx="x">اطلع</button></div>`;FX.saved=rec}
+function fxExit(){FX.sel=null;FX.on=false;clearInterval(FX.timer);fxAudStop();FX.ask=null;const p=$('#fxBar');if(p)p.remove();SONG._fx=false;SONG.notes.forEach(n=>{delete n.mk})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fx],[data-fxc]');if(!b||!b.closest('#fxBar'))return;
+  if(b.dataset.fxc!=null){const c=FX.cases[+b.dataset.fxc];if(!c||FX.ask)return;fxPause();FX.cases.forEach(x=>{if(x.t>=c.t-1.5)x.passed=false});songReset(Math.max(0,c.t+FX.OFF-1.5));FX.prevT=c.t-1.5;fxPaint();return}
+  const a=b.dataset.fx;
+  if(a==='play'){if(SONG.playing)fxPause();else fxPlay();fxPaint()}else if(a==='back')fxBack();
+  else if(a==='yes'||a==='no')fxAnswer(a);else if(a==='hearA')fxHear(false);else if(a==='hearB')fxHear(true);
+  else if(a==='all'){FX.cases.forEach(c=>{if(c.state==null&&c.kind!=='missed')c.state='yes'});SONG.notes.forEach(n=>{if(n.mk==='ask')n.mk='bad'});if(FX.ask){FX.ask=null;$('#fxBar .fxAsk').hidden=true}FX.cases.forEach(c=>c.passed=true);fxSummary()}
+  else if(a==='done'){FX.cases.forEach(c=>c.passed=true);FX.ask=null;fxSummary()}
+  else if(a==='again'){FX.summary=false;$('#fxBar .fxAsk').hidden=true;FX.cases.forEach(c=>c.passed=false);songReset(0);FX.prevT=-FX.OFF;fxPlay()}
+  else if(a==='save')fxSave();else if(a==='video'){const r=FX.saved;fxExit();if(r)makeVideo(r)}else if(a==='listen'){if(FX.saved)replay(FX.saved)}
+  else if(a==='edit'){fxPause();if(FX.ask)return;FX.summary=false;const ask=$('#fxBar .fxAsk');ask.hidden=false;ask.innerHTML='<p>اضغط على أي نوتة في الشاشة عشان تعدّلها: تطولها، تقصرها، تغيّر قوتها، أو تحذفها.</p>'}
+  else if(a==='x')fxExit()});
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest||!t.closest('#fxBar'))return;
+  if(t.dataset.fxs!=null){const c=FX.cases[+t.dataset.fxs];if(c)c.state=t.checked?'yes':'no'}else if(t.hasAttribute('data-fxmis'))FX.cases.forEach(c=>{if(c.kind==='missed')c.state=t.checked?'yes':'no'})});
+
+/* ---- edit a note yourself: tap it (while paused), drag its top end to make it longer or shorter, drag it to move it,
+   or use the card: length, strength, a semitone up or down, delete, hear it, undo. ---- */
+const fxTake=n=>FX.take.notes[n.fxid];
+function fxSnap(n){const t=fxTake(n);FX.undo.push({n,t:n.t,d:n.d,m:n.m,v:n.v,tk:t&&{t:t.t,off:t.off,m:t.m,v:t.v,del:!!t.del},gone:!SONG.notes.includes(n)});if(FX.undo.length>200)FX.undo.shift()}
+function fxSync(n){const t=fxTake(n);if(!t)return;t.t=n.t-FX.OFF;t.off=t.t+n.d;t.d=n.d;t.m=n.m;t.v=Math.max(1,Math.min(127,Math.round(n.v*127)))}
+function fxSel(n){FX.sel=n;fxEditCard();try{const p=$('#fxBar'),st=$('#stage').getBoundingClientRect(),r=cv.getBoundingClientRect(),k=cv.width/r.width,kw=isBlack(n.m)?G.w[n.m]:G.ww,nx=r.left+(G.x[n.m]+kw/2)/k-st.left;
+    /* the card moves to the other side so it never hides the note you're editing */p.classList.toggle('fxL',nx>st.width/2)}catch(e){}}
+function fxUnsel(){FX.sel=null;if(!FX.ask&&!FX.summary){const a=$('#fxBar .fxAsk');if(a)a.hidden=true}}
+function fxEditCard(){const n=FX.sel,a=$('#fxBar .fxAsk');if(!a)return;if(!n){a.hidden=true;return}a.hidden=false;const pct=Math.round(n.v*100);
+  a.innerHTML=`<p><b>${FIXE.nname(n.m)}</b> · <b>${fxTime(n.t-FX.OFF)}</b> · الطول ${n.d.toFixed(2)} ثانية</p>
+    <p class="note" style="margin:-4px 0 8px">اسحب طرف النوتة الفوق عشان تطولها أو تقصرها، واسحبها كلها عشان تقدّمها أو تأخرها.</p>
+    <div class="row"><button type="button" data-fe="short">أقصر</button><button type="button" data-fe="long">أطول</button><button type="button" data-fe="down">▼ نص درجة</button><button type="button" data-fe="up">▲ نص درجة</button></div>
+    <div class="row fxVel"><span>القوة</span><small>خفيفة</small><input type="range" min="5" max="127" value="${Math.round(n.v*127)}" data-fe="vel" aria-label="قوة النوتة"><small>قوية</small><output>${pct}٪</output></div>
+    <div class="row"><button type="button" data-fe="hear">🔊 اسمعها</button><button type="button" data-fe="del" class="fxDel">احذفها</button><button type="button" data-fe="undo" ${FX.undo.length?'':'disabled'}>تراجع</button><button type="button" data-fe="ok" class="fxYes">تم</button></div>`}
+function fxEdit(op,val){const n=FX.sel;if(!n&&op!=='undo')return;
+  if(op==='undo'){const u=FX.undo.pop();if(!u)return;Object.assign(u.n,{t:u.t,d:u.d,m:u.m,v:u.v});const t=fxTake(u.n);if(t&&u.tk)Object.assign(t,u.tk);if(!SONG.notes.includes(u.n)&&!(t&&t.del))SONG.notes.push(u.n);
+    FX.edits=Math.max(0,FX.edits-1);fxResort();FX.sel=u.n;fxEditCard();return}
+  fxSnap(n);FX.edits++;
+  if(op==='long')n.d=Math.min(12,n.d+.1);else if(op==='short')n.d=Math.max(.05,n.d-.1);else if(op==='up')n.m=Math.min(108,n.m+1);else if(op==='down')n.m=Math.max(21,n.m-1);
+  else if(op==='vel')n.v=val/127;
+  else if(op==='del'){const t=fxTake(n);if(t)t.del=true;SONG.notes=SONG.notes.filter(x=>x!==n);fxResort();FX.sel=null;const a=$('#fxBar .fxAsk');a.hidden=false;a.innerHTML=`<p>انحذفت <b>${FIXE.nname(n.m)}</b>.</p><div class="row"><button type="button" data-fe="undo">تراجع</button><button type="button" data-fe="ok" class="fxYes">تم</button></div>`;return}
+  fxSync(n);if(op==='up'||op==='down'||op==='long'||op==='short')fxHearNote(n);fxResort();fxEditCard()}
+function fxResort(){SONG.notes.sort((a,b)=>a.t-b.t||a.m-b.m);SONG.end=SONG.notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);const t=SONG.time;songReset(t)}
+function fxHearNote(n){fxAudStop();BUS.emit('on',n.m,n.v,'play');FX.aud.push(setTimeout(()=>BUS.emit('off',n.m,0,'play'),Math.min(3000,n.d*1000)))}
+let FXD=null;
+cv.addEventListener('pointerdown',e=>{if(!FX.on||SONG.playing||FX.summary||FX.ask)return;const h=songNoteAt(e.clientX,e.clientY);if(!h){if(FX.sel){fxUnsel();}return}
+  e.stopImmediatePropagation();e.preventDefault();cv.setPointerCapture(e.pointerId);fxSel(h.n);FXD={id:e.pointerId,n:h.n,edge:h.edge,y0:e.clientY,t0:h.n.t,d0:h.n.d,k:h.k,spd:h.spd,moved:false}},true);
+cv.addEventListener('pointermove',e=>{if(FXD&&e.pointerId===FXD.id){const dy=(e.clientY-FXD.y0)*FXD.k/FXD.spd;if(!FXD.moved&&Math.abs(e.clientY-FXD.y0)<4)return;
+    if(!FXD.moved){fxSnap(FXD.n);FX.edits++;FXD.moved=true}const n=FXD.n;if(FXD.edge==='top')n.d=Math.max(.05,FXD.d0-dy);else n.t=Math.max(FX.OFF*.2,FXD.t0-dy);fxSync(n);fxEditCard();e.stopImmediatePropagation();return}
+  if(FX.on&&!SONG.playing&&!FX.ask&&!FX.summary){const h=songNoteAt(e.clientX,e.clientY);cv.style.cursor=h?(h.edge==='top'?'ns-resize':'grab'):''}},true);
+const fxUp=e=>{if(!FXD||e.pointerId!==FXD.id)return;if(FXD.moved){fxResort();fxHearNote(FXD.n)}FXD=null;e.stopImmediatePropagation()};
+cv.addEventListener('pointerup',fxUp,true);cv.addEventListener('pointercancel',fxUp,true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fe]');if(!b||!b.closest('#fxBar')||b.type==='range')return;const op=b.dataset.fe;
+  if(op==='ok'){fxUnsel();return}if(op==='hear'){if(FX.sel)fxHearNote(FX.sel);return}fxEdit(op)});
+document.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest('#fxBar')||t.dataset.fe!=='vel'||!FX.sel)return;const n=FX.sel;
+  if(!t._snap){fxSnap(n);FX.edits++;t._snap=1}n.v=+t.value/127;fxSync(n);const o=t.parentElement.querySelector('output');if(o)o.textContent=Math.round(n.v*100)+'٪'});
+document.addEventListener('change',e=>{const t=e.target;if(t.closest&&t.closest('#fxBar')&&t.dataset.fe==='vel'&&FX.sel){t._snap=0;fxHearNote(FX.sel)}});
+window.__fx=FX;window.fxStart=fxStart;
 
 }
 </script>

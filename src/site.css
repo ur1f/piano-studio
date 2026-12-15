@@ -646,3 +646,25 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 .viewSt{position:fixed;inset:0;z-index:5;display:grid;place-items:center;pointer-events:none;transition:opacity .3s}
 .viewSt div{background:rgba(20,18,16,.88);border:1px solid rgba(212,173,98,.35);border-radius:18px;padding:18px 24px;text-align:center;line-height:1.7;max-width:80vw}
 .viewSt b{display:block;font-size:20px;color:#d4ad62}.viewSt span{font-size:15px;color:#bbb}.viewSt.hide{opacity:0}
+
+/* «راجع عزفتي» */
+.fxBar{position:absolute;right:10px;top:10px;z-index:6;width:min(460px,calc(100% - 20px));background:rgba(18,16,14,.92);color:#ece5d6;border:1px solid #332e29;border-radius:12px;padding:10px 12px;backdrop-filter:blur(6px);font-family:var(--ui)}
+.fxTop{display:flex;align-items:center;gap:10px;margin-bottom:2px}.fxTop .note{color:#a89f92;font-size:13px;flex:1}.fxTop button{background:none;border:0;color:#a89f92;font-size:20px;min-width:36px;min-height:36px;cursor:pointer}
+.fxLine{position:relative;height:16px;background:#2a2622;border-radius:8px;margin:4px 0 8px;cursor:pointer}
+.fxLine i{position:absolute;top:2px;width:8px;height:12px;margin-left:-4px;border-radius:3px;background:#e040fb;cursor:pointer}
+.fxLine i.fx-high{background:#e5484d}.fxLine i.fx-ped{background:#a77bd6}.fxLine i.fx-mis{background:#3fa66b;opacity:.6}.fxLine i.ok{outline:2px solid #ece5d6}.fxLine i.no{opacity:.3}
+.fxLine .fxNow{position:absolute;top:-3px;bottom:-3px;width:2px;background:#d4ad62}
+.fxRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fxRow button,.fxAsk button{min-height:38px;padding:6px 12px;border-radius:8px;border:1px solid #332e29;background:#1e1b18;color:#ece5d6;font:500 14px var(--ui);cursor:pointer}
+.fxRow .fxMain,.fxAsk .fxYes{background:#d4ad62;color:#14110e;border-color:#d4ad62;font-weight:700}.fxCnt{color:#a89f92;font-size:13px}
+.fxAsk{margin-top:8px;border-top:1px solid #332e29;padding-top:8px}.fxAsk p{margin:0 0 8px;font-size:15px;line-height:1.6}.fxAsk .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.fxList{max-height:150px;overflow:auto;margin-bottom:8px}.fxRowc{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}.fxRowc input{width:18px;height:18px}
+.recKeep{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:8px;background:rgba(18,16,14,.92);color:#ece5d6;border:1px solid #332e29;border-radius:999px;padding:4px 6px 4px 14px;font:500 14px var(--ui)}
+.recKeep button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid #332e29;background:#1e1b18;color:#ece5d6;font:500 13px var(--ui);cursor:pointer}.recKeep button[data-rk=del]{border-color:#b3362b;color:#ffb4ab}
+
+.castPick{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px}.castPickRow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer}
+.castPickRow:last-child{border-bottom:0}.castPickRow input{width:20px;height:20px;flex:none}.castPickN{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}.castPickRow small{color:var(--mute);flex:none}
+
+.fxVel{align-items:center}.fxVel input{flex:1;min-width:120px;accent-color:#d4ad62}.fxVel small{color:#a89f92}.fxVel output{min-width:44px;text-align:center;font-weight:700}
+.fxAsk .fxDel{border-color:#b3362b;color:#ffb4ab}.fxAsk button:disabled{opacity:.4}
+
+.fxBar.fxL{right:auto;left:10px}

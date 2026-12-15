@@ -60,24 +60,27 @@ function castPaint(full){const d=$('#castDlg');if(!d||!d.open)return;const a=cas
       <p class="note" id="castErr"></p></section><div class="dlgFoot"><button type="button" class="pri" id="castGo">شغّلها</button></div>`;
     d.querySelector('#castGo').onclick=castStart;return}
   const i=CAST.info||{urls:[]},u=i.urls[0],tabs=`<div class="seg castTabs" role="tablist">${[['screen','شاشة الآيباد'],['vids','مقاطعي على الجوال']].map(([v,l])=>`<button type="button" role="tab" data-ctab="${v}" class="${CAST.tab===v?'sel':''}" aria-selected="${CAST.tab===v}">${l}</button>`).join('')}</div>`;
-  if(CAST.tab==='vids'){const V=CAST.vids||{list:[]},n=V.list.length,old=typeof RECS!=='undefined'?RECS.filter(r=>r.hasVid&&!r.vMoved).length:0;
+  if(CAST.tab==='vids'){const V=CAST.vids||{list:[]},n=V.pick?V.list.filter(x=>x.ph).length:V.list.length,old=typeof RECS!=='undefined'?RECS.filter(r=>r.hasVid&&!r.vMoved).length:0;
     body.innerHTML=tabs+`<section class="castMain"><div class="castQR">${u&&u.vids?QR.svg(u.vids,200):''}</div><div class="castSide">
       <h3>صوّر الكود بكاميرا جوالك</h3><p class="castUrl ltr">${u&&u.vids?esc(u.vids):u?'حدّث تطبيق الكمبيوتر (2.3.0) عشان تشتغل هذي':'ما لقيت شبكة: تأكد إن الكمبيوتر متصل بالواي فاي أو بالكيبل'}</p>
       <div class="row"><button type="button" id="castCopyV">انسخ الرابط</button><button type="button" id="castOpenDir">افتح المجلد</button></div>
-      <p class="castSt">${n?`فيه <b>${n}</b> ${n>=3&&n<=10?'مقاطع':'مقطع'} جاهز للتنزيل`:'ما فيه مقاطع للحين'}</p>
-      <p class="note">كل فيديو تسجله أو تصدّره ينحفظ تلقائي في مجلد <b>Piano Studio</b> داخل «الفيديوهات»، ويطلع في الصفحة هذي.</p></div></section>
+      <p class="castSt">${n?`فيه <b>${n}</b> ${n>=3&&n<=10?'مقاطع':'مقطع'} ${V.pick?'في جوالك':'جاهز للتنزيل'}`:V.pick?'ما اخترت مقاطع للجوال':'ما فيه مقاطع للحين'}</p>
+      <p class="note">${V.pick?'كل فيديو تسجله أو تصدّره ينحفظ في مجلد <b>Piano Studio</b> داخل «الفيديوهات». يطلع في جوالك بس اللي تختاره تحت.':'كل فيديو تسجله أو تصدّره ينحفظ تلقائي في مجلد <b>Piano Studio</b> داخل «الفيديوهات»، ويطلع في الصفحة هذي.'}</p></div></section>
+    ${V.pick?`<section><h3>وش يطلع في الجوال؟</h3>${V.list.length?`<div class="castPick">${V.list.slice(0,60).map(x=>`<label class="castPickRow"><input type="checkbox" data-vph="${esc(x.n)}" ${x.ph?'checked':''}><span class="castPickN">${esc(x.n)}</span><small>${(x.s/1048576).toFixed(x.s>1e8?0:1)} MB · ${new Date(x.t).toLocaleDateString('ar-SA-u-nu-latn',{day:'numeric',month:'short'})}</small></label>`).join('')}</div>`:'<p class="note">ما فيه مقاطع في المجلد للحين.</p>'}</section>`:''}
     ${old?`<section><h3>تسجيلات قديمة فيها فيديو</h3><p class="note">عندك ${old} تسجيل قديم محفوظ داخل التطبيق بس. انقلها للمجلد عشان تطلع في جوالك.</p><div class="row"><button type="button" id="castMoveOld">انقلها</button></div></section>`:''}
     <section><h3>في الآيفون</h3><p class="note">اضغط «تنزيل»، وبعدها افتح تطبيق <b>الملفات</b> ← <b>التنزيلات</b> ← المقطع ← زر المشاركة ← <b>حفظ الفيديو</b>، ويصير في الصور.</p></section>
     <div class="dlgFoot"><button type="button" id="castStop">وقّف الاثنين</button></div>`;
     castTabWire(d,a);d.querySelector('#castCopyV').onclick=async()=>{try{await navigator.clipboard.writeText(u.vids);toast('انسخ الرابط ✓')}catch(e){}};
     d.querySelector('#castOpenDir').onclick=()=>{try{window.pianoApp.vids.open()}catch(e){}};
     const mv=d.querySelector('#castMoveOld');if(mv)mv.onclick=()=>vidsMoveOld(mv);
+    d.querySelectorAll('[data-vph]').forEach(cb=>cb.onchange=async()=>{try{await window.pianoApp.vids.share(cb.dataset.vph,cb.checked);const x=V.list.find(v=>v.n===cb.dataset.vph);if(x)x.ph=cb.checked;
+      const st=d.querySelector('.castSt'),k=V.list.filter(v=>v.ph).length;if(st)st.innerHTML=k?`فيه <b>${k}</b> ${k>=3&&k<=10?'مقاطع':'مقطع'} في جوالك`:'ما اخترت مقاطع للجوال'}catch(e){toast('ما قدرت أغيّرها')}});
     d.querySelector('#castStop').onclick=async()=>{try{await a.stop()}catch(e){}CAST.on=false;castUnwire();castLive();castPaint()};return}
   body.innerHTML=tabs+`<section class="castMain"><div class="castQR">${u?QR.svg(u.url,200):''}</div><div class="castSide">
       <h3>صوّر الكود بكاميرا الآيباد</h3><p class="castUrl ltr">${u?esc(u.url):'ما لقيت شبكة: تأكد إن الكمبيوتر متصل بالواي فاي أو بالكيبل'}</p>
       <div class="row"><button type="button" id="castCopy">انسخ الرابط</button><button type="button" id="castNew" title="الرابط القديم يوقف">رابط جديد</button></div>
       <p class="castSt" id="castSt">${castStTxt()}</p>
-      <p class="note">من Safari: زر المشاركة ← <b>إضافة إلى الشاشة الرئيسية</b>، وتصير مثل تطبيق وتفتح على طول.</p></div></section>
+      <p class="note">${i.local?'أول مرة بس: صوّر الكود. الصفحة تنتقل لحالها للعنوان الثابت <span class="ltr">piano.local</span>. بعدها من Safari: زر المشاركة ← <b>إضافة إلى الشاشة الرئيسية</b>. من بعدها تفتحه بضغطة، حتى لو تغيّر عنوان الكمبيوتر.':'من Safari: زر المشاركة ← <b>إضافة إلى الشاشة الرئيسية</b>، وتصير مثل تطبيق وتفتح على طول.'}</p></div></section>
     <section><h3>طريقة العرض</h3><div class="seg" data-cseg="castView">${[['draw','الآيباد يرسمه بنفسه','أوضح وأسرع، الاستوديو بس'],['mirror','صورة من الشاشة','أي شي على الشاشة']].map(([v,l,s])=>`<button type="button" data-v="${v}" class="${(S.castView||'draw')===v?'sel':''}"><b>${l}</b><small>${s}</small></button>`).join('')}</div>
       <p class="note">${(S.castView||'draw')==='draw'?'الآيباد يشغّل الاستوديو عنده بدقته الكاملة وسرعته (60 فريم أو أكثر)، والكمبيوتر يرسل له بس النوتات ووين وصلت الأغنية. لو الآيباد فاتح الصفحة قبل، حدّثها.':'الكمبيوتر يصوّر الشاشة ويرسل صور. ينفع لو تبي تعرض شي غير الاستوديو.'}</p></section>
     ${(S.castView||'draw')==='mirror'?`<section><h3>وش يطلع على الآيباد؟</h3><div class="seg" data-cseg="castMode">${[['stage','الاستوديو بس','النوتات والبيانو واليدين'],['window','التطبيق كامل','كل اللي على الشاشة']].map(([v,l,s])=>`<button type="button" data-v="${v}" class="${(S.castMode||'stage')===v?'sel':''}"><b>${l}</b><small>${s}</small></button>`).join('')}</div></section>
@@ -102,4 +105,4 @@ async function vidsMoveOld(btn){const todo=RECS.filter(r=>r.hasVid&&!r.vMoved);b
   for(const r of todo){try{const v=await IDB.get(r.id+':v');if(v){await saveFile(r.name.replace(/[\\/:*?"<>|]/g,'-')+(v.type.includes('mp4')?'.mp4':'.webm'),v);n++}r.vMoved=true}catch(e){}btn.textContent=`أنقل… ${n}/${todo.length}`;await new Promise(z=>setTimeout(z,400))}
   saveRecs();toast(`انتقل ${n} مقطع ✓`);setTimeout(async()=>{await vidsRefresh();castPaint()},800)}
 (()=>{const b=$('#stCast');if(b)b.onclick=()=>castDialog('screen');const v=$('#stVidsPhone');if(v)v.onclick=()=>castDialog('vids');castBoot();
-  const V=window.pianoApp&&window.pianoApp.vids;if(V&&V.onSaved)V.onSaved(x=>{if(!x||!x.ok)return;toast(CAST.on?'انحفظ في «مقاطعي» ✓ تقدر تنزله على جوالك':'انحفظ في مجلد Piano Studio ✓');vidsRefresh().then(()=>{const d=$('#castDlg');if(d&&d.open&&CAST.tab==='vids')castPaint()})})})();
+  const V=window.pianoApp&&window.pianoApp.vids;if(V&&V.onSaved)V.onSaved(x=>{if(!x||!x.ok)return;toast(CAST.vids&&CAST.vids.pick?'انحفظ في مجلد Piano Studio ✓ عشان يطلع في جوالك، علّمه من «المقاطع على الجوال»':CAST.on?'انحفظ في «مقاطعي» ✓ تقدر تنزله على جوالك':'انحفظ في مجلد Piano Studio ✓');vidsRefresh().then(()=>{const d=$('#castDlg');if(d&&d.open&&CAST.tab==='vids')castPaint()})})})();

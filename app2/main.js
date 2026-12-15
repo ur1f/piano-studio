@@ -57,9 +57,13 @@ function castSend(ch,v){if(win&&!win.isDestroyed())win.webContents.send(ch,v)}
 /* ---------- «مقاطعي»: every video the app saves goes to Videos\Piano Studio, and the phone can download it ---------- */
 const VDIR=()=>{const d=path.join(app.getPath('videos'),'Piano Studio');try{fs.mkdirSync(d,{recursive:true})}catch(e){}return d};
 const freePath=(dir,name)=>{const ext=path.extname(name),base=name.slice(0,name.length-ext.length);let p=path.join(dir,name),i=2;while(fs.existsSync(p))p=path.join(dir,`${base} (${i++})${ext}`);return p};
-ipcMain.handle('vids:list',()=>({dir:VDIR(),list:listVids(VDIR())}));
+/* the phone page shows only the videos you chose («على الجوال»), not everything in the folder */
+const phoneSet=()=>new Set(cfg().phoneShare||[]);
+ipcMain.handle('vids:list',()=>{const S=phoneSet();return {dir:VDIR(),pick:true,list:listVids(VDIR()).map(x=>({...x,ph:S.has(x.n)}))}});
+ipcMain.handle('vids:share',(e,name,on)=>{const c=cfg();const S=new Set(c.phoneShare||[]);name=String(name||'');if(!name||name.includes('/')||name.includes('\\'))return false;if(on)S.add(name);else S.delete(name);
+  const have=new Set(listVids(VDIR()).map(x=>x.n));c.phoneShare=[...S].filter(n=>have.has(n));saveCfg(c);return true});
 ipcMain.handle('vids:open',()=>shell.openPath(VDIR()));
-function castMake(){if(!cast)cast=makeCast({vdir:VDIR,wdir:()=>webDir().dir,mode:()=>castOpt.view,onLive:n=>castSend('live:n',n),onActive:a=>castSub(a),onState:st=>castSend('cast:state',Object.assign(st,{ms:Math.round(castMs*10)/10}))});return cast}
+function castMake(){if(!cast)cast=makeCast({shared:phoneSet,vdir:VDIR,wdir:()=>webDir().dir,mode:()=>castOpt.view,onLive:n=>castSend('live:n',n),onActive:a=>castSub(a),onState:st=>castSend('cast:state',Object.assign(st,{ms:Math.round(castMs*10)/10}))});return cast}
 async function castStart(){const c=cfg();if(!c.castToken){c.castToken=newToken();saveCfg(c)}
   try{const i=await castMake().start(c.castToken,c.castPort);if(c.castPort!==i.port||!c.cast){c.castPort=i.port;c.cast=true;saveCfg(c)}return i}catch(e){return {on:false,error:String(e.message||e)}}}
 ipcMain.handle('cast:start',()=>castStart());

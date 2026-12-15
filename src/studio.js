@@ -244,7 +244,8 @@ function frameBody(){if(!$('#studio.show')&&!REC.on&&!EXP.on){const now=T();if(w
     const LS=window.NSHAPES&&NSHAPES[S.noteStyle]&&NSHAPES[S.noteStyle].label;if((f||lab)&&LS){LS(c,String(f||lab),cx,yTop,yBot,bw,h,col,sc*1.4)}else if(f||lab){const fs=Math.min(bw*.62,18*sc*1.6);if(h>fs*1.3){c.font=`700 ${fs}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=(S.noteStyle==='neon'||S.noteStyle==='ribbon')?'rgba(255,255,255,.92)':'rgba(0,0,0,.55)';c.fillText(f||lab,cx,yBot-fs*.75)}}};
   const label=m=>S.names==='letters'?N[m%12]:S.names==='sol'?SOL[m%12]:'';
   if(songMode){const st=SONG.time-avLag();for(const n of SONG.notes){if(n.t-st>kbTop/spd)break;if(n.t+n.d<st-.05)continue;const yb=kbTop-(n.t-st)*spd,yt=yb-n.d*spd;
-      const mine=userHand(n.h);let col=colOf(n.m,n.v||.7,n.h);if(S.velShade!==false&&n.v!=null&&S.colorMode!=='vel'&&col[0]==='#')col=mix('#14110e',col,.4+.6*Math.min(1,n.v/.78));if(n.hit)col=shade(col,.35);drawBar(n.m,yt,yb,col,n.v,n.f,label(n.m));
+      const mine=userHand(n.h);let col=colOf(n.m,n.v||.7,n.h);if(S.velShade!==false&&n.v!=null&&S.colorMode!=='vel'&&col[0]==='#')col=mix('#14110e',col,.4+.6*Math.min(1,n.v/.78));if(n.hit)col=shade(col,.35);if(n.mk)col=n.mk==='bad'?'#e5484d':'#e040fb';drawBar(n.m,yt,yb,col,n.v,n.f,label(n.m));
+      if(typeof FX!=='undefined'&&FX.sel===n){c.save();c.strokeStyle='#fff';c.lineWidth=3*sc;c.setLineDash([6*sc,4*sc]);rr(c,x[n.m]-2*sc,yt-2*sc,(isBlack(n.m)?w[n.m]:ww)+4*sc,yb-yt+4*sc,S.round*sc);c.stroke();c.restore();c.fillStyle='#fff';c.fillRect(x[n.m]+(isBlack(n.m)?w[n.m]:ww)/2-10*sc,yt-3*sc,20*sc,4*sc)}
       if(mine&&!n.hit&&SONG.need.has(n.m)){c.strokeStyle='#fff';c.lineWidth=2*sc*1.4;rr(c,x[n.m],yt,w[n.m],yb-yt,S.round*sc);c.stroke()}}}
   else{for(let i=trails.length-1;i>=0;i--){const n=trails[i],yb=kbTop-(now-n.t1)*spd;if(yb<0){trails.splice(i,1);continue}drawBar(n.m,kbTop-(now-n.t0)*spd,yb,n.col,n.vel,0,label(n.m))}
     live.forEach(n=>drawBar(n.m,kbTop-(now-n.t0)*spd,kbTop,n.col,n.vel,0,label(n.m)))}
@@ -252,6 +253,10 @@ function frameBody(){if(!$('#studio.show')&&!REC.on&&!EXP.on){const now=T();if(w
   if(songMode)drawPedal(c,kbTop,spd,sc);drawDyn(c,kbTop,x,w,ww,sc);
   if(S.parts){c.globalCompositeOperation=light?'source-over':'lighter';for(let i=parts.length-1;i>=0;i--){const p=parts[i];const k=dt*60;p.x+=p.vx*sc*1.6*k;p.y+=p.vy*sc*1.6*k;p.vy+=.02*k;p.l-=.018*k;if(p.l<=0){parts.splice(i,1);continue}c.globalAlpha=p.l;c.fillStyle=p.col;c.beginPath();c.arc(p.x,p.y,p.r*sc*1.6,0,6.283);c.fill()}c.globalAlpha=1;c.globalCompositeOperation='source-over';
     if((frameN+=dt*60)>=3){frameN=0;live.forEach(n=>{if(n.m>=G.lo&&n.m<=G.hi)burst(n.m,n.col,1)})}}
+  if(typeof FX!=='undefined'&&FX.on&&FX.ask){const a=FX.ask,pin=(m,col,lab)=>{if(m==null||m<G.lo||m>G.hi)return;const kw=isBlack(m)?w[m]:ww,cx=x[m]+kw/2,y=kbTop-(isBlack(m)?34:28)*sc;
+      c.save();c.fillStyle=col;c.beginPath();c.moveTo(cx,y);c.lineTo(cx-9*sc,y-14*sc);c.lineTo(cx+9*sc,y-14*sc);c.closePath();c.fill();c.font=`700 ${16*sc}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='bottom';c.fillText(lab,cx,y-17*sc);
+      c.strokeStyle=col;c.lineWidth=2*sc;c.beginPath();c.moveTo(cx,y);c.lineTo(cx,kbTop);c.stroke();c.restore()};
+    if(a.kind==='extra'){pin(a.m,a.conf==='high'?'#e5484d':'#e040fb',a.name);if(a.fix.do==='replace')pin(a.fix.m,'#3fbf74',a.fix.name)}else if(a.kind==='missed')pin(a.m,'#3fbf74',a.name)}
   if(S.hitFx!=='none'){const cols=[];live.forEach(n=>{if(n.m>=G.lo&&n.m<=G.hi)cols.push(n)});if(songMode)SONG.sounding.forEach((e,m)=>{if(!live.has(m)&&m>=G.lo&&m<=G.hi)cols.push({m,col:colOf(m,.7,SONG.keyH&&SONG.keyH.get(m)),t0:now})});
     c.globalCompositeOperation=light?'source-over':'lighter';cols.forEach(n=>{const cx=x[n.m]+(isBlack(n.m)?w[n.m]:ww)/2,age=Math.min(1,(now-(n.t0||now))/0.35),col=n.col&&n.col[0]==='#'?n.col:S.c1;
       if(S.hitFx==='beam'){const H=kbTop*.55,g=c.createLinearGradient(0,kbTop,0,kbTop-H);g.addColorStop(0,hexA(col,.42));g.addColorStop(1,hexA(col,0));c.fillStyle=g;const bw=ww*1.1;c.fillRect(cx-bw/2,kbTop-H,bw,H)}
@@ -290,6 +295,12 @@ function drawStaffBox(){const h=[...live.keys()].sort((a,b)=>a-b);const t=h.filt
 const sPtr=new Map();
 const keyAt=(px,py)=>{const r=cv.getBoundingClientRect(),X=(px-r.left)*CW/r.width,Y=(py-r.top)*CH/r.height;if(Y<G.kbTop||Y>G.kbTop+G.kbH)return null;
   if(Y<G.kbTop+G.kbH*.62)for(let m=G.lo;m<=G.hi;m++)if(isBlack(m)&&X>=G.x[m]&&X<=G.x[m]+G.w[m])return m;for(let m=G.lo;m<=G.hi;m++)if(!isBlack(m)&&X>=G.x[m]&&X<G.x[m]+G.ww)return m;return null};
+/* which falling note is under the pointer (for editing a note in «راجع الأغلاط»): its note, and whether you grabbed its top end (its length) */
+function songNoteAt(cx,cy){if(!SONG.notes.length||!G.x)return null;const r=cv.getBoundingClientRect(),k=cv.width/Math.max(1,r.width),px=(cx-r.left)*k,py=(cy-r.top)*k;
+  const {kbTop,x,w,ww,sc}=G,spd=S.speed*sc,st=SONG.time-avLag();if(py>kbTop+4)return null;let best=null;
+  for(const n of SONG.notes){if(n.t-st>kbTop/spd)break;if(n.t+n.d<st-.05)continue;const yb=kbTop-(n.t-st)*spd,yt=yb-n.d*spd,blk=isBlack(n.m),kw=blk?w[n.m]:ww,x0=x[n.m];
+    if(px>=x0-3*sc&&px<=x0+kw+3*sc&&py>=yt-10*sc&&py<=yb+6*sc){const hit={n,edge:py<yt+Math.min(16*sc,(yb-yt)*.35)?'top':'body',k,spd};if(!best||blk)best=hit}}
+  return best}
 cv.addEventListener('pointerdown',e=>{const m=keyAt(e.clientX,e.clientY);if(m==null)return;cv.setPointerCapture(e.pointerId);sPtr.set(e.pointerId,m);BUS.emit('on',m,.8,'mouse')});
 cv.addEventListener('pointermove',e=>{if(!sPtr.has(e.pointerId))return;const m=keyAt(e.clientX,e.clientY),o=sPtr.get(e.pointerId);if(m!=null&&m!==o){BUS.emit('off',o,0,'mouse');sPtr.set(e.pointerId,m);BUS.emit('on',m,.8,'mouse')}});
 const sUp=e=>{const m=sPtr.get(e.pointerId);if(m!=null){sPtr.delete(e.pointerId);BUS.emit('off',m,0,'mouse')}};cv.addEventListener('pointerup',sUp);cv.addEventListener('pointercancel',sUp);
@@ -348,7 +359,14 @@ async function stopRec(){REC.on=false;clearInterval(REC.timer);$('#stRec').textC
   const id='r'+Date.now(),d=new Date(),name='تسجيل '+d.toLocaleDateString('ar-SA-u-nu-latn',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('ar-SA-u-nu-latn',{hour:'2-digit',minute:'2-digit'});
   const rec={id,name,dur,ev:REC.ev,inst:ENG?ENG.inst:'piano',hasVid:!!out.video,hasWav:!!out.pcm,lat:S.lat};
   if(out.video)await IDB.put(id+':v',out.video);if(out.pcm)await IDB.put(id+':w',encodeWav([concatF(out.pcm.L),concatF(out.pcm.R)],out.pcm.sr,24));
-  RECS.unshift(rec);saveRecs();renderRecs();msg('انحفظ التسجيل ✓')}
+  if(SONG.notes.length&&!SONG._fx){try{await IDB.put(id+':ref',{name:SONG.name,n:SONG.notes.map(n=>[Math.round(n.t*1000)/1000,n.m,Math.round((n.d||.2)*1000)/1000,n.h||'R'])})}catch(e){}}
+  RECS.unshift(rec);saveRecs();renderRecs();recKeepAsk(rec)}
+/* every take is kept by default; for a few seconds after stopping you can throw it away */
+function recKeepAsk(rec){let b=$('#recKeep');if(!b){b=document.createElement('div');b.id='recKeep';b.className='recKeep';b.setAttribute('role','status');$('#stage').appendChild(b)}
+  b.innerHTML=`<span>انحفظ التسجيل ✓</span><button type="button" data-rk="del">احذفه</button><button type="button" data-rk="ok" aria-label="إخفاء">×</button>`;b.hidden=false;
+  clearTimeout(b._t);b._t=setTimeout(()=>{b.hidden=true},12000);
+  b.onclick=async e=>{const k=e.target.closest('[data-rk]');if(!k)return;b.hidden=true;if(k.dataset.rk!=='del')return;
+    RECS=RECS.filter(x=>x.id!==rec.id);saveRecs();await IDB.del(rec.id+':v');await IDB.del(rec.id+':w');await IDB.del(rec.id+':ref');renderRecs();msg('انحذف التسجيل')}}
 const concatF=arr=>{const n=arr.reduce((s,a)=>s+a.length,0),o=new Float32Array(n);let p=0;arr.forEach(a=>{o.set(a,p);p+=a.length});return o};
 function encodeWav(ch,sr,bits=16){const n=ch[0].length,nc=ch.length,bps=bits/8,buf=new ArrayBuffer(44+n*nc*bps),v=new DataView(buf);let p=0;const ws=s=>{for(const c of s)v.setUint8(p++,c.charCodeAt(0))};
   ws('RIFF');v.setUint32(p,36+n*nc*bps,true);p+=4;ws('WAVEfmt ');v.setUint32(p,16,true);p+=4;v.setUint16(p,1,true);p+=2;v.setUint16(p,nc,true);p+=2;v.setUint32(p,sr,true);p+=4;v.setUint32(p,sr*nc*bps,true);p+=4;v.setUint16(p,nc*bps,true);p+=2;v.setUint16(p,bits,true);p+=2;ws('data');v.setUint32(p,n*nc*bps,true);p+=4;
@@ -358,9 +376,10 @@ let RECS=store.get('recs',[]);const saveRecs=()=>{if(!store.set('recs',RECS))toa
 const fmtT=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function renderRecs(){const el=$('#stRecs');if(!RECS.length){el.innerHTML='<p class="note">ما عندك تسجيلات للحين. اضغط ● سجّل فوق.</p>';return}
   el.innerHTML=RECS.map(r=>`<div class="r" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><span class="note">${fmtT(r.dur)} · ${r.ev.filter(e=>e[1]===1).length} نوتة${r.hasWav?' · صوت خارجي':''}${r.hasVid?' · فيديو':''}</span>
-  <div class="row"><button data-a="play">▶ أعد</button><button data-a="learn">تعلّمها</button>${r.hasVid?'<button data-a="vid">نزّل الفيديو</button>':''}<button data-a="mp4" title="كل إطار ينرسم بوقته بالضبط ويتشفّر بكرت الشاشة: أنعم وأوضح">فيديو MP4 فائق</button><button data-a="mkvid">${r.hasVid?'فيديو جديد':'اصنع فيديو'}</button>${r.hasWav?'<button data-a="wavx">WAV خارجي</button>':''}<button data-a="wav">WAV</button><button data-a="mid">MIDI</button><button data-a="cloud">ارفعه للجوال</button><button data-a="json">نسخة احتياطية</button><button data-a="ren">تسمية</button><button data-a="del">حذف</button></div></div>`).join('')}
+  <div class="row"><button data-a="play">▶ أعد</button><button data-a="learn">تعلّمها</button><button data-a="fix" title="يشغّل عزفتك ويعلّم الأغلاط، ويطلع لك نسخة نظيفة">راجع الأغلاط</button>${r.hasVid?'<button data-a="vid">نزّل الفيديو</button>':''}<button data-a="mp4" title="كل إطار ينرسم بوقته بالضبط ويتشفّر بكرت الشاشة: أنعم وأوضح">فيديو MP4 فائق</button><button data-a="mkvid">${r.hasVid?'فيديو جديد':'اصنع فيديو'}</button>${r.hasWav?'<button data-a="wavx">WAV خارجي</button>':''}<button data-a="wav">WAV</button><button data-a="mid">MIDI</button><button data-a="cloud">ارفعه للجوال</button><button data-a="json">نسخة احتياطية</button><button data-a="ren">تسمية</button><button data-a="del">حذف</button></div></div>`).join('')}
 $('#stRecs').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.r').dataset.id,r=RECS.find(x=>x.id===id);if(!r)return;const a=b.dataset.a,base=r.name.replace(/[\\/:*?"<>|]/g,'-');
   if(a==='play')replay(r);else if(a==='learn')setSong(recToNotes(r),r.name);
+  else if(a==='fix'){fxStart(r)}
   else if(a==='vid'){const v=await IDB.get(id+':v');if(v)saveFile(base+(v.type.includes('mp4')?'.mp4':'.webm'),v);else toast('الفيديو مو موجود')}
   else if(a==='wavx'){const w=await IDB.get(id+':w');if(w)saveFile(base+'.wav',w);else toast('الصوت مو موجود')}
   else if(a==='wav'){await renderWav(r,base)}else if(a==='mid'){saveFile(base+'.mid',makeMidi(r),'audio/midi')}
@@ -368,7 +387,7 @@ $('#stRecs').addEventListener('click',async e=>{const b=e.target.closest('button
   else if(a==='json'){saveFile(base+'.piano.json',JSON.stringify({type:'piano-recording',v:1,rec:r}),'application/json')}
   else if(a==='cloud'){cloudUploadRec(r,base)}
   else if(a==='ren'){const box=b.closest('.r');box.querySelector('b').outerHTML=`<input type="text" value="${esc(r.name)}" aria-label="اسم التسجيل">`;const inp=$('input',box);inp.focus();inp.select();const done=()=>{r.name=inp.value.trim()||r.name;saveRecs();renderRecs()};inp.onblur=done;inp.onkeydown=k=>{if(k.key==='Enter')inp.blur()}}
-  else if(a==='del'){if(b.dataset.sure){RECS=RECS.filter(x=>x.id!==id);saveRecs();IDB.del(id+':v');IDB.del(id+':w');renderRecs()}else{b.dataset.sure=1;b.textContent='متأكد؟';setTimeout(()=>{if(b.isConnected){b.textContent='حذف';delete b.dataset.sure}},3000)}}});
+  else if(a==='del'){if(b.dataset.sure){RECS=RECS.filter(x=>x.id!==id);saveRecs();IDB.del(id+':v');IDB.del(id+':w');IDB.del(id+':ref');renderRecs()}else{b.dataset.sure=1;b.textContent='متأكد؟';setTimeout(()=>{if(b.isConnected){b.textContent='حذف';delete b.dataset.sure}},3000)}}});
 function recToNotes(r){const open=new Map(),out=[];r.ev.forEach(([t,k,m,v])=>{if(k===1)open.set(m,{m,t:t/1000+1,v:v/127});else if(k===0&&open.has(m)){const n=open.get(m);n.d=Math.max(.06,t/1000+1-n.t);n.h=m<S.split?'L':'R';out.push(n);open.delete(m)}});open.forEach(n=>{n.d=.5;n.h=n.m<S.split?'L':'R';out.push(n)});return out}
 let playTim=[];function replay(r,onEnd){playTim.forEach(clearTimeout);playTim=[];[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'play'));
   r.ev.forEach(([t,k,a,v])=>playTim.push(setTimeout(()=>{if(k===1)BUS.emit('on',a,v/127,'play');else if(k===0)BUS.emit('off',a,0,'play');else BUS.emit('pedal',!!a,0,'play')},t+200)));
@@ -639,7 +658,7 @@ $('#tnWidth').addEventListener('input',()=>{if(ENG)ENG.setStereo()});$('#tnFlip'
   const tryPick=()=>{const o=EXT.pick();if(!o)return false;if(MIDI.outSel===o.id){MIDI.outSel='';store.set('midiOut','')}if(!settingsSound.on){settingsSound.on=true;store.set('sound',settingsSound);const c=$('#stSnd');if(c)c.checked=true}
     const was=EXT.on&&EXT.port===o.id;EXT.set(true,o.id);waiting=false;ui();if(!was){toast('وصلنا بـ '+o.name+' ✓ لو سمعت الكورد من نوار يعني كل شي تمام');setTimeout(test,250)}return true};
   MIDI.listeners.push(()=>{if(waiting)tryPick();ui()});EXT.listeners.push(ui);
-  $('#extGo').onclick=async()=>{if(!MIDI.access){const ok=await MIDI.connect();if(!ok){$('#extState').textContent='المتصفح ما سمح بالميدي';return}}waiting=true;if(!tryPick())ui()};
+  $('#extGo').onclick=async()=>{if(!MIDI.access){$('#extState').textContent='أفتح الميدي…';const ok=await MIDI.connect();if(!ok){$('#extState').textContent='المتصفح ما سمح بالميدي';return}}waiting=true;if(!tryPick())ui()};
   $('#extTest').onclick=test;$('#extOff').onclick=()=>{waiting=false;EXT.set(false);ui();toast('رجع صوت البرنامج')};
   if(EXT.on&&!MIDI.access)MIDI.connect().then(()=>{if(!EXT.out())tryPick();ui()});ui()})();
 let rackBusy=null;const liveRackStruct=()=>{store.set('sound',settingsSound);if(ENG){clearTimeout(rackBusy);rackBusy=setTimeout(()=>ENG.setRack(settingsSound.rack),60)}};

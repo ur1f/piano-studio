@@ -22,7 +22,7 @@ function lanAddrs(){
 }
 const newToken=()=>{const abc='abcdefghjkmnpqrstuvwxyz23456789';const b=crypto.randomBytes(6);let t='';for(const x of b)t+=abc[x%abc.length];return t};
 
-function viewerHTML(){return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+function viewerHTML(){return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><script>/* opened by number: move to the fixed name if this network knows it, so «Add to Home Screen» saves that */(function(){if(!/^\\d+\\.\\d+\\.\\d+\\.\\d+$/.test(location.hostname))return;var seg=location.pathname.split("/")[1],c=window.AbortController?new AbortController():null;if(c)setTimeout(function(){c.abort()},1500);fetch("http://piano.local:"+location.port+"/"+seg+"/ping",c?{signal:c.signal}:{}).then(function(r){if(r.ok)location.replace("http://piano.local:"+location.port+location.pathname+location.search+location.hash)}).catch(function(){})})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="شاشة البيانو">
@@ -90,7 +90,7 @@ loop();
 /* «مقاطعي»: the phone sees every video saved by the app and downloads it */
 const VEXT=/\.(mp4|m4v|mov|webm)$/i;
 function listVids(dir){try{return fs.readdirSync(dir).filter(n=>VEXT.test(n)).map(n=>{try{const st=fs.statSync(path.join(dir,n));return st.isFile()?{n,s:st.size,t:st.mtimeMs}:null}catch(e){return null}}).filter(Boolean).sort((a,b)=>b.t-a.t)}catch(e){return []}}
-function vidsHTML(){return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+function vidsHTML(){return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><script>/* opened by number: move to the fixed name if this network knows it, so «Add to Home Screen» saves that */(function(){if(!/^\\d+\\.\\d+\\.\\d+\\.\\d+$/.test(location.hostname))return;var seg=location.pathname.split("/")[1],c=window.AbortController?new AbortController():null;if(c)setTimeout(function(){c.abort()},1500);fetch("http://piano.local:"+location.port+"/"+seg+"/ping",c?{signal:c.signal}:{}).then(function(r){if(r.ok)location.replace("http://piano.local:"+location.port+location.pathname+location.search+location.hash)}).catch(function(){})})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مقاطعي">
 <meta name="theme-color" content="#14110e"><link rel="apple-touch-icon" href="../icon.png"><title>مقاطعي · بيانو</title>
 <style>
@@ -148,8 +148,32 @@ function sendApp(req,res,dir,name){name=name||'index.html';if(name!==path.basena
   const h={'Content-Type':type,ETag:tag,'Cache-Control':'no-cache'},gz=/gzip/.test(req.headers['accept-encoding']||'')&&/text|json|svg|wasm/.test(type);
   try{if(gz){const k=f+tag;let b=GZ.get(k);if(!b){b=zlib.gzipSync(fs.readFileSync(f),{level:6});if(GZ.size>40)GZ.clear();GZ.set(k,b)}h['Content-Encoding']='gzip';h['Content-Length']=b.length;res.writeHead(200,h);return res.end(b)}
     h['Content-Length']=st.size;res.writeHead(200,h);fs.createReadStream(f).on('error',()=>res.destroy()).pipe(res)}catch(e){res.writeHead(500);res.end()}}
-function makeCast({onActive,onState,vdir,wdir,mode,onLive}){
-  let srv=null,port=0,token='',seq=0,last=null,waiters=new Set(),viewers=new Map(),active=false,tick=null,pushed=0,bytes=0;
+
+/* «piano.local»: a fixed name for this PC on the home network (mDNS, what iPhone/iPad use for .local names), so a
+   home-screen icon keeps working when the router gives the PC a new address. Answers A queries for one name only. */
+const dgram=require('dgram');const MDNS_NAME='piano.local';
+function mdnsName(b,o){const out=[];let jumped=false,end=o,guard=0;while(guard++<64){const l=b[o];if(l===undefined)return null;if(l===0){o++;break}
+    if((l&0xc0)===0xc0){if(!jumped)end=o+2;o=((l&0x3f)<<8)|b[o+1];jumped=true;continue}out.push(b.toString('utf8',o+1,o+1+l));o+=1+l}
+  return {name:out.join('.').toLowerCase(),next:jumped?end:o}}
+function mdnsStart(getIp){let sock;try{sock=dgram.createSocket({type:'udp4',reuseAddr:true})}catch(e){return null}
+  sock.on('error',()=>{try{sock.close()}catch(e){}});
+  sock.on('message',(b,r)=>{try{if(b.length<12||(b[2]&0x80))return;const qd=b.readUInt16BE(4);let o=12,want=false,unicast=false;
+      for(let i=0;i<qd;i++){const n=mdnsName(b,o);if(!n)return;const ty=b.readUInt16BE(n.next),cl=b.readUInt16BE(n.next+2);o=n.next+4;
+        if(n.name===MDNS_NAME&&(ty===1||ty===255)){want=true;if(cl&0x8000)unicast=true}}
+      if(!want)return;const ip=getIp(r.address);if(!ip)return;
+      const nm=Buffer.concat([...MDNS_NAME.split('.').map(x=>Buffer.concat([Buffer.from([x.length]),Buffer.from(x)])),Buffer.from([0])]);
+      const legacy=r.port!==5353,h=Buffer.alloc(12);h.writeUInt16BE(legacy?b.readUInt16BE(0):0,0);h.writeUInt16BE(0x8400,2);h.writeUInt16BE(legacy?1:0,4);h.writeUInt16BE(1,6);
+      const q=legacy?Buffer.concat([nm,Buffer.from([0,1,0,1])]):Buffer.alloc(0);
+      const rr=Buffer.alloc(10);rr.writeUInt16BE(1,0);rr.writeUInt16BE(legacy?1:0x8001,2);rr.writeUInt32BE(120,4);rr.writeUInt16BE(4,8);
+      const pkt=Buffer.concat([h,q,nm,rr,Buffer.from(ip.split('.').map(Number))]);
+      if(legacy||unicast)sock.send(pkt,r.port,r.address);else sock.send(pkt,5353,'224.0.0.251')}catch(e){}});
+  sock.bind(5353,()=>{try{sock.setMulticastTTL(255);sock.setMulticastLoopback(true)}catch(e){}
+    for(const a of lanAddrs()){try{sock.addMembership('224.0.0.251',a.ip)}catch(e){}}});
+  return sock}
+/* the address of this PC on the same network as the asker */
+function ipFor(from){const L=lanAddrs();const same=L.find(a=>a.ip.split('.').slice(0,3).join('.')===String(from).split('.').slice(0,3).join('.'));return (same||L[0]||{}).ip}
+function makeCast({onActive,onState,vdir,wdir,mode,onLive,shared}){
+  let srv=null,mdns=null,port=0,token='',seq=0,last=null,waiters=new Set(),viewers=new Map(),active=false,tick=null,pushed=0,bytes=0;
   const lives=new Set(),snap={};let liveN=0;
   const page=viewerHTML();
   function sendFrame(res){if(res.writableEnded)return;res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':last.length,'Cache-Control':'no-store','X-Seq':String(seq)});res.end(last)}
@@ -169,9 +193,10 @@ function makeCast({onActive,onState,vdir,wdir,mode,onLive}){
     if(p==='v'){const q=parts[2]||'';if(!vdir){res.writeHead(404);return res.end()}
       if(!q&&!u.pathname.endsWith('/')){res.writeHead(301,{Location:'/'+token+'/v/'});return res.end()}
       if(!q){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(vidsHTML())}
-      if(q==='list.json'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});return res.end(JSON.stringify(listVids(vdir())))}
-      if(q==='f'){let n='';try{n=decodeURIComponent(parts.slice(3).join('/'))}catch(e){}return sendVid(req,res,vdir(),n,u.searchParams.has('dl'))}
+      if(q==='list.json'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});const S=shared?shared():null;return res.end(JSON.stringify(listVids(vdir()).filter(x=>!S||S.has(x.n))))}
+      if(q==='f'){let n='';try{n=decodeURIComponent(parts.slice(3).join('/'))}catch(e){}if(shared&&!shared().has(n)){res.writeHead(404);return res.end()}return sendVid(req,res,vdir(),n,u.searchParams.has('dl'))}
       res.writeHead(404);return res.end()}
+    if(p==='ping'){res.writeHead(200,{'Content-Type':'text/plain','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'});return res.end('ok')}
     if(p==='icon.png'){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'max-age=86400'});return res.end(ICON)}
     if(p==='w.mp4'){const r=/bytes=(\d*)-(\d*)/.exec(req.headers.range||'');if(r){const a=r[1]?+r[1]:0,b=Math.min(WAKE.length-1,r[2]?+r[2]:WAKE.length-1);if(a>b||a>=WAKE.length){res.writeHead(416,{'Content-Range':'bytes */'+WAKE.length});return res.end()}
         res.writeHead(206,{'Content-Type':'video/mp4','Accept-Ranges':'bytes','Content-Range':`bytes ${a}-${b}/${WAKE.length}`,'Content-Length':b-a+1});return res.end(WAKE.subarray(a,b+1))}
@@ -199,12 +224,13 @@ function makeCast({onActive,onState,vdir,wdir,mode,onLive}){
     const tries=[...new Set([preferPort,...PORTS].filter(Boolean))];let err=null;
     for(const p of tries){try{srv=await listen(p);port=p;break}catch(e){err=e}}
     if(!srv)throw err||new Error('no port');
+    if(!mdns)mdns=mdnsStart(ipFor);
     tick=setInterval(()=>{beat();pushed=0;bytes=0;if((Date.now()/1000|0)%15===0)for(const r of lives){try{r.write(':\n\n')}catch(e){}}},1000);
     return info();
   }
   function stop(){if(tick)clearInterval(tick);tick=null;for(const r of lives){try{r.end()}catch(e){}}lives.clear();liveCount();for(const x of waiters){clearTimeout(x.t);try{x.res.destroy()}catch(e){}}waiters.clear();viewers.clear();if(active){active=false;try{onActive(false)}catch(e){}}
-    if(srv){try{srv.close();srv.closeAllConnections&&srv.closeAllConnections()}catch(e){}}srv=null;last=null}
-  function info(){const ips=lanAddrs();return {on:!!srv,port,token,urls:ips.map(a=>({ip:a.ip,name:a.name,url:`http://${a.ip}:${port}/${token}/`,vids:`http://${a.ip}:${port}/${token}/v/`}))}}
+    if(srv){try{srv.close();srv.closeAllConnections&&srv.closeAllConnections()}catch(e){}}srv=null;last=null;if(mdns){try{mdns.close()}catch(e){}mdns=null}}
+  function info(){const ips=lanAddrs();return {on:!!srv,port,token,local:`http://${MDNS_NAME}:${port}/${token}/`,urls:ips.map(a=>({ip:a.ip,name:a.name,url:`http://${a.ip}:${port}/${token}/`,vids:`http://${a.ip}:${port}/${token}/v/`}))}}
   function setToken(t){token=t;for(const r of lives){try{r.end()}catch(e){}}lives.clear();liveCount();for(const x of waiters){clearTimeout(x.t);try{x.res.destroy()}catch(e){}}waiters.clear();viewers.clear()}
   return {start,stop,push,info,setToken,live,get active(){return active},get on(){return !!srv},get lives(){return lives.size}};
 }
