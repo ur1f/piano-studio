@@ -246,7 +246,7 @@ const MIDI={access:null,inputs:[],outputs:[],sel:'all',outSel:store.get('midiOut
   dup(ev,inp){const d=ev.data,k=d[0]+','+d[1]+','+d[2],ts=ev.timeStamp||performance.now(),R=this._recent||(this._recent=[]);while(R.length&&(ts-R[0].ts>6||R.length>48))R.shift();const twin=R.some(r=>r.k===k&&r.inp!==inp&&Math.abs(ts-r.ts)<2.5);if(!twin)R.push({k,ts,inp});return twin},
   msg(ev,inp){if(this.isLoop(inp))return;if(this.dup(ev,inp)){if(window.NOIRE)NOIRE.count('twin');return}this.lastMsg=performance.now();const dd=document.getElementById('midiDot');if(dd&&(ev.data[0]&0xf0)===0x90){dd.classList.add('hit');clearTimeout(this._ht);this._ht=setTimeout(()=>dd.classList.remove('hit'),120)}if(this.sel!=='all'&&inp.id!==this.sel)return;const[s,d1,d2]=ev.data,cmd=s&0xf0;if(EXT.on&&EXT.out()&&s<0xf0)EXT.fwd(ev);
     if(cmd===0x90&&d2>0)BUS.emit('on',d1,d2/127,'midi');else if(cmd===0x80||(cmd===0x90&&d2===0))BUS.emit('off',d1,0,'midi');
-    else if(cmd===0xb0&&d1===64)BUS.emit('pedal',d2>=64,d2/127,'midi');else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
+    else if(cmd===0xb0&&d1===64){const was=MIDI.lastPed??0;if(d2>=12||was>=12||(d2===0&&was!==0)){MIDI.lastPed=d2;BUS.emit('pedal',d2>=64,d2/127,'midi')}}else if(cmd===0xb0&&(d1===123||d1===120)){[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'midi'))}},
   upd(){const d=$('#midiDot');if(d){const real=this.inputs.filter(i=>!this.isLoop(i)),n=real.length,busy=this.busy&&this.inputs.length&&this.inputs.every(i=>this.busy.has(i.id));d.classList.toggle('on',n>0&&!busy);d.classList.toggle('busy',!!busy);$('span',d).textContent=busy?'الميدي مستخدم في برنامج ثاني':n?(n===1?real[0].name:n+' أجهزة ميدي'):'وصّل الميدي';d.title=busy?'سكّر البرنامج الثاني اللي ماسك البيانو (مثل النسخة القديمة أو برنامج الصوت)، وبعدين اضغط هنا':'توصيل الميدي'}this.listeners.forEach(f=>f())}};
 BUS.on((type,a,b,src,at)=>{if(src==='silent'||!MIDI.outSel)return;const ts=at!=null?at*1000:undefined;if(src==='play'&&window.__mute)return;if(EXT.on&&EXT.port===MIDI.outSel)return;if(src==='midi'&&!MIDI.thru)return;
   if(type==='on')MIDI.send([0x90,a,Math.max(1,Math.round(b*127))],ts);else if(type==='off')MIDI.send([0x80,a,0],ts);else if(type==='pedal')MIDI.send([0xb0,64,a?127:0],ts)});
@@ -265,8 +265,13 @@ const EXT={on:store.get('extOn',false),port:store.get('extPort',''),pname:store.
      'direct': the keyboard is wired to Kontakt itself and the app only listens (cleanest; nothing is ever sent twice). */
   mode:store.get('extMode','thru'),userHeld:new Set(),userPed:0,pedSeen:false,lagS:[],leadMs:2,
   fwd(ev){const d=ev.data,s=d[0],cmd=s&0xf0;
-    if(cmd===0x90&&d[2]>0)this.userHeld.add(d[1]);else if(cmd===0x80||(cmd===0x90&&d[2]===0))this.userHeld.delete(d[1]);else if(cmd===0xb0&&d[1]===64){this.userPed=d[2];this.pedSeen=true;this.userPedT=performance.now();this.songPedSent=false}
-    if(cmd===0x90||cmd===0x80||(cmd===0xb0&&d[1]===64))this.userT=performance.now();
+    if(cmd===0x90&&d[2]>0)this.userHeld.add(d[1]);else if(cmd===0x80||(cmd===0x90&&d[2]===0))this.userHeld.delete(d[1]);else if(cmd===0xb0&&d[1]===64){
+      /* a resting foot on a continuous pedal sends tiny values (1–11) on and off: that isn't you using the pedal. Only a real press
+         (or letting one go) makes the pedal yours, and the tiny ones aren't passed on to Noire, where they lifted the song's pedal */
+      const was=this.userPed,v=d[2];this.userPed=v;const real=v>=12||was>=12;
+      if(real||(v===0&&(this.pedFwd||0)!==0)){this.pedSeen=true;this.userPedT=performance.now();this.songPedSent=false;if(real)this.userT=performance.now()}
+      if(!real&&!(v===0&&(this.pedFwd||0)!==0))return;this.pedFwd=v}
+    if(cmd===0x90||cmd===0x80)this.userT=performance.now();
     if(this.mode==='direct')return;const o=this.out();if(!o)return;const now=performance.now(),ts=ev.timeStamp;
     const ok=ts>0&&ts<=now+2,lag=ok?now-ts:0;if(ok){const L=this.lagS;L.push(lag);if(L.length>240)L.shift();if((this._n=(this._n||0)+1)%24===0){const q=[...L].sort((a,b)=>a-b),p90=q[Math.floor(q.length*.9)]||0;this.leadMs=Math.max(1,Math.min(25,this.leadMs*.7+(p90+1)*.3))}}
     /* every message is sent with a time just after the one before it, never "right now": Windows sends a message without a time ahead of

@@ -286,7 +286,9 @@ function frameBody(){if(!$('#studio.show')&&!REC.on&&!EXP.on){const now=T();if(w
   c.restore();
   /* keyboard */
   drawKeyboard(c,songMode,light);if(S.noteStyle==='synth'){c.fillStyle='#c0392b';c.fillRect(0,G.kbTop-2*sc,CW,Math.max(1.5,2*sc))}
-  if(BUS.pedal){c.save();c.fillStyle='#f2c94c';c.font=`italic 600 ${16*sc*1.3}px Georgia,"Times New Roman",serif`;c.textAlign='left';c.textBaseline='top';c.fillText('Ped.',(SONG.ped&&SONG.ped.length?44:12)*sc*1.3,12*sc);c.restore()}
+  /* «Ped.» shows the pedal Noire is really getting: yours while you use it, otherwise the song's */
+  const pedShown=EXT.on&&EXT.out()?(EXT.userPed>=64||(EXT.songPed&&!(EXT.pedSeen&&performance.now()-(EXT.userPedT||0)<10000))):BUS.pedal;
+  if(pedShown){c.save();c.fillStyle='#f2c94c';c.font=`italic 600 ${16*sc*1.3}px Georgia,"Times New Roman",serif`;c.textAlign='left';c.textBaseline='top';c.fillText('Ped.',(SONG.ped&&SONG.ped.length?44:12)*sc*1.3,12*sc);c.restore()}
   if(SPARKS.length)drawSparks(c,now,light);if(window.LK)LK.fx(c,now,dt,light);
   HANDS.dt=dt;drawHands(c);
   if(S.reflect&&G.refH){const y0=G.kbTop-G.kbH*.12,yB=CH-G.refH,h=yB-y0;c.save();c.fillStyle=light?'rgba(233,228,216,.7)':'rgba(5,6,10,.62)';c.fillRect(0,yB,CW,G.refH);c.globalAlpha=.3;c.translate(0,yB*2);c.scale(1,-1);c.drawImage(c.canvas,0,y0,CW,h,0,y0,CW,h);c.restore();

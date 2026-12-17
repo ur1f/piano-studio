@@ -166,7 +166,13 @@ function wishExpress(r,w){const ns=r.notes,ped0=(r.notes.ped||[]);if(window.S&&S
   const flat=wishFlat(ns);
   /* a score read by the MusicXML reader: the model works in the score's own quarters and metre, and its timing is put back onto the
      score's clock (every tempo change and fermata stays), its pedal too, or the written pedal moved with the same breathing */
-  if(r.qmap&&r.qmap.length>1&&ns.every(n=>n.q!=null)){if(!flat)return {notes:ns,meas:r.meas,ped:ped0};try{const F=qmapF(r.qmap),bpm=Math.max(40,Math.min(200,r.tempo||100)),sb=60/bpm;
+  if(r.qmap&&r.qmap.length>1&&ns.every(n=>n.q!=null)){
+    /* a file with its own dynamics and timing keeps them. It used to get no pedal at all when none was written, so everything
+       sounded dry and cut short; now the pedal alone is added, on the score's own clock */
+    if(!flat){if(ped0.length)return {notes:ns,meas:r.meas,ped:ped0};try{const F=qmapF(r.qmap),bpm=Math.max(40,Math.min(200,r.tempo||100)),sb=60/bpm;
+        const N=ns.map(n=>({...n,t:n.q,d:Math.max(.02,n.dq!=null?n.dq:n.d/sb)}));const st=PEDAL_STYLE({id:w.id,t:w.t,by:w.a||'',ty:'s'});
+        return {notes:ns,meas:r.meas,ped:st?autoPedal(N,(r.measQ||[]).slice(),F,st,bpm,r.ts):[]}}catch(e){return {notes:ns,meas:r.meas,ped:ped0}}}
+    try{const F=qmapF(r.qmap),bpm=Math.max(40,Math.min(200,r.tempo||100)),sb=60/bpm;
       const N=ns.map(n=>({...n,t:n.q,d:Math.max(.02,n.dq!=null?n.dq:n.d/sb)}));const E=expressModel(N,(r.measQ||[]).slice(),bpm,{id:w.id,t:w.t,by:w.a||'',ty:'s',ts:r.ts});
       const C=wishScoreClock(r,E,sb,F);
       const notes=E.notes.map((n,i)=>{const q=N[i].t,dq=N[i].d,b0=C.fq(q),nom=Math.max(1e-4,C.tm(q+dq)-C.tm(q));return {...n,t:b0+(n.t-C.tm(q)),d:Math.max(.04,(n.d/nom)*(C.fq(q+dq)-b0))}});
