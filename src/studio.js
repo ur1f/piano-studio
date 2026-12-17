@@ -110,12 +110,22 @@ const userHand=h=>SONG.hand==='both'?(SONG.wait):SONG.hand==='all'?true:SONG.han
 const SCHED_D=.04;let DUE_MIN=0;
 function songDue(te){if(VCLK!=null)return undefined;const pn=performance.now()/1000;const late=Math.max(0,(SONG.time-te)/(SONG.rate||1));return Math.max(pn,DUE_MIN,Math.min(lastT,pn)+SCHED_D-late)}
 function songReset(t){SONG.time=t;pedReset(t);SONG.idx=SONG.notes.findIndex(n=>n.t>=t-1e-4);if(SONG.idx<0)SONG.idx=SONG.notes.length;SONG.notes.forEach(n=>{n.done=n.t<t-1e-4;n.hit=false});songAllOff();SONG.need.clear();SONG.waiting=false}
+/* a pause that sounds like a pianist taking the hands off: the keys come up, the pedal catches what was ringing and then lifts slowly
+   (about a second, half-pedal on the external piano), instead of everything cutting at once like the end of a clip */
+const SOFT={tm:[]};function softCancel(){if(SOFT.tm.length){SOFT.tm.forEach(clearTimeout);SOFT.tm=[];if(SONG.appPed){BUS.emit('pedal',false,0,'play');SONG.appPed=false}}}
+function songSoftStop(){softCancel();const own=EXT.pedSeen&&performance.now()-(EXT.userPedT||0)<10000;
+  if(store.get('softStop',true)===false||own||!(SONG.sounding.size||SONG.appPed)){songAllOff();return}
+  const at=VCLK!=null?undefined:Math.max(performance.now()/1000+SCHED_D,DUE_MIN)+.001;if(at!=null)DUE_MIN=at+.001;
+  BUS.emit('pedal',true,1,'play',at);SONG.appPed=true;
+  SONG.sounding.forEach((v,m)=>BUS.emit('off',m,0,'play',at));SONG.sounding.clear();SONG.offAt=new Map();
+  [[200,.75],[350,.55],[500,.38],[650,.22],[800,.1]].forEach(([ms,v])=>SOFT.tm.push(setTimeout(()=>BUS.emit('pedal',true,v,'play'),ms)));
+  SOFT.tm.push(setTimeout(()=>{SOFT.tm=[];BUS.emit('pedal',false,0,'play');SONG.appPed=false;EXT.songPed=false;songHoldFlush()},950))}
 function songAllOff(){const at=VCLK!=null?undefined:Math.max(performance.now()/1000+SCHED_D,DUE_MIN)+.001;if(at!=null)DUE_MIN=at+.001;SONG.sounding.forEach((v,m)=>BUS.emit('off',m,0,'play',at));SONG.sounding.clear();SONG.offAt=new Map();if(SONG.appPed){BUS.emit('pedal',false,0,'play',at);SONG.appPed=false}EXT.songPed=false;songHoldFlush(at);
   /* a recording's soft pedal must not outlive the song */
   if(ENG&&ENG.softPed){ENG.softPed=false;if(EXT.live(ENG))EXT.send([0xb0,67,0],ENG,ENG.now())}}
 function audioSync(){const a=SONG.audio;if(!a)return;const want=SONG.playing&&!SONG.waiting&&SONG.audioOn;if(!want){if(!a.paused)a.pause();return}
   const at=SONG.time-SONG.aOff;if(at<0||at>a.duration){if(!a.paused)a.pause();return}a.playbackRate=SONG.rate;{const v=(S.origVol??100)/100;if(Math.abs(a.volume-v)>.005)a.volume=v}if('preservesPitch' in a)a.preservesPitch=true;if(Math.abs(a.currentTime-at)>.12)a.currentTime=at;if(a.paused)a.play().catch(()=>{})}
-function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;if(ENG&&VCLK==null)CLK.tick(ENG.ctx);
+function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;if(SONG.stopAt!=null&&SONG.time>=SONG.stopAt){SONG.stopAt=null;SONG.playing=false;songSoftStop();updSongUI();return}if(ENG&&VCLK==null)CLK.tick(ENG.ctx);
   if(!SONG.waiting)SONG.time+=dt*SONG.rate;
   if(SONG.loop&&SONG.A!=null&&SONG.B!=null&&SONG.time>=SONG.B){loopPass();songReset(SONG.A)}
   pedTick();
@@ -184,7 +194,7 @@ function writtenChords(W,notes){const M=W.meas;if(!M||M.length<2)return null;con
     else if(m[3]&&/^(|7|6|9)(\/.*)?$/.test(m[4])&&min===0&&maj>=.12){c.name=m[1]+m[2]+m[4];c.fixed=1}});
   const M2=[];out.forEach(c=>{const p=M2[M2.length-1];if(p&&p.name===c.name&&Math.abs(p.e-c.t)<.01){p.e=c.e;p.lo=Math.min(p.lo,c.lo);p.hi=Math.max(p.hi,c.hi);p.fixed=p.fixed||c.fixed}else M2.push(c)});
   return M2.length?M2:null}
-function setSong(notes,name,audio){SONG.meas=SONG._meas||[];SONG.measMap=SONG._measMap||null;SONG._measMap=null;SONG.ped=SONG._ped||[];SONG._ped=null;SONG.soft=SONG._soft||[];SONG._soft=null;SONG.perf=SONG._perf||null;SONG._perf=null;try{SONG.chords=(SONG._wchords&&writtenChords(SONG._wchords,notes))||chordRegions(notes.slice().sort((a,b)=>a.t-b.t),SONG.meas,SONG._keyHint)}catch(e){SONG.chords=null}SONG._wchords=null;SONG._keyHint=null;SONG._meas=null;SONG.lib=SONG._lib||null;SONG._lib=null;try{$('#sgVerW').hidden=!SONG.lib}catch(e){}SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
+function setSong(notes,name,audio){SONG.stopAt=null;softCancel();SONG.meas=SONG._meas||[];SONG.measMap=SONG._measMap||null;SONG._measMap=null;SONG.ped=SONG._ped||[];SONG._ped=null;SONG.soft=SONG._soft||[];SONG._soft=null;SONG.perf=SONG._perf||null;SONG._perf=null;try{SONG.chords=(SONG._wchords&&writtenChords(SONG._wchords,notes))||chordRegions(notes.slice().sort((a,b)=>a.t-b.t),SONG.meas,SONG._keyHint)}catch(e){SONG.chords=null}SONG._wchords=null;SONG._keyHint=null;SONG._meas=null;SONG.lib=SONG._lib||null;SONG._lib=null;try{$('#sgVerW').hidden=!SONG.lib}catch(e){}SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
   $('#songBar').hidden=false;$('#stPlay').disabled=false;{const sel=$('#stSong');let o=$('option[value="custom"]',sel);if(!o){o=document.createElement('option');o.value='custom';sel.insertBefore(o,sel.children[1])}o.textContent='أغنيتك: '+name;sel.value='custom'}$('#sgAudio').hidden=!SONG.audio;$('#sgAudVolW').hidden=!SONG.audio;try{updMeasUI()}catch(e){}updSongUI();showScore();msg(name+' جاهزة. اضغط تشغيل.');try{if(SHEET.on)setTimeout(()=>sheetLoad(),30)}catch(e){}}
 Object.values(DEMOS).forEach(d=>{if(!d.meas){const L=Math.max(...d.n.map(n=>n[1]+n[2]));d.meas=[...Array(Math.ceil(L/4))].map((_,i)=>i*4)}});
 /* demos: the two built-in beginner songs; everything else comes from the library (library.js) */
@@ -193,7 +203,7 @@ async function loadDemo(id){if(!DEMOS[id]||DEMOS[id].lib){if(window.playLib)retu
 const OLD2LIB_={minuet:'mt-bach-minuet-in-g-major-bwv-anh-114',canon:'mt-canon-in-d-easy',elise:'mt-fur-elise-fingered',bach:'mt-prelude-i-in-c-major-bwv-846-well-temper',gymno:'mt-erik-satie-gymnopedie-no-1',moon1:'lvb-14-1',chopin4:'chp-04',waltzam:'mt-waltz-in-a-minorchopin',k545:'wam-15-1',arab1:'mt-arabesque-l-66-no-1-in-e-major',clair:'mt-clair-de-lune-debussy',noct92:'mt-chopin-nocturne-op-9-no-2-e-flat-major',turca:'mt-wa-mozart-marche-turque-turkish-march-fi',moon3:'lvb-14-3',gnoss1:'mt-gnossienne-no-1',enter:'mt-the-entertainer-scott-joplin-1902',maple:'jop-mapleleaf',nocsharp:'mt-nocturne-in-c-sharp-minor',pathe2:'lvb-08-2',liebes:'mt-liebestraum-no-3-in-a-major',greens:'mt-greensleeves-for-piano-easy-and-beautifu',bwv847:'mt-prelude-no-2-bwv-847-in-c-minor',airg:'mt-j-s-bach-air-on-the-g-string-piano-arran'};
 async function ensureScores(){if(window.libCoachRefs)await libCoachRefs()}
 window.loadDemo=loadDemo;
-function updSongUI(){$('#sgCoach').innerHTML=SONG.log.length>=6?'<a href="#coach" data-coach="song" style="color:#9fe1cb">خلّ المدرب يحلل عزفك</a>':'';$('#sgAudio').classList.toggle('sel',SONG.audioOn);$('#stPlay').textContent=SONG.playing?'⏸ إيقاف مؤقت':'▶ تشغيل';$('#sgWait').classList.toggle('sel',SONG.wait);$$('[data-hand]').forEach(b=>b.classList.toggle('sel',b.dataset.hand===SONG.hand));
+function updSongUI(){$('#sgCoach').innerHTML=SONG.log.length>=6?'<a href="#coach" data-coach="song" style="color:#9fe1cb">خلّ المدرب يحلل عزفك</a>':'';$('#sgAudio').classList.toggle('sel',SONG.audioOn);$('#stPlay').textContent=SONG.playing?(SONG.stopAt!=null?'⏳ يوقف آخر الجملة':'⏸ إيقاف مؤقت'):'▶ تشغيل';$('#sgWait').classList.toggle('sel',SONG.wait);$$('[data-hand]').forEach(b=>b.classList.toggle('sel',b.dataset.hand===SONG.hand));
   $('#sgLoop').classList.toggle('sel',SONG.loop);$('#sgA').textContent=SONG.A!=null?'A '+SONG.A.toFixed(1):'A';$('#sgB').textContent=SONG.B!=null?'B '+SONG.B.toFixed(1):'B'}
 
 /* MIDI file parsing */
@@ -471,7 +481,15 @@ fillSongSel();
 $('#stSong').onchange=e=>{const v=e.target.value;if(v==='custom'||v.startsWith('lib@'))return;if(v.startsWith('lib:')){playLib(v.slice(4));return}if(v==='all'){location.hash='#pieces';e.target.value='';return}if(v.startsWith('demo:'))loadDemo(v.slice(5));else if(v==='file'){$('#stMidFile').click();e.target.value=''}else{SONG.notes=[];if(SONG.audio)SONG.audio.pause();SONG.audio=null;SONG.playing=false;songAllOff();$('#songBar').hidden=true;$('#stPlay').disabled=true}};
 $('#stImport').onclick=()=>$('#stMidFile').click();
 $('#stMidFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(/\.json$/i.test(f.name)){try{const d=JSON.parse(await f.text());if(d.type!=='piano-recording')throw 0;if(!RECS.some(x=>x.id===d.rec.id)){d.rec.hasVid=false;d.rec.hasWav=false;RECS.unshift(d.rec);saveRecs();renderRecs()}toast('انضاف التسجيل ✓')}catch(err){toast('الملف مو نسخة تسجيل')}e.target.value='';return}try{const notes=parseMidi(await f.arrayBuffer());if(!notes.length)throw new Error('ما فيه نوتات');setSong(notes,f.name.replace(/\.midi?$/i,''));location.hash='#studio'}catch(err){msg('ما قدرنا نقرا الملف: '+err.message,5000)}e.target.value=''};
-$('#stPlay').onclick=()=>{eng();if(!SONG.notes.length)return;if(SONG.time>=SONG.end)songReset(SONG.A??0);SONG.playing=!SONG.playing;if(!SONG.playing)songAllOff();updSongUI()};
+$('#stPlay').onclick=()=>{eng();if(!SONG.notes.length)return;
+  if(SONG.playing&&SONG.stopAt==null&&store.get('stopPhrase',false)){SONG.stopAt=phraseEnd(SONG.time);updSongUI();return}  /* stops at the end of the phrase; a second press stops now */
+  SONG.stopAt=null;if(SONG.time>=SONG.end)songReset(SONG.A??0);SONG.playing=!SONG.playing;if(!SONG.playing)songSoftStop();else softCancel();updSongUI()};
+/* the end of the phrase: the next bar line, or the next breath (a gap of a third of a second with nothing starting), whichever comes
+   first, never more than 6 s away */
+function phraseEnd(t){let best=t+6;const M=SONG.meas||[];for(const b of M){if(b>t+.3){best=Math.min(best,b-.02);break}}
+  let i=SONG.notes.findIndex(n=>n.t>=t);if(i>=0){let end=Math.max(t,...SONG.notes.filter(n=>n.t<t&&n.t+n.d>t).map(n=>n.t+n.d));
+    for(;i<SONG.notes.length&&SONG.notes[i].t<best;i++){const n=SONG.notes[i];if(n.t-end>=.33&&n.t>t+.3){best=Math.min(best,n.t-.02);break}end=Math.max(end,n.t+n.d)}}
+  return best}
 $('#sgAudio').onclick=()=>{SONG.audioOn=!SONG.audioOn;updSongUI()};
 {const v=$('#sgAudVol');v.value=S.origVol??100;v.oninput=()=>{S.origVol=+v.value;saveS();if(SONG.audio)SONG.audio.volume=S.origVol/100;if(!SONG.audioOn&&S.origVol>0){SONG.audioOn=true;updSongUI()}}}
 $('#sgWait').onclick=()=>{SONG.wait=!SONG.wait;songReset(SONG.time);updSongUI();msg(SONG.wait?'وضع الانتظار: الأغنية تستنى لين تعزف النوتة الصح':'وضع الانتظار طافي')};

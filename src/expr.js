@@ -119,15 +119,25 @@ function autoPedal(N,M,tm,style,bpm,ts){const ev=[];const [tn,td]=(ts||'4/4').sp
     /* a stepwise run inside one hand: pedal would blur it */
     const R=inS.filter(n=>n.h==='R').sort((x,y)=>x.t-y.t);let steps=0;for(let i=1;i<R.length;i++)if(Math.abs(R[i].m-R[i-1].m)<=2&&R[i].t>R[i-1].t)steps++;
     const runny=steps>=5&&steps/(b-a)>=3;
-    const bassN=inS.filter(n=>n.h==='L').sort((x,y)=>x.m-y.m)[0]||inS.slice().sort((x,y)=>x.m-y.m)[0];
-    const pcs=PC(inS);let change=true;if(prev){const inter=[...pcs].filter(x=>prev.pcs.has(x)).length,uni=new Set([...pcs,...prev.pcs]).size;change=(bassN&&prev.bass!=null&&bassN.m%12!==prev.bass%12)||inter/uni<.5}
+    /* the bass is what the left hand plays or still holds here; a right-hand run over a held chord isn't a new bass */
+    const bassN=inS.filter(n=>n.h==='L').concat(N.filter(n=>n.h==='L'&&n.t<a-1e-4&&n.t+n.d>a+.05)).sort((x,y)=>x.m-y.m)[0]||inS.slice().sort((x,y)=>x.m-y.m)[0];
+    const pcs=PC(inS);let change=true;
+    /* the harmony: the bass, and the notes held long enough to count (an arpeggio's passing notes and quick melody don't) */
+    const longPc=new Set(inS.filter(n=>n.h==='L'||n.d>=.9*bq).map(n=>n.m%12));
+    if(prev){const inter=[...pcs].filter(x=>prev.pcs.has(x)).length,uni=new Set([...pcs,...prev.pcs]).size;
+      const sameBass=bassN&&prev.bass!=null&&bassN.m%12===prev.bass%12;
+      /* same bass: only a real clash (a semitone against what is still ringing) asks for a new pedal. Before, an arpeggio's two
+         halves (B F# | B C#) counted as a new chord, so the pedal lifted mid-bar and the bass and the pattern were cut short */
+      /* only what the keys already let go of rings on the pedal: those are the notes that can clash (a note still held sounds anyway) */
+      const rel=new Set((prev.notes||[]).filter(n=>n.t+n.d<=a+.02).map(n=>n.m%12));const clash=[...longPc].some(x=>[...rel].some(y=>{const d=((x-y)%12+12)%12;return d===1||d===11}));
+      change=sameBass?(inter/uni<.5&&clash):true}
     const want=!runny&&(style===2||(b-a)>=1.5||bpm<90);
-    if(!want){if(down){ev.push({t:tm(a)+.01,on:false});down=false}prev={pcs,bass:bassN?bassN.m:null};return}
+    if(!want){if(down){ev.push({t:tm(a)+.01,on:false});down=false}prev={pcs,long:longPc,notes:inS,bass:bassN?bassN.m:null};return}
     if(!down){ev.push({t:tm(a)+.08,on:true});down=true}
     else if(change){const t=tm(a);ev.push({t:t+.015,on:false});ev.push({t:t+.11,on:true})}
     /* a bass line walking by step inside one pedal (F then E, or a passing note) turns to mud: change on the new bass note */
     const low=inS.filter(n=>n.m<55).sort((x,y)=>x.t-y.t);for(let i=1;i<low.length;i++){const dm=Math.abs(low[i].m-low[i-1].m);if((dm===1||dm===2)&&low[i].t-low[i-1].t>=.25&&low[i].t>a+.05){const t=tm(low[i].t);ev.push({t:t+.015,on:false});ev.push({t:t+.11,on:true})}}
-    prev={pcs,bass:bassN?bassN.m:null}});
+    prev={pcs,long:longPc,notes:change||!prev?inS:prev.notes.concat(inS),bass:bassN?bassN.m:null}});
   if(down){const last=Math.max(...N.map(n=>n.t+n.d));ev.push({t:tm(last)+.6,on:false})}
   return ev}
 /* a recorded human performance mapped onto these notes (full or simplified version) */
