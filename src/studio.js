@@ -526,8 +526,26 @@ function transCost(A,B,hand,gap){const dh=Math.abs(hpOf(B.ps,B.fs,hand)-hpOf(A.p
     else if(f2>f1){if(d>0)c+=Math.max(0,d-mx(f1,f2))+Math.max(0,(f2-f1)-d)*.8;else c+=(f1===1&&f2<=4)?1.4+Math.max(0,-d-5)*.5:5}
     else{if(d<0)c+=Math.max(0,-d-mx(f1,f2))+Math.max(0,(f1-f2)+d)*.8;else c+=(f2===1&&f1<=4)?1.4+Math.max(0,d-5)*.5:5}}
   return c}
-function assignFingers(notes){['L','R'].forEach(hand=>{const ns=notes.filter(n=>n.h===hand).sort((a,b)=>a.t-b.t||a.m-b.m);if(!ns.length)return;
-  const groups=[];ns.forEach(n=>{const g=groups[groups.length-1];if(g&&n.t-g.t<.05)g.n.push(n);else groups.push({t:n.t,n:[n]})});
+function assignFingers(notes){
+  /* a chord one hand can't span, while the other hand has nothing to do: the other hand takes the far notes (as pianists do; the score
+     often writes them in the wrong staff). Only the hand animation and the fingering change, not which hand the note belongs to. */
+  notes.forEach(n=>{delete n.hp});{const busy={L:[],R:[]};notes.forEach(n=>busy[n.h].push(n.t));busy.L.sort((a,b)=>a-b);busy.R.sort((a,b)=>a-b);
+    const free=(h,t)=>{const A=busy[h];let lo=0,hi=A.length;while(lo<hi){const md=(lo+hi)>>1;if(A[md]<t-.25)lo=md+1;else hi=md}return !(lo<A.length&&A[lo]<=t+.25)};
+    ['L','R'].forEach(hand=>{const o=hand==='R'?'L':'R',ns=notes.filter(n=>n.h===hand).sort((a,b)=>a.t-b.t);let k0=0;
+      for(const n of ns){const at=n.t+.05;while(k0<ns.length&&ns[k0].t+Math.max(ns[k0].d,.3)<n.t-.05)k0++;let lo=n.m,hi=n.m,any=false;
+        for(let k=k0;k<ns.length&&ns[k].t<=at;k++){const q=ns[k];if(q===n||q.hp||q.t+q.d<=at)continue;any=true;lo=Math.min(lo,q.m);hi=Math.max(hi,q.m)}
+        /* n sits on the far side of what the hand is holding (low side for the right hand, high side for the left) */
+        if(any&&hi-lo>16&&(hand==='R'?n.m-lo<=12&&hi-n.m>16:hi-n.m<=12&&n.m-lo>16)&&free(o,n.t))n.hp=o}})}
+  ['L','R'].forEach(hand=>{const ns=notes.filter(n=>(n.hp||n.h)===hand).sort((a,b)=>a.t-b.t||a.m-b.m);if(!ns.length)return;
+  const groups0=[];ns.forEach(n=>{const g=groups0[groups0.length-1];if(g&&n.t-g.t<.05)g.n.push(n);else groups0.push({t:n.t,n:[n]})});
+  /* a chord wider than a hand can stretch (more than a tenth, often a note written for the other hand): it is played rolled, from the bottom
+     up, in parts the hand can span, each part fingered on its own (the sound is not changed, only how the hand plays it) */
+  const groups=[];groups0.forEach((g,gi)=>{const ps=g.n.map(n=>n.m).sort((a,b)=>a-b);if(ps[ps.length-1]-ps[0]<=16){groups.push(g);return}
+    const srt=g.n.slice().sort((a,b)=>hand==='R'?a.m-b.m:b.m-a.m),parts=[];for(const n of srt){const P=parts[parts.length-1];if(P&&Math.abs(n.m-P[0].m)<=12&&P.length<5)P.push(n);else parts.push([n])}
+    if(hand==='L')parts.reverse();const nx=groups0[gi+1],room=nx?nx.t-g.t:1;
+    /* time to move between parts like a quick arm (about 65 white keys a second), squeezed if the next notes come sooner */
+    const gaps=parts.map((P,k)=>k?.03+Math.abs(P[0].m-parts[k-1][0].m)*7/12/65:0),tot=gaps.reduce((a,b)=>a+b,0),sq=tot>room*.6?room*.6/tot:1;let tt=g.t;
+    parts.forEach((P,k)=>{tt+=gaps[k]*sq;groups.push({t:tt,n:P,roll:k>0})})});
   groups.forEach(g=>{g.n.sort((a,b)=>a.m-b.m);g.use=g.n.length>5?(hand==='R'?g.n.slice(-5):g.n.slice(0,5)):g.n;g.ps=g.use.map(n=>n.m);
     g.fixed=g.use.every(n=>n.f)?g.use.map(n=>+n.f):null;g.cands=(g.fixed?[g.fixed]:candsFor(g.ps,hand)).map(fs=>({ps:g.ps,fs,ic:internalCost(g.ps,fs)}))});
   let prev=groups[0].cands.map(c=>({cost:c.ic,bp:-1}));const back=[prev];

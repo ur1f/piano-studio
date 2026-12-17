@@ -48,7 +48,7 @@ function h3Funnel(pt){/* pt: [{t,lo,hi}] sorted by t; returns corner points of t
 function h3Plan(hand){const gs=HANDS.groups[hand];if(!gs||!gs.length)return null;let P=H3.plan[hand];if(P&&P.src===gs&&P.kbH===G.kbH&&P.ww===G.ww)return P;
   const s=hand==='R'?1:-1,ev={1:[],2:[],3:[],4:[],5:[]},kf=[];const body=WU[62];
   gs.forEach(g=>{let blk=0,th=null,k=0;const end=Math.max(...g.n.map(n=>n.t+n.d));
-    g.use.forEach(n=>{const f=+n.f;if(!(f>=1&&f<=5))return;k++;ev[f].push({on:n.t,off:n.t+Math.max(.06,n.d),m:n.m});if(isBlack(n.m))blk=Math.max(blk,f===1?.35:f===5?.3:.62);if(f===1)th=n.m});
+    g.use.forEach(n=>{const f=+n.f;if(!(f>=1&&f<=5))return;k++;const on=Math.max(n.t,g.t);ev[f].push({on,off:Math.max(on+.06,n.t+n.d),m:n.m});if(isBlack(n.m))blk=Math.max(blk,f===1?.35:f===5?.3:.62);if(f===1)th=n.m});
     if(k)kf.push({t:g.t,end,blk,th,notes:g.use.filter(n=>+n.f>=1&&+n.f<=5).map(n=>({m:n.m,f:+n.f,off:n.t+n.d}))})});
   /* the same finger cannot hold one key until the instant it plays another: it lets go a little early (at least ~0.1 s, or half the time between) */
   for(let f=1;f<=5;f++){const E=ev[f];E.sort((a,b)=>a.on-b.on);for(let i=0;i+1<E.length;i++){const a=E[i],b=E[i+1];if(b.m===a.m&&b.on-a.off>.04)continue;const need=Math.min(.11,(b.on-a.on)*.45);if(b.on-a.off<need)a.off=Math.max(a.on+.03,b.on-need)}}
@@ -78,7 +78,7 @@ function h3Plan(hand){const gs=HANDS.groups[hand];if(!gs||!gs.length)return null
         for(let k=-R;k<=R;k++){const j=i+k;if(j>=0&&j<N)U[j]+=d*bump[k+R]}}if(worst<.02)break}}
   /* a human arm has a top speed (fast leaps reach about 1 m/s, ~40 white keys a second): where the notes ask for more, the hand is
      simply a little late and the fingers stretch or let go. Limit speed forwards and backwards and take the middle. */
-  {const VM=40*DT,F=new Float32Array(U),B=new Float32Array(U);for(let i=1;i<N;i++)F[i]=Math.max(F[i-1]-VM,Math.min(F[i-1]+VM,F[i]));for(let i=N-2;i>=0;i--)B[i]=Math.max(B[i+1]-VM,Math.min(B[i+1]+VM,B[i]));
+  {const VM=75*DT,F=new Float32Array(U),B=new Float32Array(U);for(let i=1;i<N;i++)F[i]=Math.max(F[i-1]-VM,Math.min(F[i-1]+VM,F[i]));for(let i=N-2;i>=0;i--)B[i]=Math.max(B[i+1]-VM,Math.min(B[i+1]+VM,B[i]));
     for(let i=0;i<N;i++)U[i]=(F[i]+B[i])/2;const U2=sm(U,.03);for(let i=0;i<N;i++)U[i]=U2[i]}
   /* depth (in for black keys) and turn of the hand: step targets per note, eased the same way */
   const Dr=new Float32Array(N),Yr=new Float32Array(N);let ki=0;for(let i=0;i<N;i++){const t=t0+i*DT+LEAD+.1;while(ki<kf.length-1&&kf[ki+1].t<=t)ki++;const K=kf[ki];Dr[i]=K?K.blk:0;
@@ -232,11 +232,22 @@ function h3GLInit(){if(H3G.ok!==null)return H3G.ok;H3G.ok=false;try{if(typeof HA
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
   const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,H3VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,H3FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
   const bin=atob(HANDMESH.b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const nv=HANDMESH.nv,ni=HANDMESH.ni;let o=0;
-  const take=(n)=>{const a=u8.slice(o,o+n);o+=n;return a};const pos=new Float32Array(take(nv*12).buffer),nrm=take(nv*3),jn=take(nv*4),wt=take(nv*4),att=take(nv*4),ix=new Uint16Array(take(ni*2).buffer);
+  const take=(n)=>{const a=u8.slice(o,o+n);o+=n;return a};const pos=new Float32Array(take(nv*12).buffer);/* the rounded end of the hand at the wrist is drawn in a little, so it stays inside the forearm */for(let i=0;i<nv;i++){const y=pos[i*3+1];if(y<-3.55){const k=Math.min(1,(-3.55-y)/.45),q=1-.14*k;pos[i*3]=.13+(pos[i*3]-.13)*q;pos[i*3+2]=.1+(pos[i*3+2]-.1+.02*k)*q}}const nrm=take(nv*3),jn=take(nv*4),wt=take(nv*4),att=take(nv*4),ix=new Uint16Array(take(ni*2).buffer);
   const L={};const buf=(data,name,size,type,norm)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);L[name]={b,size,type,norm,at:gl.getAttribLocation(pr,name)}};
   buf(pos,'aP',3,gl.FLOAT,false);buf(new Int8Array(nrm.buffer),'aN',3,gl.BYTE,true);buf(jn,'aJ',4,gl.UNSIGNED_BYTE,false);buf(wt,'aW',4,gl.UNSIGNED_BYTE,true);buf(att,'aK',4,gl.UNSIGNED_BYTE,true);
   const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);
   for(const u of ['uB','uH','uP','uL','uV','uA','uS'])L[u]=gl.getUniformLocation(pr,u);
+  /* the forearm: a tube in the hand's own space that starts inside the wrist and swallows the end of the hand mesh, so hand and arm are
+     one piece (it used to be a flat shape drawn under the hand, and the rounded end of the hand showed as a disc at the wrist) */
+  {const NS=28,NR=18,fp=[],fn=[],fi=[];const A0=-3.4,ex=2.4,ey=-10.6,ez=-.35;
+    for(let r=0;r<=NR;r++){const k=r/NR,y=A0+(ey-A0)*k,e=Math.min(1,Math.max(0,(A0-y)/.6)),g=Math.min(1,Math.max(0,(-4.2-y)/4.5)),gs=g*g*(3-2*g);
+      const rx=1.1+.11*e+.32*gs,rz=.78+.14*e+.3*gs,cx=.13+ex*Math.pow(k,1.4),cz=.12*e+ez*k;
+      for(let j=0;j<NS;j++){const a=j/NS*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);fp.push(cx+rx*ca,y,cz+rz*sa);const nx=ca/rx,nz=sa/rz,l=Math.hypot(nx,nz);fn.push(Math.round(nx/l*127),0,Math.round(nz/l*127))}}
+    for(let r=0;r<NR;r++)for(let j=0;j<NS;j++){const a=r*NS+j,b=r*NS+(j+1)%NS,c=a+NS,d=b+NS;fi.push(a,c,b,b,c,d)}
+    const nvA=fp.length/3,A={};A.aP=new Float32Array(fp);A.aN=new Int8Array(fn);A.aJ=new Uint8Array(nvA*4);A.aW=new Uint8Array(nvA*4);A.aK=new Uint8Array(nvA*4);
+    for(let i=0;i<nvA;i++){A.aW[i*4]=255;A.aK[i*4+3]=255}
+    const mk=(d)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return b};
+    const arm={n:fi.length,ib:gl.createBuffer()};for(const k of ['aP','aN','aJ','aW','aK'])arm[k]=mk(A[k]);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,arm.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(fi),gl.STATIC_DRAW);L.arm=arm}
   /* bind positions of the 25 joints */const B=HANDMESH.names.map(n=>{const q=HANDMESH.joints[n];return v3(q[0],q[1],q[2])});
   Object.assign(H3G,{ok:true,gl,cv,prog:pr,loc:L,n:ni,ib,B,idx:Object.fromEntries(HANDMESH.names.map((n,i)=>[n,i]))})}catch(e){console.warn('hands: WebGL off',e);H3G.ok=false}return H3G.ok}
 /* rotation taking unit a to unit b (smallest turn), as 3×3 rows */
@@ -257,16 +268,17 @@ function h3Bones(fr,J,thumb){const G3=H3G,B=G3.B,I=G3.idx,out=new Float32Array(2
 function h3GLDraw(cam,draws,y0,hh){const G3=H3G,gl=G3.gl,L=G3.loc;
   /* draw only the box around the hands (much less to fill and copy) */
   let x0=1e9,x1=-1e9,ya=1e9,yb=-1e9;const add=p=>{const q=cam.P(p);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);ya=Math.min(ya,q.y);yb=Math.max(yb,q.y)};
-  for(const D of draws){for(let f=2;f<=5;f++)D.J[f].forEach(add);D.thumb.forEach(add);add(D.fr.at(...HB.wrist));add(D.fr.at(-1.8,-3.9,0));add(D.fr.at(2.4,-3.9,0))}
+  for(const D of draws){for(let f=2;f<=5;f++)D.J[f].forEach(add);D.thumb.forEach(add);add(D.fr.at(...HB.wrist));add(D.fr.at(-1.8,-3.9,0));add(D.fr.at(2.4,-3.9,0));add(D.fr.at(1,-8,.8));add(D.fr.at(3.8,-8,.8))}
   const pad=cam.ww*1.1;const bx=Math.max(0,Math.floor(x0-pad)),by=Math.max(y0,Math.floor(ya-pad)),bw=Math.max(8,Math.min(CW,Math.ceil(x1+pad))-bx),bh=Math.max(8,Math.min(y0+hh,Math.ceil(yb+pad))-by);
   if(G3.cv.width!==bw||G3.cv.height!==bh){G3.cv.width=bw;G3.cv.height=bh}gl.viewport(0,0,bw,bh);G3.box=[bx,by,bw,bh];gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.useProgram(G3.prog);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  for(const k of ['aP','aN','aJ','aW','aK']){const a=L[k];if(a.at<0)continue;gl.bindBuffer(gl.ARRAY_BUFFER,a.b);gl.enableVertexAttribArray(a.at);gl.vertexAttribPointer(a.at,a.size,a.type,a.norm,0,0)}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,G3.ib);
+  const bindMesh=(arm)=>{for(const k of ['aP','aN','aJ','aW','aK']){const a=L[k];if(a.at<0)continue;gl.bindBuffer(gl.ARRAY_BUFFER,arm?arm[k]:a.b);gl.enableVertexAttribArray(a.at);gl.vertexAttribPointer(a.at,a.size,a.type,a.norm,0,0)}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,arm?arm.ib:G3.ib)};
   /* world (u across, d into the keys, z up; in white keys) → clip: the same camera the keyboard uses */
   const ww=cam.ww,S=H3C.SIN,C=H3C.COS,ZR=40,ox=cam.oX-bx;const P=new Float32Array([2*ww/bw,0,0,0, 0,2*ww*S/bh,C/ZR,0, 0,2*ww*C/bh,-S/ZR,0, 2*ox/bw-1,1-2*(cam.yF-by)/bh,0,1]);
   gl.uniformMatrix4fv(L.uP,false,P);gl.uniform3f(L.uL,LIGHT.x,LIGHT.y,LIGHT.z);gl.uniform3f(L.uV,cam.V.x,cam.V.y,cam.V.z);gl.uniform3f(L.uS,.96,.79,.68);
   for(const D of draws){const fr=D.fr,s=fr.s;const H=new Float32Array([fr.R.x*s,fr.R.y*s,fr.R.z*s,0, fr.F.x,fr.F.y,fr.F.z,0, 0,0,1,0, fr.O.x,fr.O.y,fr.O.z,1]);gl.uniformMatrix4fv(L.uH,false,H);
-    gl.uniformMatrix4fv(L.uB,false,h3Bones(fr,D.J,D.thumb));gl.uniform1f(L.uA,D.alpha);gl.drawElements(gl.TRIANGLES,G3.n,gl.UNSIGNED_SHORT,0)}
+    gl.uniformMatrix4fv(L.uB,false,h3Bones(fr,D.J,D.thumb));gl.uniform1f(L.uA,D.alpha);bindMesh(null);gl.drawElements(gl.TRIANGLES,G3.n,gl.UNSIGNED_SHORT,0);
+    if(L.arm){bindMesh(L.arm);gl.drawElements(gl.TRIANGLES,L.arm.n,gl.UNSIGNED_SHORT,0)}}
   return G3.cv}
 /* the glow and number on playing fingers, over the hands */
 function h3Marks(c,cam,D){const colH=D.hand==='L'?S.c2:S.c1;for(let f=1;f<=5;f++){const I=D.info[f];if(!I)continue;const tip=f===1?D.thumb[3]:D.J[f][3],P=cam.P(vadd(tip,v3(0,0,-HB.pad[f]*.6))),rr=(f===1?HB.rad[1][3]:HB.rad[f][3])*cam.ww;
@@ -302,11 +314,10 @@ function drawRealHands(c){const {kbTop,kbH,ww,sc}=G;const cam=h3Cam(),dt=Math.mi
   const y0=Math.floor(kbTop),hh=Math.max(4,Math.ceil(CH-y0)),o=h3Layer('cv',CW,hh),oc=o.getContext('2d');oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,CW,hh);oc.setTransform(1,0,0,1,0,-y0);
   const useGL=S.handGL!==false&&h3GLInit();
   if(useGL){oc.setTransform(1,0,0,1,0,0);
-    /* the forearm under the hand (drawn flat, it fades away anyway), then the 3D hands on top */
-    draws.forEach(D=>{oc.save();oc.setTransform(1,0,0,1,0,-y0);oc.globalAlpha=D.alpha;const wr=D.fr.at(...HB.wrist),el=vadd(wr,v3(D.fr.s*2.6,-9,1.2));h3Cap(oc,cam,vadd(wr,v3(0,0,-.15)),vmix(wr,el,.75),1.12,1.45,SKC.alb);oc.restore()});
+    /* the 3D hands and forearms */
     const gcv=h3GLDraw(cam,draws,y0,hh),b=H3G.box;oc.drawImage(gcv,b[0],b[1]-y0);oc.setTransform(1,0,0,1,0,-y0)}
   else draws.forEach(D=>{oc.save();oc.globalAlpha=D.alpha;h3DrawHand(oc,cam,D.fr,D.J,D.thumb,D.info,D.hand,0);oc.restore()});
-  const floor=CH-(G.refH||0),f0=Math.min(floor-ww*.5,kbTop+kbH+G.handH*.74),f1=floor;oc.save();oc.globalCompositeOperation='destination-out';const g=oc.createLinearGradient(0,f0,0,f1);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'#000');oc.fillStyle=g;oc.fillRect(0,f0,CW,CH-f0+2);oc.restore();
+  const floor=CH-(G.refH||0),f0=Math.min(floor-ww*.5,kbTop+kbH+G.handH*.74),f1=floor;oc.save();oc.globalCompositeOperation='destination-out';const g=oc.createLinearGradient(0,f0,0,f1);/* eased, so the start of the fade doesn't read as a line across the arm */[0,.2,.4,.6,.8,1].forEach(x=>g.addColorStop(x,`rgba(0,0,0,${(x*x*(3-2*x)).toFixed(3)})`));oc.fillStyle=g;oc.fillRect(0,f0,CW,CH-f0+2);oc.restore();
   c.drawImage(o,0,y0);if(useGL)draws.forEach(D=>h3Marks(c,cam,D));
   if(S.handLabels!==false){c.save();c.fillStyle='rgba(255,255,255,.55)';c.font=`600 ${Math.max(11*sc,ww*.36)}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='middle';
     draws.forEach(D=>{const p=cam.P(D.fr.at(.3,-2.6,.4));if(p.y<floor-ww*.3){c.globalAlpha=D.alpha;c.fillText(D.hand==='L'?'اليسار':'اليمين',p.x,p.y)}});c.restore()}}

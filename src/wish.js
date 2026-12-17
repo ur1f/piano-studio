@@ -83,10 +83,23 @@ function wishRender(){const box=$('#wishList');if(!box)return;const ready=WISH.f
   const ch=$('#wishChips');if(ch)ch.innerHTML=Object.entries(WISH_G).map(([k,v])=>`<button class="wchip${k===wishG?' sel':''}" data-wg="${k}">${v}</button>`).join('');
   const L=wishList();box.innerHTML=L.length?L.map(w=>{const q=encodeURIComponent(w.t+' '+(w.a||'').replace(/\(.*?\)/g,'')+' piano');
     return `<div class="wishItem${w.n?' ready':''}" data-w="${w.id}"><div class="wishTop"><div class="wishT"><b dir="auto">${esc(w.t)}</b>${w.a?`<span dir="auto">${esc(w.a)}</span>`:''}</div><button class="wishDel" data-wa="del" title="شيلها من القائمة">شيل</button></div>${w.n&&w.fn&&window.plActs?plActs('wish:'+w.id):''}<span class="wishSt">${w.n?`جاهزة ✓ · ${wishVers(w).length>1?wishVers(w).length+' نسخ':w.n+' نوتة'}`:w.song?'محلّلة من الصوت · استخرج نوتاتها':'تنتظر ملف'}</span>
-    <div class="row wishBtns">${w.n||w.song?`${wishVers(w).length>1?wishVers(w).map(v=>`<button class="${v.k===(w.pv||wishVers(w)[0].k)?'pri':''}" data-wa="play" data-wv="${esc(v.k)}" title="${esc(v.fn||'')} · ${v.n} نوتة">▶ ${WLV[v.lv]||'نسخة'}</button>`).join(''):`<button class="pri" data-wa="play">${w.song&&!w.fn?'افتح التحليل':'▶ اعزفها'}</button>`}<button data-wa="addv" title="أضف نسخة ثانية (أسهل أو أصعب)">＋ نسخة</button><button data-wa="file">بدّل الملف</button>`:`<button class="pri" data-wa="file">حط الملف</button><a class="btn ghost" target="_blank" rel="noopener" href="${w.url?esc(w.url):'https://musescore.com/sheetmusic?text='+q+'&type=non-official&instrumentation=114'}">${w.url?esc(w.urlT||'الملف الرسمي'):'دوّر عليها في MuseScore'}</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(w.t+' '+(w.a||'').replace(/\(.*?\)/g,'')+' piano cover')}">كفر بيانو</a>`}</div></div>`}).join(''):'<p class="note" style="margin:0">ما فيه أغاني هنا. جرّب «الكل» أو أضف أغنية من تحت.</p>'}
-const WLV={easy:'سهل',mid:'متوسط',hard:'صعب'};
+    <div class="row wishBtns">${w.n||w.song?`${wishVers(w).length>1?wishVers(w).map(v=>`<button class="${v.k===(w.pv||wishVers(w)[0].k)?'pri':''}" data-wa="play" data-wv="${esc(v.k)}" title="${esc(v.fn||'')} · ${v.n} نوتة">▶ ${WLV[v.lv]||'نسخة'}${v.sc?` <small>${v.sc}</small>`:''}</button>`).join(''):`<button class="pri" data-wa="play">${w.song&&!w.fn?'افتح التحليل':'▶ اعزفها'}</button>`}<button data-wa="addv" title="أضف نسخة ثانية (أسهل أو أصعب)">＋ نسخة</button><button data-wa="file">بدّل الملف</button>`:`<button class="pri" data-wa="file">حط الملف</button><a class="btn ghost" target="_blank" rel="noopener" href="${w.url?esc(w.url):'https://musescore.com/sheetmusic?text='+q+'&type=non-official&instrumentation=114'}">${w.url?esc(w.urlT||'الملف الرسمي'):'دوّر عليها في MuseScore'}</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(w.t+' '+(w.a||'').replace(/\(.*?\)/g,'')+' piano cover')}">كفر بيانو</a>`}</div></div>`}).join(''):'<p class="note" style="margin:0">ما فيه أغاني هنا. جرّب «الكل» أو أضف أغنية من تحت.</p>'}
+const WLV={easy:'سهل',mid:'متوسط',hard:'صعب',pro:'احترافي'};
 /* difficulty from how busy the notes are: notes per second, with both hands and chords counted */
-function wishLevel(notes){if(!notes.length)return {lv:'mid',nps:0};const t0=Math.min(...notes.map(n=>n.t)),t1=Math.max(...notes.map(n=>n.t+n.d));const nps=notes.length/Math.max(1,t1-t0);return {lv:nps<2.6?'easy':nps<5.2?'mid':'hard',nps:+nps.toFixed(2)}}
+/* difficulty out of 10, from what makes a piece hard to play: the busiest passage of each hand (not the average), how many keys go down
+   together and how wide the hand opens, quick jumps, and how much both hands work at once. Chords a hand can't span (mistakes in the score)
+   don't count as harder. Checked against MuseScore's levels: beginner came out 1–3.6, intermediate 3.3–6.2, advanced 6.6–7.6. */
+function wishLevel(notes){if(!notes.length)return {lv:'mid',nps:0,sc:0};const N=notes.slice().sort((a,b)=>a.t-b.t);
+  const t0=N[0].t,t1=Math.max(...N.map(n=>n.t+n.d)),dur=Math.max(1,t1-t0),nps=N.length/dur,pct=(A,q)=>{if(!A.length)return 0;const B=A.slice().sort((a,b)=>a-b);return B[Math.min(B.length-1,Math.floor(q*(B.length-1)+.5))]};
+  let pk=0,sp=0,po=1,lp=0;
+  for(const h of ['L','R']){const H=N.filter(n=>n.h===h);if(H.length<2)continue;const G=[];for(const n of H){const g=G[G.length-1];if(g&&n.t-g.t<.04)g.m.push(n.m);else G.push({t:n.t,m:[n.m]})}
+    const win=[];for(let s0=G[0].t,k=0;s0<G[G.length-1].t;s0+=1){while(k<G.length&&G[k].t<s0)k++;let c=0;for(let q=k;q<G.length&&G[q].t<s0+3;q++)c++;win.push(c/3)}
+    pk=Math.max(pk,pct(win,.9));sp=Math.max(sp,pct(G.map(g=>Math.max(...g.m)-Math.min(...g.m)),.95));po=Math.max(po,pct(G.map(g=>g.m.length),.9));
+    const J=[];for(let k=1;k<G.length;k++)if(G[k].t-G[k-1].t<=.3){const all=G[k].m.concat(G[k-1].m);J.push(Math.max(0,Math.max(...all)-Math.min(...all)-12))}lp=Math.max(lp,pct(J,.95))}
+  let both=0,tot=0;for(let s0=t0,k=0;s0<t1;s0+=1){while(k<N.length&&N[k].t<s0)k++;let a=0,b=0;for(let q=k;q<N.length&&N[q].t<s0+1;q++)N[q].h==='L'?a++:b++;if(a+b){tot++;if(a>=2&&b>=2)both++}}
+  const raw=2.3*Math.log2(1+pk)+.9*Math.log2(1+nps)+.12*Math.max(0,Math.min(sp,16)-7)+.35*Math.max(0,po-1)+.12*Math.min(lp,12)+1.6*both/Math.max(1,tot);
+  const X=[5,8.5,11,13,15,18,30],Y=[1,3,5,7,8.5,9.5,10];let sc=raw<=X[0]?1:10;for(let k=1;k<X.length;k++)if(raw<=X[k]){sc=Y[k-1]+(Y[k]-Y[k-1])*(raw-X[k-1])/(X[k]-X[k-1]);break}
+  sc=Math.round(sc*10)/10;return {lv:sc<=3?'easy':sc<=5.5?'mid':sc<=8?'hard':'pro',nps:+nps.toFixed(2),sc}}
 function wishVers(w){if(w.vs&&w.vs.length)return w.vs;return w.fn?[{k:'wish:'+w.id,fn:w.fn,n:w.n,lv:w.lv||'mid',nps:w.nps||0}]:[]}
 async function wishPlay(w,opt){const stay=opt&&opt.stay;const vs=wishVers(w);const v=vs.find(x=>x.k===(opt&&opt.v))||vs.find(x=>x.k===w.pv)||vs[0];if(w.song&&!w.fn){location.hash='#mysong';setTimeout(()=>{const b=document.querySelector(`#msList [data-sid="${w.song}"] [data-sa=open]`);if(b)b.click();else toast('ما لقيت التحليل المحفوظ، حط الملف مرة ثانية')},120);return}const d=await IDB.get(v?v.k:'wish:'+w.id);if(!d||!d.buf){toast('ما لقيت ملفها، حطه مرة ثانية');return}if(v)w.pv=v.k;
   try{const r=await wishParse(d.name,d.buf);if(!r.notes.length)throw new Error('ما فيه نوتات');SONG._lib=null;const X=wishExpress(r,w);if(X.meas&&X.meas.length)SONG._meas=X.meas;if(X.ped&&X.ped.length)SONG._ped=X.ped;SONG._measMap=r.measMap||null;SONG._keyHint=r.keyMaj??null;SONG._wchords=r.chords&&r.chords.length>3?{c:r.chords,meas:(X.meas&&X.meas.length?X.meas:r.meas)}:null;r.notes=X.notes;setSong(r.notes,w.t+(vs.length>1&&v?' · '+(WLV[v.lv]||''):''));if(!stay)location.hash='#studio'}catch(e){toast('ما قدرت أفتحها: '+(e.message||e))}}
@@ -101,7 +114,7 @@ async function wishPlay(w,opt){const stay=opt&&opt.stay;const vs=wishVers(w);con
     if(!/\.(mid|midi|mxl|musicxml|xml)$/i.test(f.name)&&/midi/i.test(f.type)===false&&(/^(audio|video)\//.test(f.type))||/\.(mp3|wav|m4a|ogg|flac|aac|mp4|webm|mov)$/i.test(f.name)){window.__wishAudio=w.id;location.hash='#mysong';toast('أحلّلها لك… بعدها اضغط «استخرج النوتات» وبعدين «احفظها في أغانيي»',6000);setTimeout(()=>analyzeFile(f,w.t),150);return}
     try{const buf=await f.arrayBuffer();const r=await wishParse(f.name,buf);if(!r.notes.length)throw new Error('ما فيه نوتات');
       const L=wishLevel(r.notes);
-      if(addV&&w.fn){const vs=wishVers(w).slice();const k='wish:'+w.id+':'+Date.now().toString(36);if(!await IDB.put(k,{name:f.name,buf}))throw new Error('ما قدرت أحفظ الملف');vs.push({k,fn:f.name,n:r.notes.length,...L});vs.sort((a,b)=>(a.nps||0)-(b.nps||0));wishRelabel(vs);w.vs=vs;w.n=Math.max(...vs.map(v=>v.n))}
+      if(addV&&w.fn){const vs=wishVers(w).slice();const k='wish:'+w.id+':'+Date.now().toString(36);if(!await IDB.put(k,{name:f.name,buf}))throw new Error('ما قدرت أحفظ الملف');vs.push({k,fn:f.name,n:r.notes.length,...L});vs.sort((a,b)=>(a.sc??a.nps??0)-(b.sc??b.nps??0));wishRelabel(vs);w.vs=vs;w.n=Math.max(...vs.map(v=>v.n))}
       else{if(!await IDB.put('wish:'+w.id,{name:f.name,buf}))throw new Error('ما قدرت أحفظ الملف');w.n=r.notes.length;w.fn=f.name;w.lv=L.lv;w.nps=L.nps;if(w.vs&&w.vs.length){w.vs[0]={k:'wish:'+w.id,fn:f.name,n:r.notes.length,...L};w.vs.sort((a,b)=>(a.nps||0)-(b.nps||0));wishRelabel(w.vs)}}
       delete w.song;saveWish();wishRender();if(!(f._bulk))toast(`انحفظت «${w.t}» ✓ ${WLV[L.lv]} · ${r.notes.length} نوتة`);return true}
     catch(err){toast('ما قدرت أقرا الملف: '+(err.message||err))}};
@@ -114,8 +127,48 @@ async function wishPlay(w,opt){const stay=opt&&opt.stay;const vs=wishVers(w);con
 window.__wishLink=(id,notes)=>{const w=WISH.find(x=>x.id===window.__wishAudio);if(!w)return;w.song=id;delete w.fn;w.n=notes||0;window.__wishAudio=null;saveWish();wishRender();toast(`ارتبطت «${w.t}» بقائمة أغانيي ✓`)};
 window.__wish={get WISH(){return WISH},wishParse,wishPlay};
 /* one step: pick the file, name it, done */
-async function wishGuessName(f){let n=f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s*-\s*/g,' - ').trim();
-  try{if(WISH_X.test(f.name)){const buf=await f.arrayBuffer();const x=/\.mxl$/i.test(f.name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);try{const t=mxlTitle(new DOMParser().parseFromString(x,'application/xml'));if(t)n=t}catch(e){}}}catch(e){}return n}
+/* a readable name from the file name: hyphens to spaces, without «piano sheet music», «performed by…» and the like */
+function wishFileTitle(fn){let n=(fn||'').replace(/\.[^.]+$/,'').replace(/[_]+/g,' ');if(!/\s/.test(n)||/-\S/.test(n))n=n.replace(/-+/g,' ');
+  n=n.replace(/\s+(performed|played|arranged)\s+by\b.*$/i,'').replace(/\b(piano|sheet|music|midi|arr|arrangement|arragement|arranged|version|ver|cover|tutorial|score|transcription|official)\b/gi,' ').replace(/\s+/g,' ').trim();
+  const ws=n.split(' ');if(ws.length%2===0&&ws.length>=4&&ws.slice(0,ws.length/2).join(' ').toLowerCase()===ws.slice(ws.length/2).join(' ').toLowerCase())n=ws.slice(0,ws.length/2).join(' ');
+  return n.replace(/\b[a-z]/g,c=>c.toUpperCase())}
+/* the title written inside the file, tidied; the file name instead when that title is missing, a placeholder, or a stray word that has
+   nothing to do with the file («h», «N01R», «Composer», «No.28 - Arrangement», a garbled Arabic title) */
+function wishCleanTitle(t,fn){t=(t||'').replace(/[©®™]/g,'').replace(/\p{Extended_Pictographic}/gu,'').split(/\s+\|\s+/)[0].replace(/\((?=[^)]*(piano|tutorial|arr|version|cover|sheet|transcription))[^)]*\)/gi,' ');
+  const parts=t.split(/\s+-\s+/);if(parts.length>=4&&parts.every(x=>!/\s/.test(x.trim())))t=parts.join(' ');t=t.replace(/\s+/g,' ').trim();
+  if(t&&t===t.toLowerCase()&&/[a-z]/.test(t))t=t.replace(/\b[a-z]/g,c=>c.toUpperCase());
+  const ft=wishFileTitle(fn),T=wishToks(t),F=wishToks(ft),latin=!/[^\x00-\x7f]/.test(t);let sh=0;T.w.forEach(x=>{if(F.w.has(x))sh++});
+  const junk=!t||(t.replace(/[^\p{L}]/gu,'').length<3)||MXL_PLACEHOLDER.test(t)||/^(partition sans titre|composer|arranger|piano|arrangement)$/i.test(t)||!T.w.size;
+  if(junk||(latin&&!sh&&F.w.size>=2))return ft||t;return t}
+async function wishGuessName(f){let n='';
+  try{if(WISH_X.test(f.name)){const buf=await f.arrayBuffer();const x=/\.mxl$/i.test(f.name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);try{n=mxlTitle(new DOMParser().parseFromString(x,'application/xml'))||''}catch(e){}}}catch(e){}return wishCleanTitle(n,f.name)}
+/* one time: the songs already in the list were grouped by the old matching (all the Ideas under «Idea 20», 18 files under «h») and
+   labelled by place. Every version is read again: its own difficulty, and versions of another song move to that song (or a new one).
+   The list as it was is kept in store 'wishBak1'; wishUndoFix() puts it back. */
+async function wishRegroup(){if(store.get('wishFix1',0))return;const ready=WISH.filter(w=>w.fn||(w.vs&&w.vs.length));if(!ready.length){store.set('wishFix1',1);return}
+  store.set('wishBak1',JSON.parse(JSON.stringify(WISH)));let moved=0,made=0,relv=0;
+  for(const w of ready){const vs=wishVers(w).map(v=>({...v}));for(const v of vs){try{const d=await IDB.get(v.k);if(!d||!d.buf)continue;const name=d.name||v.fn||'';
+      v._t=await wishGuessName({name,arrayBuffer:async()=>d.buf});const r=await wishParse(name,d.buf);if(r.notes.length){const L=wishLevel(r.notes);if(L.lv!==v.lv)relv++;Object.assign(v,L)}}catch(e){}}
+    w._vs=vs}
+  /* first every song settles its own name and the versions that belong to it, then the others find their song: so a version moving
+     out is never matched to a song whose name is about to change, and nothing is dropped */
+  const before=ready.reduce((a,w)=>a+w._vs.length,0),outs=[];
+  for(const w of ready){const vs=w._vs;delete w._vs;if(!vs.length)continue;const fit=v=>v._t&&(wishSame(w.t,v._t)||wishSame(w.t,v.fn||'',true));
+    /* the file first attached to the song stays with it; a suggested song (its name is ours) none of whose files fit goes back to waiting */
+    const anchor=vs.find(fit)||vs.find(v=>v.k==='wish:'+w.id)||(w.g?null:vs[0]);if(anchor&&!w.g&&anchor._t)w.t=anchor._t;
+    const keep=[];vs.forEach(v=>(anchor&&(v===anchor||fit(v)||(anchor._t&&v._t&&wishSame(anchor._t,v._t)))?keep:outs).push(v));
+    if(!keep.length){delete w.vs;delete w.fn;delete w.pv;w.n=0;continue}
+    w.vs=keep;w.fn=anchor.fn;w.n=Math.max(...keep.map(v=>v.n||0));if(w.pv&&!keep.some(v=>v.k===w.pv))delete w.pv}
+  for(const v of outs){moved++;const others=WISH.filter(x=>x.vs&&x.vs.length);let to=(v._t&&wishMatch(v._t,false,others))||wishMatch(v.fn||'',true,others);
+    if(!to){to={id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:v._t||wishFileTitle(v.fn),a:'',req:1,fn:v.fn,n:v.n,vs:[]};WISH.push(to);made++}
+    to.vs.push(v);to.n=Math.max(...to.vs.map(x=>x.n||0))}
+  const after=WISH.reduce((a,w)=>a+(w.vs?w.vs.length:0),0);
+  if(after<before){const b=store.get('wishBak1',null);if(Array.isArray(b))WISH=b;store.set('wishFix1',{failed:Date.now(),before,after});saveWish();wishRender();return}
+  WISH.forEach(w=>{if(w.vs){w.vs.forEach(v=>delete v._t);w.vs.sort((a,b)=>(a.sc??0)-(b.sc??0));const b=w.vs.find(v=>v.k==='wish:'+w.id)||w.vs[0];if(b){w.lv=b.lv;w.sc=b.sc;w.nps=b.nps}}});
+  store.set('wishFix1',{t:Date.now(),moved,made,relv});saveWish();wishRender();
+  if(moved||relv)toast(`رتّبت أغانيك: ${moved?`نقلت ${moved} نسخة لأغانيها الصحيحة${made?` (${made} أغنية جديدة)`:''}، و`:''}صارت لكل نسخة صعوبتها من 10`,8000)}
+window.wishUndoFix=()=>{const b=store.get('wishBak1',null);if(!Array.isArray(b))return false;WISH=b;saveWish();store.set('wishFix1',{undone:Date.now()});wishRender();return true};
+setTimeout(()=>{wishRegroup().catch(e=>console.warn('regroup',e))},2500);
 function wishNewDlg(){let d=$('#wishNew');if(!d){d=document.createElement('dialog');d.id='wishNew';d.className='plMenu';document.body.appendChild(d)}let file=null;
   d.innerHTML=`<form method="dialog" class="wnF"><h3 style="margin:0 0 10px">أغنية جديدة</h3>
     <label class="wnDrop" id="wnDrop"><input type="file" id="wnFile" accept=".mid,.midi,audio/midi,.mxl,.musicxml,.xml,audio/*,video/*" hidden><b id="wnFT">اختر الملف أو اسحبه هنا</b><span class="note">MusicXML أو MIDI، أو ملف صوت يتحلّل لنوتات</span></label>
@@ -139,13 +192,23 @@ window.libAttach=id=>{const it=LIBX.byId[id];if(!it)return;let w=libSlot(it);if(
   inp.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;await wishAttach(w,f);try{renderLib()}catch(err){}wishRender()};inp.click()};
 
 /* when a song has several versions, name them by how busy they are relative to each other */
-function wishRelabel(vs){if(vs.length===2){vs[0].lv=vs[0].nps<vs[1].nps*0.8?'easy':vs[0].lv;vs[1].lv=vs[0].lv==='easy'?(vs[1].nps>5.2?'hard':'mid'):vs[1].lv}else if(vs.length>=3){vs.forEach((v,i)=>v.lv=i===0?'easy':i===vs.length-1?'hard':'mid')}}
+function wishRelabel(vs){/* each version keeps its own level (it used to be named by its place: first easy, last hard) */}
 /* bulk import: pick many files at once; each goes to the song with the closest name (or a new one), as an extra version */
-const wishNorm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/\(.*?\)|\[.*?\]/g,' ').replace(/(easy|beginner|intermediate|advanced|hard|piano|solo|sheet|music|version|arr\w*|cover|tutorial|for)/g,' ').replace(/[^a-z0-9\u0600-\u06ff]+/g,' ').trim();
-function wishMatch(name){const n=wishNorm(name),nt=new Set(n.split(' ').filter(x=>x.length>1));let best=null,bs=0;
-  WISH.forEach(w=>{const t=wishNorm(w.t);if(!t)return;let s=0;if(n.includes(t))s=1+t.length/100;else if(t.includes(n)&&n.length>3)s=1;else{const stop=new Set(['in','of','the','op','no','major','minor','by','and','de','la']);const tt=t.split(' ').filter(x=>x.length>1&&!stop.has(x)),nn=[...nt].filter(x=>!stop.has(x));if(!tt.length||!nn.length)return;s=tt.filter(x=>nt.has(x)).length/Math.min(tt.length,nn.length)}if(s>bs){bs=s;best=w}});return bs>=.75?best:null}
+const wishNorm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\.(mid|midi|mxl|musicxml|xml)$/,'').replace(/\(.*?\)|\[.*?\]/g,' ').replace(/(easy|beginner|intermediate|advanced|hard|piano|solo|sheet|music|version|arr\w*|cover|tutorial|for)/g,' ').replace(/[^a-z0-9\u0600-\u06ff\u3040-\u30ff\u4e00-\u9fff]+/g,' ').trim();
+/* words that say nothing about which song it is: they used to glue songs together («theme» put Death Note under COD Zombies) */
+const WISH_STOP=new Set('in of the op no major minor by and de la le a an to it is than from main theme ost opening ending ed song full ver movie season part official score with ft feat'.split(' '));
+const wishToks=s=>{const w=wishNorm(s).split(' ').filter(Boolean);return {w:new Set(w.filter(x=>!/^\d+$/.test(x)&&(x.length>1||/[^\x00-\x7f]/.test(x))&&!WISH_STOP.has(x))),d:new Set(w.filter(x=>/^\d+$/.test(x)))}};
+/* the same song only if the words agree both ways, and the numbers too (Idea 9 is not Idea 20). A short or one-word title no longer
+   swallows every file that contains it (a song called «h» took 18 files). byFile: matching a file name, which carries extra words. */
+function wishSame(title,name,byFile){const T=wishToks(title),Nn=wishToks(name);if(!T.w.size||!Nn.w.size)return 0;
+  if(T.d.size&&Nn.d.size&&![...T.d].every(x=>Nn.d.has(x)))return 0;
+  /* a spelling off by a letter at the end still counts (Sasageyo / Sasageyou) */
+  const has=x=>Nn.w.has(x)||(x.length>=6&&[...Nn.w].some(y=>y.length>=6&&Math.abs(x.length-y.length)===1&&(x.startsWith(y)||y.startsWith(x))));
+  let sh=0;T.w.forEach(x=>{if(has(x))sh++});const cw=sh/T.w.size,cn=sh/Nn.w.size;
+  if(byFile)return T.w.size>=2&&cw===1?1+cn:0;return cw>=.75&&cn>=.67?cw+cn:0}
+function wishMatch(name,byFile,list){let best=null,bs=0;(list||WISH).forEach(w=>{const s=wishSame(w.t,name,byFile);if(s>bs){bs=s;best=w}});return best}
 async function wishBulk(files){let ok=0,nw=0,bad=0;toast(`أستورد ${files.length} ملف…`,4000);
-  for(const f of files){f._bulk=1;let title=await wishGuessName(f);let w=wishMatch(title)||wishMatch(f.name);if(!w){w={id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:title,a:'',req:1};WISH.unshift(w);nw++}
+  for(const f of files){f._bulk=1;let title=await wishGuessName(f);let w=wishMatch(title)||wishMatch(f.name,true);if(!w){w={id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:title,a:'',req:1};WISH.unshift(w);nw++}
     const r=await wishAttach(w,f,!!w.fn);if(r)ok++;else bad++}
   saveWish();wishRender();toast(`خلصت ✓ ${ok} ملف${nw?` · ${nw} أغنية جديدة`:''}${bad?` · ${bad} ما انقرت`:''}`,6000)}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-wish-bulk]'))return;e.preventDefault();let inp=$('#wishBulkF');if(!inp){inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.id='wishBulkF';inp.hidden=true;inp.accept='.mid,.midi,audio/midi,.mxl,.musicxml,.xml';document.body.appendChild(inp)}
