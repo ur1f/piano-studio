@@ -162,7 +162,20 @@ function wishScoreClock(r,E,sb,F){const Q=r.measQ||[],tm=E.tm||(q=>q*sb),qEnd=r.
   const fq=x=>{if(!nB)return F(x);const k=bar(x);return T[k]+rho[k]*(F(x)-Fq[k])};
   const inv=t=>{let lo=(B[0]||0)-8,hi=B[nB]+8;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(tm(m)<t)lo=m;else hi=m}return (lo+hi)/2};
   return {fq,inv,tm}}
-function wishExpress(r,w){const ns=r.notes,ped0=(r.notes.ped||[]);if(window.S&&S.wishExpr===false)return {notes:ns,meas:r.meas,ped:ped0};
+/* the pedal that was written stays as written; where the score stops marking it for 4 s or more while the music goes on (many
+   arrangers write «Ped. simile» once, or mark only the first bars), the automatic pedal fills that stretch, so it doesn't play dry */
+function wishExpress(r,w){const o=wishExpress0(r,w);try{const ped0=(r.notes.ped||[]);if(ped0.length&&o.notes&&o.notes.length)o.ped=wishFillPed(o,r,w)}catch(e){console.warn('fill ped',e)}return o}
+function wishFillPed(o,r,w){const st=PEDAL_STYLE({id:w.id,t:w.t,by:w.a||'',ty:'s'});if(!st)return o.ped;const N=o.notes,bpm=Math.max(40,Math.min(200,r.tempo||100)),sb=60/bpm;
+  const Nq=N.map(n=>({...n,t:n.t/sb,d:n.d/sb})).sort((a,b)=>a.t-b.t),M=(o.meas||[]).map(x=>x/sb);const auto=autoPedal(Nq,M,q=>q*sb,st,bpm,r.ts).sort((a,b)=>a.t-b.t);
+  const P=(o.ped||[]).slice().sort((a,b)=>a.t-b.t),first=Math.min(...N.map(n=>n.t)),end=Math.max(...N.map(n=>n.t+n.d)),gaps=[];let down=false,last=first;
+  P.forEach(p=>{if(p.on&&!down){if(p.t-last>=4)gaps.push([last,p.t]);down=true}else if(!p.on&&down){down=false;last=p.t}});if(!down&&end-last>=4)gaps.push([last,end+.5]);
+  const add=[];gaps.forEach(([a,b])=>{const inG=N.filter(n=>n.t>a&&n.t<b);if(!inG.length)return;
+    /* detached notes (staccato chords, a percussive groove) were left dry on purpose: no pedal there */
+    const rs=[];['L','R'].forEach(h=>{const H=inG.filter(n=>n.h===h).sort((x,y)=>x.t-y.t);for(let i=0;i+1<H.length;i++){const ioi=H[i+1].t-H[i].t;if(ioi>.03)rs.push(Math.min(1.5,H[i].d/ioi))}});
+    rs.sort((x,y)=>x-y);if(rs.length>=8&&rs[rs.length>>1]<.55)return;  /* detached: each note lets go well before the next (quick legato notes still get the pedal) */const ev=auto.filter(e=>e.t>a+.15&&e.t<b-.15);let st0=false;auto.forEach(e=>{if(e.t<=a+.15)st0=e.on});
+    if(st0)add.push({t:a+.16,on:true});add.push(...ev);const fin=ev.length?ev[ev.length-1].on:st0;if(fin)add.push({t:Math.max(a+.2,b-.12),on:false})});
+  return P.concat(add).sort((a,b)=>a.t-b.t)}
+function wishExpress0(r,w){const ns=r.notes,ped0=(r.notes.ped||[]);if(window.S&&S.wishExpr===false)return {notes:ns,meas:r.meas,ped:ped0};
   const flat=wishFlat(ns);
   /* a score read by the MusicXML reader: the model works in the score's own quarters and metre, and its timing is put back onto the
      score's clock (every tempo change and fermata stays), its pedal too, or the written pedal moved with the same breathing */

@@ -155,7 +155,8 @@ function parseMusicXML(txt){
   if(!out.some(n=>n.h==='L'))out.forEach(n=>n.h=n.m<60?'L':'R');
   /* the written pedal: a stop and a start at the same moment is a change, made just after the new notes sound */
   const ped=[];{const evs=[];occ.forEach(o=>{for(const e of EV)if(e.k==='ped'&&e.mi===o.mi)evs.push({Q:o.Q+e.q,v:e.v})});evs.sort((a,b)=>a.Q-b.Q);
-    const byQ=new Map();evs.forEach(e=>{const k=Math.round(e.Q*1000);(byQ.get(k)||byQ.set(k,new Set()).get(k)).add(e.v)});let down=false;
+    /* «resume» starts the pedal again and «discontinue» lifts it (MuseScore writes these): they used to be skipped, so a whole song could play dry */
+    const byQ=new Map();evs.forEach(e=>{const v=e.v==='resume'?'start':e.v==='discontinue'?'stop':e.v;const k=Math.round(e.Q*1000);(byQ.get(k)||byQ.set(k,new Set()).get(k)).add(v)});let down=false;
     [...byQ.entries()].sort((a,b)=>a[0]-b[0]).forEach(([k,S])=>{const Q=k/1000,t=sec(Q);
       if(S.has('change')||(S.has('stop')&&S.has('start'))||(S.has('start')&&down)){if(down)ped.push({t:t+.01,on:false,q:Q});ped.push({t:t+.09,on:true,q:Q+.01});down=true}
       else if(S.has('start')){ped.push({t:t+.02,on:true,q:Q});down=true}else if(S.has('stop')&&down){ped.push({t,on:false,q:Q});down=false}});
