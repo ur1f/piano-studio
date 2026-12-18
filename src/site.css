@@ -670,3 +670,13 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 .fxBar.fxL{right:auto;left:10px}
 
 .fxTop .fxNot{font:600 12px var(--ui);color:#d4ad62;border:1px solid #4a3f2c;border-radius:999px;min-height:28px;padding:2px 10px;min-width:0}
+
+/* shorter menu (nav.js) */
+.navShort .top .navh,.top a.navHide{display:none!important}
+.navSwitch{margin-top:auto;background:none;border:0;color:var(--lmute);font:500 12.5px var(--ui);padding:10px 12px;cursor:pointer;text-align:start;opacity:.8}
+.navSwitch:hover{color:var(--link);opacity:1}
+.viewMode .subnav{display:none!important}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;margin-inline-end:auto;align-self:flex-start;justify-self:start;padding:6px;border-radius:12px;background:var(--lac3);width:fit-content;max-width:100%}
+.subnav a{color:var(--lmute);text-decoration:none;padding:7px 14px;border-radius:9px;font-size:14.5px;white-space:nowrap}
+.subnav a:hover{color:var(--link)}
+.subnav a.cur{background:var(--lac2,rgba(255,255,255,.06));color:var(--gold);font-weight:600}

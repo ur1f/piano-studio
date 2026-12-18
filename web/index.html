@@ -693,6 +693,16 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 
 .fxTop .fxNot{font:600 12px var(--ui);color:#d4ad62;border:1px solid #4a3f2c;border-radius:999px;min-height:28px;padding:2px 10px;min-width:0}
 
+/* shorter menu (nav.js) */
+.navShort .top .navh,.top a.navHide{display:none!important}
+.navSwitch{margin-top:auto;background:none;border:0;color:var(--lmute);font:500 12.5px var(--ui);padding:10px 12px;cursor:pointer;text-align:start;opacity:.8}
+.navSwitch:hover{color:var(--link);opacity:1}
+.viewMode .subnav{display:none!important}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;margin-inline-end:auto;align-self:flex-start;justify-self:start;padding:6px;border-radius:12px;background:var(--lac3);width:fit-content;max-width:100%}
+.subnav a{color:var(--lmute);text-decoration:none;padding:7px 14px;border-radius:9px;font-size:14.5px;white-space:nowrap}
+.subnav a:hover{color:var(--link)}
+.subnav a.cur{background:var(--lac2,rgba(255,255,255,.06));color:var(--gold);font-weight:600}
+
 </style>
 </head>
 <body>
@@ -7512,6 +7522,35 @@ window.rbxKey=rbxKey;window.__rbx=RBX;
 /* the pause settings («الإيقاف» in the piano settings) */
 (function(){const a=$('#softStopOn'),b=$('#stopPhraseOn');if(!a)return;a.checked=store.get('softStop',true)!==false;b.checked=!!store.get('stopPhrase',false);
   a.onchange=()=>store.set('softStop',a.checked);b.onchange=()=>{store.set('stopPhrase',b.checked);if(!b.checked&&SONG.stopAt!=null){SONG.stopAt=null;updSongUI()}}})();
+
+/* ---------- a shorter menu ----------
+   Fifteen pages in the side menu was a lot for someone new. The menu now shows five: الرئيسية، اعزف، الاستوديو، تعلّم، أدوات, plus حسابي
+   and الجديد. Every page is still there: a row at the top of the page switches between the pages of the same group. «القائمة الكاملة»
+   at the bottom of the menu brings back the old menu (store 'navFull'), and «القائمة المختصرة» returns. */
+const NAVG=[
+  {main:'home',t:'الرئيسية',p:{home:'الرئيسية'}},
+  {main:'pieces',t:'اعزف',p:{pieces:'المعزوفات',listen:'المشغّل'}},
+  {main:'studio',t:'الاستوديو',p:{studio:'الاستوديو',edit:'المحرر'}},
+  {main:'path',t:'تعلّم',p:{path:'مسارك',basics:'الأساسيات',lessons:'الدروس',train:'التدريب',coach:'المدرب',play:'التحديات'}},
+  {main:'mysong',t:'أدوات',p:{mysong:'حلّل أغنية',find:'وش هاللحن؟'}},
+  {main:'account',t:'حسابي',p:{account:'حسابي'}},{main:'todo',p:{todo:'الجديد'}}];
+const navGroup=pg=>NAVG.find(g=>pg in g.p);
+let navCur='home';
+function navApply(){const full=!!store.get('navFull',false),nav=$('.top');if(!nav)return;document.body.classList.toggle('navShort',!full);
+  $$('.top a[href^="#"]').forEach(a=>{const id=a.getAttribute('href').slice(1),g=NAVG.find(x=>x.main===id),sp=a.querySelector('span');
+    if(sp&&!sp.dataset.full)sp.dataset.full=sp.firstChild?sp.firstChild.textContent:'';
+    const main=!!g;a.classList.toggle('navHide',!full&&!main);if(sp&&sp.firstChild&&g&&g.t)sp.firstChild.textContent=full?sp.dataset.full:g.t});
+  let sw=$('#navSwitch');if(!sw){sw=document.createElement('button');sw.id='navSwitch';sw.className='navSwitch';sw.onclick=()=>{store.set('navFull',!store.get('navFull',false));navApply()};
+    const after=$('.top a[href="#todo"]');(after&&after.nextSibling?nav.insertBefore(sw,after.nextSibling):nav.appendChild(sw))}
+  sw.textContent=full?'القائمة المختصرة':'القائمة الكاملة';sw.title=full?'خمس أقسام والباقي داخلها':'كل الصفحات في القائمة زي قبل';const sh=document.querySelector('.page.show');navMark(sh?sh.id:navCur)}
+function navMark(pg){navCur=pg;const full=!!store.get('navFull',false),g=navGroup(pg);
+  if(!full&&g)$$('.top a[href^="#"]').forEach(a=>{const id=a.getAttribute('href').slice(1);if(id===g.main)a.classList.add('cur')});
+  /* the row of sister pages at the top of the page */
+  $$('.subnav').forEach(x=>x.remove());if(full||!g||Object.keys(g.p).length<2)return;const page=document.getElementById(pg);if(!page)return;
+  const row=document.createElement('nav');row.className='subnav';row.setAttribute('aria-label',g.t);
+  row.innerHTML=Object.entries(g.p).map(([id,t])=>`<a href="#${id}"${id===pg?' class="cur" aria-current="page"':''}>${t}</a>`).join('');page.prepend(row)}
+document.addEventListener('page',e=>navMark(e.detail));
+navApply();
 
 }
 </script>
