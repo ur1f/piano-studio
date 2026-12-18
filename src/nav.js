@@ -21,8 +21,13 @@ function navApply(){const full=!!store.get('navFull',false),nav=$('.top');if(!na
 function navMark(pg){navCur=pg;const full=!!store.get('navFull',false),g=navGroup(pg);
   if(!full&&g)$$('.top a[href^="#"]').forEach(a=>{const id=a.getAttribute('href').slice(1);if(id===g.main)a.classList.add('cur')});
   /* the row of sister pages at the top of the page */
+  /* the same page again (some features call the router often): leave the row as it is, so nothing on the page jumps */
+  const have=document.querySelector('.subnav');if(have&&have.dataset.pg===pg&&!full)return;
   $$('.subnav').forEach(x=>x.remove());if(full||!g||Object.keys(g.p).length<2)return;const page=document.getElementById(pg);if(!page)return;
-  const row=document.createElement('nav');row.className='subnav';row.setAttribute('aria-label',g.t);
-  row.innerHTML=Object.entries(g.p).map(([id,t])=>`<a href="#${id}"${id===pg?' class="cur" aria-current="page"':''}>${t}</a>`).join('');page.prepend(row)}
+  const row=document.createElement('nav');row.className='subnav';row.dataset.pg=pg;row.setAttribute('aria-label',g.t);
+  row.innerHTML=Object.entries(g.p).map(([id,t])=>`<a href="#${id}"${id===pg?' class="cur" aria-current="page"':''}>${t}</a>`).join('');
+  /* inside the page's own top: the studio's bar (no extra row above the piano), or the page's header, so it reads as part of the page */
+  const bar=page.querySelector(':scope > .bar1'),head=page.querySelector(':scope > header, :scope > .phead, :scope > .hero, :scope > section:first-of-type > header');
+  if(bar){row.classList.add('inBar');bar.prepend(row)}else if(head){row.classList.add('inHead');head.prepend(row)}else page.prepend(row)}
 document.addEventListener('page',e=>navMark(e.detail));
 navApply();

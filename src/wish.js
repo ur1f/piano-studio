@@ -140,8 +140,11 @@ function wishCleanTitle(t,fn){t=(t||'').replace(/[©®™]/g,'').replace(/\p{Ext
   const ft=wishFileTitle(fn),T=wishToks(t),F=wishToks(ft),latin=!/[^\x00-\x7f]/.test(t);let sh=0;T.w.forEach(x=>{if(F.w.has(x))sh++});
   const junk=!t||(t.replace(/[^\p{L}]/gu,'').length<3)||MXL_PLACEHOLDER.test(t)||/^(partition sans titre|composer|arranger|piano|arrangement)$/i.test(t)||!T.w.size;
   if(junk||(latin&&!sh&&F.w.size>=2))return ft||t;return t}
+/* spelling slips written inside some files, and a name the file can only write in Latin letters */
+const WISH_TFIX=[[/\bimpossiple\b/i,'Impossible'],[/\bKamada Tanjiro\b/i,'Kamado Tanjiro'],[/^\s*Wanna Be Yours\s*$/i,'I Wanna Be Yours'],[/^\s*Dhkryat La Tmwt\s*$/i,'ذكريات لا تموت'],[/^\s*Drowning love\s*$/,'Drowning Love']];
+const wishFixTitle=t=>{for(const [re,to] of WISH_TFIX)t=t.replace(re,to);return t};
 async function wishGuessName(f){let n='';
-  try{if(WISH_X.test(f.name)){const buf=await f.arrayBuffer();const x=/\.mxl$/i.test(f.name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);try{n=mxlTitle(new DOMParser().parseFromString(x,'application/xml'))||''}catch(e){}}}catch(e){}return wishCleanTitle(n,f.name)}
+  try{if(WISH_X.test(f.name)){const buf=await f.arrayBuffer();const x=/\.mxl$/i.test(f.name)?await unzipFirstScore(buf):new TextDecoder().decode(buf);try{n=mxlTitle(new DOMParser().parseFromString(x,'application/xml'))||''}catch(e){}}}catch(e){}return wishFixTitle(wishCleanTitle(n,f.name))}
 /* one time: the songs already in the list were grouped by the old matching (all the Ideas under «Idea 20», 18 files under «h») and
    labelled by place. Every version is read again: its own difficulty, and versions of another song move to that song (or a new one).
    The list as it was is kept in store 'wishBak1'; wishUndoFix() puts it back. */
@@ -168,7 +171,7 @@ async function wishRegroup(){if(store.get('wishFix1',0))return;const ready=WISH.
   store.set('wishFix1',{t:Date.now(),moved,made,relv});saveWish();wishRender();
   if(moved||relv)toast(`رتّبت أغانيك: ${moved?`نقلت ${moved} نسخة لأغانيها الصحيحة${made?` (${made} أغنية جديدة)`:''}، و`:''}صارت لكل نسخة صعوبتها من 10`,8000)}
 window.wishUndoFix=()=>{const b=store.get('wishBak1',null);if(!Array.isArray(b))return false;WISH=b;saveWish();store.set('wishFix1',{undone:Date.now()});wishRender();return true};
-setTimeout(()=>{wishRegroup().catch(e=>console.warn('regroup',e))},2500);
+setTimeout(()=>{wishRegroup().then(()=>{if(store.get('wishFix2',0))return;let k=0;WISH.forEach(w=>{const t=wishFixTitle(w.t||'');if(t!==w.t){w.t=t;k++}});store.set('wishFix2',1);if(k){saveWish();wishRender()}}).catch(e=>console.warn('regroup',e))},2500);
 function wishNewDlg(){let d=$('#wishNew');if(!d){d=document.createElement('dialog');d.id='wishNew';d.className='plMenu';document.body.appendChild(d)}let file=null;
   d.innerHTML=`<form method="dialog" class="wnF"><h3 style="margin:0 0 10px">أغنية جديدة</h3>
     <label class="wnDrop" id="wnDrop"><input type="file" id="wnFile" accept=".mid,.midi,audio/midi,.mxl,.musicxml,.xml,audio/*,video/*" hidden><b id="wnFT">اختر الملف أو اسحبه هنا</b><span class="note">MusicXML أو MIDI، أو ملف صوت يتحلّل لنوتات</span></label>

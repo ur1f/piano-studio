@@ -13,6 +13,7 @@ head='''<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>بيانو: تعلّم واعزف</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23161412'/%3E%3Crect x='5' y='8' width='22' height='16' rx='2' fill='%23efe3c8'/%3E%3Cg fill='%23161412'%3E%3Crect x='9' y='8' width='3' height='9'/%3E%3Crect x='14.5' y='8' width='3' height='9'/%3E%3Crect x='20' y='8' width='3' height='9'/%3E%3C/g%3E%3Cpath d='M5 26h22' stroke='%23d4ad62' stroke-width='2'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0d0c0b">
 <script>try{document.documentElement.dataset.look=localStorage.getItem('pianoLook')||'lacquer'}catch(e){}</script>
 <style>

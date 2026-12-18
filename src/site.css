@@ -680,3 +680,6 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 .subnav a{color:var(--lmute);text-decoration:none;padding:7px 14px;border-radius:9px;font-size:14.5px;white-space:nowrap}
 .subnav a:hover{color:var(--link)}
 .subnav a.cur{background:var(--lac2,rgba(255,255,255,.06));color:var(--gold);font-weight:600}
+.subnav.inBar{margin:0;padding:4px;order:-1}
+.subnav.inBar a{padding:6px 12px;font-size:13.5px}
+.subnav.inHead{background:rgba(255,255,255,.06);margin-bottom:16px}

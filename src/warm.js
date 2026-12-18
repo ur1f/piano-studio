@@ -3,13 +3,27 @@ const WARM={emb:[],bgEmb:[],GLOW:'#ff5a14',FONT:'"Arial Rounded MT Bold","Segoe 
 
 /* notes: soft pill, warm halo for every colour, letter at the bottom with a dark rim */
 NSTYLES.ember='كبسولة دافية';
-NSHAPES.ember=function(c,bx,y,bw,h,col,o){const k=o.sc,H=Math.max(h,bw*1.2),y0=y+h-H,R=Math.min(bw*.44,H/2),A=o.a??1;
-  if(o.glow>0&&!o.light){const gc=mix(col,WARM.GLOW,.72),bl=Math.max(3,bw*(.32+.38*Math.min(1,o.glow)));c.globalAlpha=Math.min(1,.35+o.glow*.75)*A;WARM.glow(c,bx,y0,bw,H,R,gc,bl);c.globalAlpha=A}
-  const g=c.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,shade(col,-.1));g.addColorStop(.45,shade(col,.1));g.addColorStop(1,shade(col,-.14));c.fillStyle=g;rr(c,bx,y0,bw,H,R);c.fill();
+/* the capsule body and its letter are drawn once into a small picture and reused every frame (a falling note keeps its size and
+   colour): busy passages used to build two gradients, measure and stroke text for every note on every frame, and the frame rate
+   dropped. The picture is kept per size and colour, within a memory budget. */
+WARM.spr=new Map();WARM.sprPx=0;
+WARM.sprGet=function(key,w,h,draw){let s=WARM.spr.get(key);if(s){WARM.spr.delete(key);WARM.spr.set(key,s);return s}
+  const cv=document.createElement('canvas');cv.width=Math.max(1,Math.ceil(w));cv.height=Math.max(1,Math.ceil(h));draw(cv.getContext('2d'));s={cv};WARM.spr.set(key,s);WARM.sprPx+=cv.width*cv.height;
+  while(WARM.sprPx>12e6&&WARM.spr.size>1){const [k0,v0]=WARM.spr.entries().next().value;WARM.spr.delete(k0);WARM.sprPx-=v0.cv.width*v0.cv.height}return s};
+WARM.body=function(c,bx,y0,bw,H,R,col,k){const g=c.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,shade(col,-.1));g.addColorStop(.45,shade(col,.1));g.addColorStop(1,shade(col,-.14));c.fillStyle=g;rr(c,bx,y0,bw,H,R);c.fill();
   if(H>bw*1.3){const v=c.createLinearGradient(0,y0,0,y0+H);v.addColorStop(0,'rgba(255,255,255,.10)');v.addColorStop(.18,'rgba(255,255,255,0)');v.addColorStop(.82,'rgba(255,240,210,0)');v.addColorStop(1,'rgba(255,240,210,.16)');c.fillStyle=v;c.fill()}
   c.strokeStyle=hexA(shade(col,-.4),.5);c.lineWidth=Math.max(.6,.7*k);c.stroke()};
-NSHAPES.ember.label=function(c,txt,cx,yTop,yBot,bw,h,col,k){const H=Math.max(h,bw*1.2),dir=c.direction;c.direction='ltr';let fs=bw*.66;c.font=`800 ${fs}px ${WARM.FONT}`;const tw=c.measureText(txt).width;if(tw>bw*.8){fs*=bw*.8/tw;c.font=`800 ${fs}px ${WARM.FONT}`}
-  const cy=H<bw*1.9?yBot-H/2:yBot-bw*.62;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=Math.max(1,fs*.17);c.strokeStyle='rgba(52,30,14,.82)';c.strokeText(txt,cx,cy+fs*.04);c.fillStyle=mix(col,'#ffffff',.3);c.fillText(txt,cx,cy+fs*.04);c.direction=dir};
+NSHAPES.ember=function(c,bx,y,bw,h,col,o){const k=o.sc,H=Math.max(h,bw*1.2),y0=y+h-H,R=Math.min(bw*.44,H/2),A=o.a??1;
+  if(o.glow>0&&!o.light){const gc=mix(col,WARM.GLOW,.72),bl=Math.max(3,bw*(.32+.38*Math.min(1,o.glow)));c.globalAlpha=Math.min(1,.35+o.glow*.75)*A;WARM.glow(c,bx,y0,bw,H,R,gc,bl);c.globalAlpha=A}
+  if(H>2600||WARM.noSpr){WARM.body(c,bx,y0,bw,H,R,col,k);return}
+  const fx=bx-Math.floor(bx),bwq=Math.round(bw*4)/4,Hq=Math.round(H),Rq=Math.min(bwq*.44,Hq/2),key='b'+bwq+'|'+Hq+'|'+col+'|'+Math.round(k*10)+'|'+Math.round(fx*4);
+  const s=WARM.sprGet(key,bwq+fx+3,Hq+3,q=>WARM.body(q,1+Math.round(fx*4)/4,1,bwq,Hq,Rq,col,k));c.drawImage(s.cv,Math.floor(bx)-1,y0-1)};
+WARM.labelDraw=function(c,txt,cx,cy,fs,col){c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=Math.max(1,fs*.17);c.strokeStyle='rgba(52,30,14,.82)';c.strokeText(txt,cx,cy);c.fillStyle=mix(col,'#ffffff',.3);c.fillText(txt,cx,cy)};
+NSHAPES.ember.label=function(c,txt,cx,yTop,yBot,bw,h,col,k){const H=Math.max(h,bw*1.2),bwq=Math.round(bw*2)/2,key='l'+txt+'|'+bwq+'|'+col;
+  const L=WARM.spr.get(key)||(()=>{const q0=document.createElement('canvas').getContext('2d');q0.direction='ltr';let fs=bwq*.66;q0.font=`800 ${fs}px ${WARM.FONT}`;const tw=q0.measureText(txt).width;if(tw>bwq*.8){fs*=bwq*.8/tw}
+    const pad=Math.ceil(fs*.2)+2,w=Math.ceil(Math.min(tw,bwq*.8)+pad*2+fs*.2),hh=Math.ceil(fs*1.5+pad*2);
+    const s=WARM.sprGet(key,w,hh,q=>{q.direction='ltr';q.font=`800 ${fs}px ${WARM.FONT}`;WARM.labelDraw(q,txt,w/2,hh/2,fs,col)});s.fs=fs;s.w=w;s.hh=hh;return s})();
+  const fs=L.fs,cy=(H<bw*1.9?yBot-H/2:yBot-bw*.62)+fs*.04;c.drawImage(L.cv,cx-L.w/2,cy-L.hh/2)};
 
 /* keyboard: silver keys under warm light, lit in the note's colour, fire line on top */
 KBS.warm='دافي فضّي';
@@ -55,14 +69,16 @@ WARM.spark=function(x,y,burst){const {sc,ww}=G,a=-Math.PI/2+(Math.random()-.5)*(
 WARM.fx=function(c,dt){const {sc,kbTop:T0,ww}=G,t=T(),lw=WARM.lw()/2.2,cur=WARM.cur;dt=Math.min(dt,.05);c.save();c.globalCompositeOperation='lighter';
   /* faint smoke drifting along the whole line */
   for(let i=0;i<12;i++){const u=(t*.07+i*.37)%1,x=((i*.618+t*.008*((i%3)-1))%1+1)%1*CW,yy=T0-ww*(.4+2.2*u),r=ww*(2.6+(i%4)*.8),al=.055*Math.sin(Math.PI*u);c.globalAlpha=al;c.drawImage(WARM.dotOf('#ff9a3a'),x-r,yy-r,r*2,r*2)}
+  /* many keys at once: fewer flame tongues per key, so a busy chord doesn't multiply the large glowing sprites */
+  const nF=Math.max(2,Math.min(6,Math.round(36/Math.max(1,cur.size)))),nS=Math.max(2,Math.min(5,Math.round(30/Math.max(1,cur.size))));
   cur.forEach((v,m)=>{const {cx,col}=v,seed=(m*.6180339)%1,hot=mix(col,'#ffc22a',.7);
     /* the line heats up around the note: wide, flat and smooth */
     c.globalAlpha=.5;c.drawImage(WARM.dotOf(hot),cx-ww*4.2,T0-lw*1.4-ww*.75,ww*8.4,ww*1.5);
     c.globalAlpha=.45;c.drawImage(WARM.dotOf('#ffe08a'),cx-ww*1.3,T0-lw*1.5-ww*.22,ww*2.6,ww*.44);
     /* flames: soft tall tongues that rise, sway and fade */
-    for(let j=0;j<6;j++){const ph=(t*.8+j/6+seed)%1,ease=ph*ph*(3-2*ph),y=T0-lw-ease*ww*5.5,x=cx+Math.sin(t*2.1+j*1.9+m)*ww*.7*ph+(j-2.5)*ww*.42,rx=ww*(.7+.5*ph),ry=ww*(1+1.8*ph),al=.3*Math.pow(1-ph,1.5)*Math.min(1,ph/.08);
+    for(let j=0;j<nF;j++){const ph=(t*.8+j/nF+seed)%1,ease=ph*ph*(3-2*ph),y=T0-lw-ease*ww*5.5,x=cx+Math.sin(t*2.1+j*1.9+m)*ww*.7*ph+(j-2.5)*ww*.42,rx=ww*(.7+.5*ph),ry=ww*(1+1.8*ph),al=.3*Math.pow(1-ph,1.5)*Math.min(1,ph/.08);
       if(al<.01)continue;c.globalAlpha=al;c.drawImage(WARM.dotOf(ph<.4?'#f4dc4c':ph<.75?'#e0b432':'#ff8a2a'),x-rx,y-ry,rx*2,ry*2)}
-    for(let j=0;j<5;j++){const ph=(t*1.25+j/5+seed*1.7)%1,y=T0-lw-ph*ww*3.4,x=cx+(j-2)*ww*.5+Math.sin(t*3.3+j*2.7+m)*ww*.25,rx=ww*(.13+.08*(1-ph)),ry=ww*(.6+.9*ph),al=.42*Math.pow(1-ph,1.3)*Math.min(1,ph/.1);
+    for(let j=0;j<nS;j++){const ph=(t*1.25+j/nS+seed*1.7)%1,y=T0-lw-ph*ww*3.4,x=cx+(j-2)*ww*.5+Math.sin(t*3.3+j*2.7+m)*ww*.25,rx=ww*(.13+.08*(1-ph)),ry=ww*(.6+.9*ph),al=.42*Math.pow(1-ph,1.3)*Math.min(1,ph/.1);
       if(al<.01)continue;c.globalAlpha=al;c.drawImage(WARM.dotOf('#ffe680'),x-rx,y-ry,rx*2,ry*2)}
   });
   /* sparks: fly up fast, slow down in the air, drift and flutter, cool from white to red */
