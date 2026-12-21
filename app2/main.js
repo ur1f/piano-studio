@@ -125,7 +125,7 @@ async function autoImport(){if(importing||!win||win.isDestroyed())return;importi
   catch(e){}finally{importing=false}}
 function create(){
   const s=session.defaultSession;
-  s.on('will-download',(e,item)=>{const fn=(item.getFilename()||'').replace(/[\\/:*?"<>|]/g,'-');if(!/\.(mp4|m4v|mov|webm)$/i.test(fn))return;const p=freePath(VDIR(),fn);item.setSavePath(p);
+  s.on('will-download',(e,item)=>{const fn=(item.getFilename()||'').replace(/[\\/:*?"<>|]/g,'-');if(!/\.(mp4|m4v|mov|webm|wav|m4a|flac|mp3)$/i.test(fn))return;const p=freePath(VDIR(),fn);item.setSavePath(p);
     item.once('done',(ev,state)=>{if(win&&!win.isDestroyed())win.webContents.send('vid:saved',{ok:state==='completed',name:path.basename(p),dir:VDIR()})})});
   s.setPermissionRequestHandler((wc,perm,cb)=>cb(ALLOW.has(perm)));
   s.setPermissionCheckHandler((wc,perm)=>ALLOW.has(perm));

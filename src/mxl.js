@@ -36,19 +36,20 @@ function parseMusicXML(txt){
   const MM=[],EV=[],NT=[],HM=[];
   parts.forEach((part,pi)=>{let div=1,beats=4,btype=4;
     [...part.querySelectorAll(':scope>measure')].forEach((meas,mi)=>{
-      const R=MM[mi]||(MM[mi]={num:meas.getAttribute('number')||String(mi+1),len:0,ts:null});let cur=0,maxc=0,last=0;
+      const R=MM[mi]||(MM[mi]={num:meas.getAttribute('number')||String(mi+1),len:0,ts:null});let cur=0,maxc=0,last=0;const segE=[];
       const at=el=>{const o=el.querySelector(':scope>offset');return (cur+(o&&o.getAttribute('sound')==='yes'?(+o.textContent||0):0))/div};
       for(const el of meas.children){const tg=el.tagName;
         if(tg==='attributes'){const d=el.querySelector('divisions');if(d)div=+d.textContent||div;const tb=el.querySelector('time>beats'),tt=el.querySelector('time>beat-type');
           if(tb&&tt){beats=tb.textContent.split('+').reduce((a,b)=>a+(+b||0),0)||beats;btype=+tt.textContent||btype}}
-        else if(tg==='backup')cur-=+(txtOf(el,'duration')||0);
+        else if(tg==='backup'){segE.push(cur);cur-=+(txtOf(el,'duration')||0)}
         else if(tg==='forward'){cur+=+(txtOf(el,'duration')||0);maxc=Math.max(maxc,cur)}
         else if(tg==='barline'){const rp=el.querySelector('repeat'),en=el.querySelector('ending');if(pi!==0)continue;
           if(rp){if(rp.getAttribute('direction')==='forward')R.repF=1;else{R.repB=1;R.times=Math.max(2,+(rp.getAttribute('times')||2)||2)}}
           if(en){if(en.getAttribute('type')==='start')R.endS=(en.getAttribute('number')||'1').split(/[^0-9]+/).map(Number).filter(x=>x>0);else R.endE=1}}
         else if(tg==='harmony'){const nm=mxlChordName(el);if(nm&&!HM.some(h=>h.mi===mi&&Math.abs(h.q-at(el))<1e-3))HM.push({mi,q:at(el),name:nm})}
         else if(tg==='direction'||tg==='sound'){const q=at(el),snds=tg==='sound'?[el]:[...el.querySelectorAll('sound')];
-          for(const s of snds){const tp=parseFloat(s.getAttribute('tempo'));if(tp>0)EV.push({mi,q,k:'tempo',v:tp});
+          const mt0=tg==='direction'&&el.querySelector('metronome'),pm0=mt0&&parseFloat(txtOf(mt0,'per-minute')),mm0=pm0>0?pm0*({whole:4,half:2,quarter:1,eighth:.5,'16th':.25}[(txtOf(mt0,'beat-unit')||'quarter').trim()]||1)*(mt0.querySelector('beat-unit-dot')?1.5:1):0,dt0=!!(mt0&&mt0.querySelector('beat-unit-dot')),pmr=pm0||0;
+          for(const s of snds){const tp=parseFloat(s.getAttribute('tempo'));if(tp>0)EV.push({mi,q,k:'tempo',v:tp,mm:mm0,dot:dt0,pm:pmr});
             if(s.getAttribute('segno'))R.segno=1;if(s.getAttribute('coda'))R.coda=1;if(s.getAttribute('dacapo')==='yes')R.dc=1;if(s.getAttribute('dalsegno'))R.ds=1;if(s.getAttribute('tocoda'))R.toc=1;if(s.getAttribute('fine'))R.fine=1;
             const dp=s.getAttribute('damper-pedal');if(dp&&!el.querySelector('direction-type>pedal'))EV.push({mi,q,k:'ped',v:dp==='no'?'stop':'start'})}
           if(tg!=='direction')continue;
@@ -73,6 +74,9 @@ function parseMusicXML(txt){
             stac:ar?(ar.querySelector('staccatissimo')?.3:ar.querySelector('spiccato')?.35:ar.querySelector('staccato')?.45:0):0,ten:!!(ar&&ar.querySelector('tenuto')),
             acc:ar?(ar.querySelector('strong-accent')?.14:ar.querySelector('accent')?.09:0):0,ferm,grace:grace?{slash:grace.getAttribute('slash')==='yes'}:null,
             trem:tr?{type:tr.getAttribute('type')||'single',n:Math.max(1,Math.min(4,+(tr.textContent||3)||3))}:null,arp:arp?(arp.getAttribute('direction')==='down'?-1:1):0,arpN:arp?(arp.getAttribute('number')||'')+'|'+(parts.length>1&&!twoStaff?pi:''):'',f:fg&&fg<=5?fg:undefined})}}
+      /* a voice that runs a little past the bar line while another voice fills the bar exactly (sloppy files, often converted from
+         MIDI): the bar keeps its written length and the extra note spills over, instead of the whole bar stretching and the beat stumbling */
+      segE.push(cur);{const nom=beats*4/btype*div;if(maxc>nom+.5&&maxc<=nom*1.15&&segE.some(e=>Math.abs(e-nom)<=.5))maxc=nom}
       R.len=Math.max(R.len,maxc/div);if(pi===0&&!R.ts){R.ts=beats+'/'+btype;R.tsQ=beats*4/btype}})});
   if(!NT.some(n=>!n.rest))throw new Error('ما لقيت نوتات');
   const nM=MM.length;MM.forEach(R=>{if(!(R.len>0))R.len=R.tsQ||4});
@@ -107,6 +111,12 @@ function parseMusicXML(txt){
   const Ps=[];{let p=0;MM.forEach((R,i)=>{Ps[i]=p;p+=R.len})}
   const occ=[];{let Q=0;for(const mi of order){occ.push({mi,Q});Q+=MM[mi].len}}const Qend=occ.length?occ[occ.length-1].Q+MM[order[order.length-1]].len:0;
   const evAt=k=>EV.filter(e=>e.k===k).map(e=>({...e,P:Ps[e.mi]+e.q})).sort((a,b)=>a.P-b.P);
+  /* in 6/8, 9/8 or 12/8 the beat is a dotted quarter. When the other marks of a piece are dotted («♩. = 78, 80, 84… 96») and one has
+     lost its dot with a number in the same range («♩ = 90»), it plays 1.5 times slower for those bars by mistake (Nuvole Bianche
+     bars 76–79): it is read as dotted, like the others */
+  {const T=EV.filter(e=>e.k==='tempo'&&e.pm>0),D=T.filter(e=>e.dot),U=T.filter(e=>!e.dot&&Math.abs(e.v-e.mm)<.5);
+    if(D.length>=2&&U.length&&D.length>U.length&&MM.some(R=>R.ts&&/^(6|9|12)\/8$/.test(R.ts))){const lo=Math.min(...D.map(e=>e.pm)),hi=Math.max(...D.map(e=>e.pm));
+      U.forEach(e=>{if(e.pm>=lo*.85&&e.pm<=hi*1.15)e.v*=1.5})}}
   const TEMPO=evAt('tempo'),DYN=evAt('dyn'),ACC=evAt('acc'),WED=evAt('wedge');
   const tempoAt=P=>{let v=TEMPO.length&&TEMPO[0].P<=1e-6?TEMPO[0].v:120;for(const e of TEMPO){if(e.P<=P+1e-6)v=e.v;else break}return Math.max(20,Math.min(400,v))};
   /* quarter → seconds over the played order, with every tempo change and the fermata holds */
@@ -166,7 +176,7 @@ function parseMusicXML(txt){
   /* the chord symbols written in the score, at each played bar (k) and how far into it (f), so they follow any timing put on the bars */
   const chords=[];occ.forEach((o,k)=>{const L=MM[o.mi].len||1;HM.filter(h=>h.mi===o.mi).sort((a,b)=>a.q-b.q).forEach(h=>chords.push({k,f:Math.max(0,Math.min(1,h.q/L)),name:h.name}))});
   const kf=doc.querySelector('part>measure attributes>key>fifths');
-  return {notes:out,chords,keyMaj:kf?((+kf.textContent||0)*7%12+12)%12:null,meas:occ.map(o=>sec(o.Q)),measQ:occ.map(o=>o.Q),measMap:order.slice(),measNum:order.map(i=>MM[i].num),qmap,ts,name:mxlTitle(doc),tempo:tempoAt(0),
+  return {notes:out,chords,keyMaj:kf?((+kf.textContent||0)*7%12+12)%12:null,meas:occ.map(o=>sec(o.Q)),measQ:occ.map(o=>o.Q),measMap:order.slice(),measNum:order.map(i=>MM[i].num),qmap,ts,name:mxlTitle(doc),tempo:tempoAt(0),noTempo:!TEMPO.length,
     unrolled:order.length!==nM||order.some((x,i)=>x!==i)}}
 /* quarter (on the score's played clock) → seconds, from the reader's map */
 function qmapF(qmap){return q=>{let lo=0,hi=qmap.length-1;if(q<=qmap[0][0]){const [a,b]=[qmap[0],qmap[Math.min(1,hi)]];return a[1]+(q-a[0])*((b[1]-a[1])/((b[0]-a[0])||1))}

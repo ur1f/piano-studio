@@ -100,9 +100,12 @@ function wishLevel(notes){if(!notes.length)return {lv:'mid',nps:0,sc:0};const N=
   const raw=2.3*Math.log2(1+pk)+.9*Math.log2(1+nps)+.12*Math.max(0,Math.min(sp,16)-7)+.35*Math.max(0,po-1)+.12*Math.min(lp,12)+1.6*both/Math.max(1,tot);
   const X=[5,8.5,11,13,15,18,30],Y=[1,3,5,7,8.5,9.5,10];let sc=raw<=X[0]?1:10;for(let k=1;k<X.length;k++)if(raw<=X[k]){sc=Y[k-1]+(Y[k]-Y[k-1])*(raw-X[k-1])/(X[k]-X[k-1]);break}
   sc=Math.round(sc*10)/10;return {lv:sc<=3?'easy':sc<=5.5?'mid':sc<=8?'hard':'pro',nps:+nps.toFixed(2),sc}}
+/* what a version sounds like, in a few characters: the same file imported again (or the same score under another name) gives the same
+   print, so it isn't added a second time */
+function wishFp(notes){let h=2166136261;for(const n of notes){h=Math.imul(h^(Math.round(n.t*20)*131+n.m),16777619)>>>0}return notes.length+':'+h.toString(36)}
 function wishVers(w){if(w.vs&&w.vs.length)return w.vs;return w.fn?[{k:'wish:'+w.id,fn:w.fn,n:w.n,lv:w.lv||'mid',nps:w.nps||0}]:[]}
 async function wishPlay(w,opt){const stay=opt&&opt.stay;const vs=wishVers(w);const v=vs.find(x=>x.k===(opt&&opt.v))||vs.find(x=>x.k===w.pv)||vs[0];if(w.song&&!w.fn){location.hash='#mysong';setTimeout(()=>{const b=document.querySelector(`#msList [data-sid="${w.song}"] [data-sa=open]`);if(b)b.click();else toast('ما لقيت التحليل المحفوظ، حط الملف مرة ثانية')},120);return}const d=await IDB.get(v?v.k:'wish:'+w.id);if(!d||!d.buf){toast('ما لقيت ملفها، حطه مرة ثانية');return}if(v)w.pv=v.k;
-  try{const r=await wishParse(d.name,d.buf);if(!r.notes.length)throw new Error('ما فيه نوتات');SONG._lib=null;const X=wishExpress(r,w);if(X.meas&&X.meas.length)SONG._meas=X.meas;if(X.ped&&X.ped.length)SONG._ped=X.ped;SONG._measMap=r.measMap||null;SONG._keyHint=r.keyMaj??null;SONG._wchords=r.chords&&r.chords.length>3?{c:r.chords,meas:(X.meas&&X.meas.length?X.meas:r.meas)}:null;r.notes=X.notes;setSong(r.notes,w.t+(vs.length>1&&v?' · '+(WLV[v.lv]||''):''));if(!stay)location.hash='#studio'}catch(e){toast('ما قدرت أفتحها: '+(e.message||e))}}
+  try{const r=await wishParse(d.name,d.buf);if(!r.notes.length)throw new Error('ما فيه نوتات');SONG._lib=null;const X=wishExpress(r,w);if(X.meas&&X.meas.length)SONG._meas=X.meas;if(X.ped&&X.ped.length)SONG._ped=X.ped;SONG._measMap=r.measMap||null;SONG._keyHint=r.keyMaj??null;SONG._wchords=r.chords&&r.chords.length>3?{c:r.chords,meas:(X.meas&&X.meas.length?X.meas:r.meas)}:null;r.notes=X.notes;setSong(r.notes,w.t+(vs.length>1&&v?' · '+(WLV[v.lv]||''):''));if(r.noTempo&&!(store.get('songRate',{})[SONG.name]))toast('الملف ما فيه سرعة مكتوبة، فتشتغل على 120. لو حسّيتها سريعة نزّلها من «السرعة» وتنحفظ لها',7000);if(!stay)location.hash='#studio'}catch(e){toast('ما قدرت أفتحها: '+(e.message||e))}}
 (()=>{const box=$('#wishBox');if(!box)return;box.open=store.get('wishOpen',true);box.addEventListener('toggle',()=>store.set('wishOpen',box.open));
   $('#wishList').addEventListener('click',async e=>{const b=e.target.closest('[data-wa]');if(!b)return;const it=b.closest('[data-w]'),w=WISH.find(x=>x.id===it.dataset.w);if(!w)return;const a=b.dataset.wa;
     if(a==='file'){wishCur=w.id;$('#wishFile').click()}
@@ -113,9 +116,9 @@ async function wishPlay(w,opt){const stay=opt&&opt.stay;const vs=wishVers(w);con
   window.wishAttach=async(w,f,addV)=>{
     if(!/\.(mid|midi|mxl|musicxml|xml)$/i.test(f.name)&&/midi/i.test(f.type)===false&&(/^(audio|video)\//.test(f.type))||/\.(mp3|wav|m4a|ogg|flac|aac|mp4|webm|mov)$/i.test(f.name)){window.__wishAudio=w.id;location.hash='#mysong';toast('أحلّلها لك… بعدها اضغط «استخرج النوتات» وبعدين «احفظها في أغانيي»',6000);setTimeout(()=>analyzeFile(f,w.t),150);return}
     try{const buf=await f.arrayBuffer();const r=await wishParse(f.name,buf);if(!r.notes.length)throw new Error('ما فيه نوتات');
-      const L=wishLevel(r.notes);
-      if(addV&&w.fn){const vs=wishVers(w).slice();const k='wish:'+w.id+':'+Date.now().toString(36);if(!await IDB.put(k,{name:f.name,buf}))throw new Error('ما قدرت أحفظ الملف');vs.push({k,fn:f.name,n:r.notes.length,...L});vs.sort((a,b)=>(a.sc??a.nps??0)-(b.sc??b.nps??0));wishRelabel(vs);w.vs=vs;w.n=Math.max(...vs.map(v=>v.n))}
-      else{if(!await IDB.put('wish:'+w.id,{name:f.name,buf}))throw new Error('ما قدرت أحفظ الملف');w.n=r.notes.length;w.fn=f.name;w.lv=L.lv;w.nps=L.nps;if(w.vs&&w.vs.length){w.vs[0]={k:'wish:'+w.id,fn:f.name,n:r.notes.length,...L};w.vs.sort((a,b)=>(a.nps||0)-(b.nps||0));wishRelabel(w.vs)}}
+      const L=wishLevel(r.notes),fp=wishFp(r.notes);
+      if(addV&&w.fn){const vs=wishVers(w).slice();if(vs.some(v=>v.fp===fp)){if(f._bulk)f._dup=1;else toast(`هذي النسخة موجودة من قبل في «${w.t}»`);return true}const k='wish:'+w.id+':'+Date.now().toString(36);if(!await IDB.put(k,{name:f.name,buf}))throw new Error('ما قدرت أحفظ الملف');vs.push({k,fn:f.name,n:r.notes.length,fp,...L});vs.sort((a,b)=>(a.sc??a.nps??0)-(b.sc??b.nps??0));wishRelabel(vs);w.vs=vs;w.n=Math.max(...vs.map(v=>v.n))}
+      else{if(!await IDB.put('wish:'+w.id,{name:f.name,buf}))throw new Error('ما قدرت أحفظ الملف');w.n=r.notes.length;w.fn=f.name;w.lv=L.lv;w.nps=L.nps;w.fp=fp;if(w.vs&&w.vs.length){w.vs[0]={k:'wish:'+w.id,fn:f.name,n:r.notes.length,fp,...L};w.vs.sort((a,b)=>(a.nps||0)-(b.nps||0));wishRelabel(w.vs)}}
       delete w.song;saveWish();wishRender();if(!(f._bulk))toast(`انحفظت «${w.t}» ✓ ${WLV[L.lv]} · ${r.notes.length} نوتة`);return true}
     catch(err){toast('ما قدرت أقرا الملف: '+(err.message||err))}};
   const add=()=>{const t=$('#wishT').value.trim();if(!t){$('#wishT').focus();return}WISH.push({id:'w'+Date.now().toString(36),t,a:$('#wishA').value.trim(),req:1});const sn=store.get('wishSeen',[]);sn.push(t);store.set('wishSeen',sn);saveWish();if(wishG!=='req'&&wishG!=='all'){wishG='req';store.set('wishG',wishG)}$('#wishT').value='';$('#wishA').value='';wishRender()};
@@ -171,7 +174,18 @@ async function wishRegroup(){if(store.get('wishFix1',0))return;const ready=WISH.
   store.set('wishFix1',{t:Date.now(),moved,made,relv});saveWish();wishRender();
   if(moved||relv)toast(`رتّبت أغانيك: ${moved?`نقلت ${moved} نسخة لأغانيها الصحيحة${made?` (${made} أغنية جديدة)`:''}، و`:''}صارت لكل نسخة صعوبتها من 10`,8000)}
 window.wishUndoFix=()=>{const b=store.get('wishBak1',null);if(!Array.isArray(b))return false;WISH=b;saveWish();store.set('wishFix1',{undone:Date.now()});wishRender();return true};
-setTimeout(()=>{wishRegroup().then(()=>{if(store.get('wishFix2',0))return;let k=0;WISH.forEach(w=>{const t=wishFixTitle(w.t||'');if(t!==w.t){w.t=t;k++}});store.set('wishFix2',1);if(k){saveWish();wishRender()}}).catch(e=>console.warn('regroup',e))},2500);
+/* one time: the same file imported more than once had become several identical versions of one song (Kara Sevda three times «صعب 6.1»).
+   Each version is read, and a copy with the same notes as an earlier one is taken out (its stored file too, if it is the same file
+   byte for byte). The list as it was is kept in store 'wishBak3'. */
+async function wishDedupe(){if(store.get('wishFix3',0))return;const many=WISH.filter(w=>w.vs&&w.vs.length>1);if(!many.length){store.set('wishFix3',1);return}
+  store.set('wishBak3',JSON.parse(JSON.stringify(WISH)));let gone=0;const dig=async b=>{try{return [...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}};
+  for(const w of many){const seen=new Map(),keep=[];for(const v of w.vs){let fp=v.fp,hx=null;try{const d=await IDB.get(v.k);if(d&&d.buf){hx=await dig(d.buf);if(!fp){const r=await wishParse(d.name||v.fn||'',d.buf);if(r.notes.length)fp=wishFp(r.notes)}}}catch(e){}
+      if(fp)v.fp=fp;const prev=fp&&seen.get(fp);
+      if(prev){gone++;if(hx&&prev.hx===hx&&v.k!=='wish:'+w.id){try{const db=await IDB.open();db.transaction('blobs','readwrite').objectStore('blobs').delete(v.k)}catch(e){}}if(w.pv===v.k)w.pv=prev.v.k;continue}
+      if(fp)seen.set(fp,{v,hx});keep.push(v)}
+    w.vs=keep;w.n=Math.max(...keep.map(v=>v.n||0))}
+  store.set('wishFix3',{t:Date.now(),gone});if(gone){saveWish();wishRender();toast(`شلت ${gone} نسخة مكررة (نفس الملف انضاف أكثر من مرة)`,7000)}}
+setTimeout(()=>{wishRegroup().then(wishDedupe).then(()=>{if(store.get('wishFix2',0))return;let k=0;WISH.forEach(w=>{const t=wishFixTitle(w.t||'');if(t!==w.t){w.t=t;k++}});store.set('wishFix2',1);if(k){saveWish();wishRender()}}).catch(e=>console.warn('regroup',e))},2500);
 function wishNewDlg(){let d=$('#wishNew');if(!d){d=document.createElement('dialog');d.id='wishNew';d.className='plMenu';document.body.appendChild(d)}let file=null;
   d.innerHTML=`<form method="dialog" class="wnF"><h3 style="margin:0 0 10px">أغنية جديدة</h3>
     <label class="wnDrop" id="wnDrop"><input type="file" id="wnFile" accept=".mid,.midi,audio/midi,.mxl,.musicxml,.xml,audio/*,video/*" hidden><b id="wnFT">اختر الملف أو اسحبه هنا</b><span class="note">MusicXML أو MIDI، أو ملف صوت يتحلّل لنوتات</span></label>
@@ -210,14 +224,26 @@ function wishSame(title,name,byFile){const T=wishToks(title),Nn=wishToks(name);i
   let sh=0;T.w.forEach(x=>{if(has(x))sh++});const cw=sh/T.w.size,cn=sh/Nn.w.size;
   if(byFile)return T.w.size>=2&&cw===1?1+cn:0;return cw>=.75&&cn>=.67?cw+cn:0}
 function wishMatch(name,byFile,list){let best=null,bs=0;(list||WISH).forEach(w=>{const s=wishSame(w.t,name,byFile);if(s>bs){bs=s;best=w}});return best}
-async function wishBulk(files){let ok=0,nw=0,bad=0;toast(`أستورد ${files.length} ملف…`,4000);
+async function wishBulk(files){let ok=0,nw=0,bad=0,dup=0;toast(`أستورد ${files.length} ملف…`,4000);
   for(const f of files){f._bulk=1;let title=await wishGuessName(f);let w=wishMatch(title)||wishMatch(f.name,true);if(!w){w={id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:title,a:'',req:1};WISH.unshift(w);nw++}
-    const r=await wishAttach(w,f,!!w.fn);if(r)ok++;else bad++}
-  saveWish();wishRender();toast(`خلصت ✓ ${ok} ملف${nw?` · ${nw} أغنية جديدة`:''}${bad?` · ${bad} ما انقرت`:''}`,6000)}
+    const r=await wishAttach(w,f,!!w.fn);if(f._dup)dup++;else if(r)ok++;else bad++}
+  saveWish();wishRender();toast(`خلصت ✓ ${ok} ملف${nw?` · ${nw} أغنية جديدة`:''}${dup?` · ${dup} موجودة من قبل فما انضافت`:''}${bad?` · ${bad} ما انقرت`:''}`,6000)}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-wish-bulk]'))return;e.preventDefault();let inp=$('#wishBulkF');if(!inp){inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.id='wishBulkF';inp.hidden=true;inp.accept='.mid,.midi,audio/midi,.mxl,.musicxml,.xml';document.body.appendChild(inp)}
   inp.onchange=e2=>{const fs=[...e2.target.files];e2.target.value='';if(fs.length)wishBulk(fs)};inp.click()});
 
 /* does the file already carry a human feel? (varied loudness) */
+/* velocities that only change where the score writes p / mf / f: every note of a passage at one strength. That is the written
+   dynamics, not a player's touch, so the piece still gets the player (melody over accompaniment, shaped phrases) inside those levels.
+   It used to be taken as a performance and played as is: Interstellar's f section struck every note of its big chords equally hard. */
+function wishStepped(ns){const S=ns.slice().sort((a,b)=>a.t-b.t);let same=0,all=0;for(let i=1;i<S.length;i++){all++;if(Math.abs((S[i].v??.7)-(S[i-1].v??.7))<.006)same++}return all>20&&same/all>.9}
+/* the written level of each note stays the average of its bar; the model's shaping (louder melody, softer inner notes, phrase arcs) moves
+   each note around it, a little less than it would on its own */
+function wishKeepWritten(notes,ns,MQ){const bar=q=>{let lo=0,hi=MQ.length;while(lo<hi){const m=(lo+hi)>>1;if(MQ[m]<=q+1e-6)lo=m+1;else hi=m}return lo};
+  const sum=new Map();notes.forEach((n,i)=>{const b=bar(ns[i].q??0),o=sum.get(b)||{s:0,c:0};o.s+=n.v??.6;o.c++;sum.set(b,o)});
+  /* a bar thick with notes sounds louder at the same written level, so a player eases each key down a little there (and the big
+     chords of a forte don't bang) */
+  const bq=b=>Math.max(.5,(MQ[b]??(MQ[b-1]??0)+4)-(MQ[b-1]??0));
+  notes.forEach((n,i)=>{const b=bar(ns[i].q??0),o=sum.get(b),mE=o.s/o.c||.6,w=ns[i].v??.6,rel=Math.pow((n.v??mE)/mE,.85),dens=o.c/bq(b),df=Math.max(.85,Math.min(1.04,Math.pow(dens/4,-.12)));n.v=Math.max(.06,Math.min(1,w*rel*df))})}
 function wishFlat(ns){const v=ns.map(n=>n.v??.7),m=v.reduce((a,b)=>a+b,0)/v.length;const sd=Math.sqrt(v.reduce((a,b)=>a+(b-m)*(b-m),0)/v.length);return sd<.06}
 /* the model's breathing, bar by bar, laid onto the score's own clock: each bar keeps its written tempo (and fermatas) and is
    stretched or tightened by the model's rubato for that bar only, so a slow-down never leaks across a tempo change */
@@ -242,19 +268,20 @@ function wishFillPed(o,r,w){const st=PEDAL_STYLE({id:w.id,t:w.t,by:w.a||'',ty:'s
     if(st0)add.push({t:a+.16,on:true});add.push(...ev);const fin=ev.length?ev[ev.length-1].on:st0;if(fin)add.push({t:Math.max(a+.2,b-.12),on:false})});
   return P.concat(add).sort((a,b)=>a.t-b.t)}
 function wishExpress0(r,w){const ns=r.notes,ped0=(r.notes.ped||[]);if(window.S&&S.wishExpr===false)return {notes:ns,meas:r.meas,ped:ped0};
-  const flat=wishFlat(ns);
+  const flat=wishFlat(ns),stepped=!flat&&wishStepped(ns);
   /* a score read by the MusicXML reader: the model works in the score's own quarters and metre, and its timing is put back onto the
      score's clock (every tempo change and fermata stays), its pedal too, or the written pedal moved with the same breathing */
   if(r.qmap&&r.qmap.length>1&&ns.every(n=>n.q!=null)){
     /* a file with its own dynamics and timing keeps them. It used to get no pedal at all when none was written, so everything
        sounded dry and cut short; now the pedal alone is added, on the score's own clock */
-    if(!flat){if(ped0.length)return {notes:ns,meas:r.meas,ped:ped0};try{const F=qmapF(r.qmap),bpm=Math.max(40,Math.min(200,r.tempo||100)),sb=60/bpm;
+    if(!flat&&!stepped){if(ped0.length)return {notes:ns,meas:r.meas,ped:ped0};try{const F=qmapF(r.qmap),bpm=Math.max(40,Math.min(200,r.tempo||100)),sb=60/bpm;
         const N=ns.map(n=>({...n,t:n.q,d:Math.max(.02,n.dq!=null?n.dq:n.d/sb)}));const st=PEDAL_STYLE({id:w.id,t:w.t,by:w.a||'',ty:'s'});
         return {notes:ns,meas:r.meas,ped:st?autoPedal(N,(r.measQ||[]).slice(),F,st,bpm,r.ts):[]}}catch(e){return {notes:ns,meas:r.meas,ped:ped0}}}
     try{const F=qmapF(r.qmap),bpm=Math.max(40,Math.min(200,r.tempo||100)),sb=60/bpm;
       const N=ns.map(n=>({...n,t:n.q,d:Math.max(.02,n.dq!=null?n.dq:n.d/sb)}));const E=expressModel(N,(r.measQ||[]).slice(),bpm,{id:w.id,t:w.t,by:w.a||'',ty:'s',ts:r.ts});
       const C=wishScoreClock(r,E,sb,F);
       const notes=E.notes.map((n,i)=>{const q=N[i].t,dq=N[i].d,b0=C.fq(q),nom=Math.max(1e-4,C.tm(q+dq)-C.tm(q));return {...n,t:b0+(n.t-C.tm(q)),d:Math.max(.04,(n.d/nom)*(C.fq(q+dq)-b0))}});
+      if(stepped)wishKeepWritten(notes,ns,r.measQ||[]);
       const ped=ped0.length?ped0.map(p=>p.q!=null?{...p,t:C.fq(p.q)+(p.t-F(p.q))}:p):(E.ped||[]).map(p=>({...p,t:C.fq(C.inv(p.t))}));
       return {notes,meas:(r.measQ||[]).map(C.fq),ped}}catch(e){console.warn('wishExpress score',e)}}
   if(!flat&&ped0.length)return {notes:ns,meas:r.meas,ped:ped0};

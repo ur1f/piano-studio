@@ -88,7 +88,7 @@ loop();
 
 
 /* «مقاطعي»: the phone sees every video saved by the app and downloads it */
-const VEXT=/\.(mp4|m4v|mov|webm)$/i;
+const VEXT=/\.(mp4|m4v|mov|webm|wav|m4a|flac|mp3)$/i,AEXT=/\.(wav|m4a|flac|mp3)$/i;
 function listVids(dir){try{return fs.readdirSync(dir).filter(n=>VEXT.test(n)).map(n=>{try{const st=fs.statSync(path.join(dir,n));return st.isFile()?{n,s:st.size,t:st.mtimeMs}:null}catch(e){return null}}).filter(Boolean).sort((a,b)=>b.t-a.t)}catch(e){return []}}
 function vidsHTML(){return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><script>/* opened by number: move to the fixed name if this network knows it, so «Add to Home Screen» saves that */(function(){if(!/^\\d+\\.\\d+\\.\\d+\\.\\d+$/.test(location.hostname))return;var seg=location.pathname.split("/")[1],c=window.AbortController?new AbortController():null;if(c)setTimeout(function(){c.abort()},1500);fetch("http://piano.local:"+location.port+"/"+seg+"/ping",c?{signal:c.signal}:{}).then(function(r){if(r.ok)location.replace("http://piano.local:"+location.port+location.pathname+location.search+location.hash)}).catch(function(){})})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="مقاطعي">
@@ -102,6 +102,7 @@ h1{font-size:24px;margin:6px 4px 2px;color:#e2b866}.sub{color:#a99c8a;font-size:
 .list{display:grid;gap:12px}
 .v{background:#1d1915;border:1px solid #33291f;border-radius:16px;overflow:hidden}
 .v video{display:block;width:100%;max-height:56vh;background:#000}
+.aw{display:flex;align-items:center;gap:10px;padding:14px 12px 0}.ai{font-size:26px}.aw audio{flex:1;min-width:0;width:100%}
 .row{display:flex;align-items:center;gap:10px;padding:10px 12px}
 .meta{flex:1;min-width:0}.meta b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta small{color:#a99c8a;font-size:13px}
 a.dl{flex:none;text-decoration:none;background:#d9a845;color:#1b140c;font-weight:700;font-size:15px;padding:10px 16px;border-radius:12px}
@@ -117,20 +118,20 @@ button.r{font:inherit;font-size:14px;background:#2a231c;color:#efe7da;border:1px
 <script>
 (()=>{
 const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-document.getElementById('tip').innerHTML=ios?'اضغط <b>تنزيل</b>، وبعدها: افتح تطبيق <b>الملفات</b> ← <b>التنزيلات</b> ← المقطع ← زر المشاركة ← <b>حفظ الفيديو</b>، ويصير في الصور.':'اضغط <b>تنزيل</b> وينحفظ في التنزيلات، ويطلع لك في الاستوديو/المعرض.';
+document.getElementById('tip').innerHTML=ios?'اضغط <b>تنزيل</b>، وبعدها: افتح تطبيق <b>الملفات</b> ← <b>التنزيلات</b> ← المقطع ← زر المشاركة ← <b>حفظ الفيديو</b>، ويصير في الصور. العزفات الصوتية 🎧 تنحفظ في <b>الملفات</b> وتسمعها منه حتى برا البيت.':'اضغط <b>تنزيل</b> وينحفظ في التنزيلات، ويطلع لك في الاستوديو/المعرض.';
 const fmt=b=>b>1073741824?(b/1073741824).toFixed(1)+' جيجا':b>1048576?(b/1048576).toFixed(1)+' ميقا':Math.max(1,Math.round(b/1024))+' كيلو';
 const when=t=>{const d=new Date(t);return d.toLocaleDateString('ar-SA-u-nu-latn',{day:'numeric',month:'long'})+' · '+d.toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit'})};
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function load(){const L=document.getElementById('L');try{const r=await fetch('list.json',{cache:'no-store'});if(r.status===404){L.innerHTML='<div class="empty">الرابط تغيّر. افتح «الآيباد والجوال» في التطبيق وصوّر الكود الجديد.</div>';return}const a=await r.json();
   if(!a.length){L.innerHTML='<div class="empty">ما فيه مقاطع للحين.<br>سجّل مقطع في الاستوديو على الكمبيوتر، أو صدّر فيديو، ويطلع هنا.</div>';return}
-  L.innerHTML=a.map(v=>{const u='f/'+encodeURIComponent(v.n);return '<div class="v"><video src="'+u+'#t=0.5" controls playsinline preload="metadata"></video><div class="row"><div class="meta"><b>'+esc(v.n.replace(/\\.[^.]+$/,''))+'</b><small>'+when(v.t)+' · '+fmt(v.s)+(/\\.webm$/i.test(v.n)?' · WebM':'')+'</small></div><a class="dl" href="'+u+'?dl=1" download="'+esc(v.n)+'">تنزيل</a></div></div>'}).join('')}
+  L.innerHTML=a.map(v=>{const u='f/'+encodeURIComponent(v.n),au=/\\.(wav|m4a|flac|mp3)$/i.test(v.n);return '<div class="v'+(au?' au':'')+'">'+(au?'<div class="aw"><span class="ai">🎧</span><audio src="'+u+'" controls preload="metadata"></audio></div>':'<video src="'+u+'#t=0.5" controls playsinline preload="metadata"></video>')+'<div class="row"><div class="meta"><b>'+esc(v.n.replace(/\\.[^.]+$/,''))+'</b><small>'+when(v.t)+' · '+fmt(v.s)+(/\\.webm$/i.test(v.n)?' · WebM':au?' · صوت بدون ضغط':'')+'</small></div><a class="dl" href="'+u+'?dl=1" download="'+esc(v.n)+'">تنزيل</a></div></div>'}).join('')}
   catch(e){L.innerHTML='<div class="empty">ما قدرت أوصل للكمبيوتر.<br>تأكد إن التطبيق مفتوح وإنك على نفس الواي فاي.</div>'}}
 document.getElementById('re').onclick=load;load();
 })();
 </script></body></html>`}
 function sendVid(req,res,dir,name,dl){if(!name||name!==path.basename(name)||!VEXT.test(name)){res.writeHead(404);return res.end()}
   const f=path.join(dir,name);let st;try{st=fs.statSync(f);if(!st.isFile())throw 0}catch(e){res.writeHead(404);return res.end()}
-  const type=/\.webm$/i.test(name)?'video/webm':/\.mov$/i.test(name)?'video/quicktime':'video/mp4',size=st.size,h={'Content-Type':type,'Accept-Ranges':'bytes','Cache-Control':'no-store'};
+  const type=/\.webm$/i.test(name)?'video/webm':/\.mov$/i.test(name)?'video/quicktime':/\.wav$/i.test(name)?'audio/wav':/\.m4a$/i.test(name)?'audio/mp4':/\.flac$/i.test(name)?'audio/flac':/\.mp3$/i.test(name)?'audio/mpeg':'video/mp4',size=st.size,h={'Content-Type':type,'Accept-Ranges':'bytes','Cache-Control':'no-store'};
   if(dl)h['Content-Disposition']=`attachment; filename="${name.replace(/[^\x20-\x7e]/g,'_').replace(/"/g,'')}"; filename*=UTF-8''${encodeURIComponent(name)}`;
   const r=/bytes=(\d*)-(\d*)/.exec(req.headers.range||'');let a=0,b=size-1,code=200;
   if(r){if(r[1]===''&&r[2]!==''){a=Math.max(0,size-(+r[2]))}else{a=+r[1]||0;if(r[2]!=='')b=Math.min(size-1,+r[2])}if(a>b||a>=size){res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end()}code=206;h['Content-Range']=`bytes ${a}-${b}/${size}`}

@@ -683,3 +683,5 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
 .subnav.inBar{margin:0;padding:4px;order:-1}
 .subnav.inBar a{padding:6px 12px;font-size:13.5px}
 .subnav.inHead{background:rgba(255,255,255,.06);margin-bottom:16px}
+.nxBox{position:fixed;inset-inline-start:50%;transform:translateX(50%);bottom:22px;z-index:90;display:flex;align-items:center;gap:12px;background:var(--lac2,#1c1916);color:var(--ink,#efe7da);border:1px solid rgba(212,173,98,.35);border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-size:14.5px;max-width:min(92vw,620px)}
+.nxBox[hidden]{display:none}.nxBox button{min-height:32px;padding:4px 12px}
