@@ -135,6 +135,6 @@ function rlToRec(name){const ev=[];RL.notes.forEach(n=>{ev.push([Math.round(n.t*
   const dur=ev.length?ev[ev.length-1][0]+300:0;return {id:'r'+Date.now(),name,dur,ev,inst:settingsSound.inst}}
 $('#rlSave').onclick=()=>{if(!RL.notes.length){toast('ما فيه نوتات');return}const r=rlToRec(RL.name.replace(/ \(معدّل\)$/,'')+' (معدّل)');RECS.unshift(r);saveRecs();renderRecs();fillRecSelects();toast('انحفظ في تسجيلاتي ✓')};
 $('#rlMid').onclick=()=>{if(!RL.notes.length)return;saveFile(RL.name+'.mid',makeMidi(rlToRec(RL.name)),'audio/midi')};
-$('#rlStudio').onclick=()=>{if(!RL.notes.length)return;const ns=RL.notes.map(n=>({m:n.m,t:n.t+1,d:n.d,v:n.v,h:n.m<S.split?'L':'R'}));location.hash='#studio';setTimeout(()=>setSong(ns,RL.name),60)};
+$('#rlStudio').onclick=()=>{if(!RL.notes.length)return;const ns=handsFor(RL.notes.map(n=>({m:n.m,t:n.t+1,d:n.d,v:n.v})));location.hash='#studio';setTimeout(()=>setSong(ns,RL.name),60)};
 $('#rlWav').onclick=async()=>{if(!RL.notes.length)return;toast('أطلع الصوت…');const buf=await renderRecBuffer(rlToRec(RL.name));await aeLoadBuf(buf,RL.name);$('[data-etab="aud"]').click()};
 document.addEventListener('etab',e=>{if(e.detail==='roll')setTimeout(rlResize,20)});

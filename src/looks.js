@@ -93,7 +93,7 @@ function songPulse(t){const M=SONG.meas;if(!M||M.length<2)return 0;let lo=0,hi=M
 window.LK={
   afterBg(c,now,dt,light){LKS.st=SONG.time-avLag();LKP.v=S.pulse&&SONG.notes.length&&SONG.playing?songPulse(LKS.st):0;if(!(S.ambient>0)||light)return;
     let r=0,g=0,b=0,n=0,xs=0;const add=(m,col)=>{if(!col||col[0]!=='#'||m<G.lo||m>G.hi)return;const v=parseInt(col.slice(1),16);r+=v>>16;g+=v>>8&255;b+=v&255;xs+=G.x[m];n++};
-    live.forEach((v,m)=>add(m,v.col));SONG.sounding.forEach((v,m)=>add(m,colOf(m,.7,SONG.keyH&&SONG.keyH.get(m))));
+    live.forEach((v,m)=>add(m,v.col));SONG.sounding.forEach((v,m)=>songLit(m)&&add(m,colOf(m,.7,SONG.keyH&&SONG.keyH.get(m))));
     const k=Math.min(1,dt*5);LKA.i+=((n?Math.min(1,n/5):0)-LKA.i)*k;if(n){LKA.r+=(r/n-LKA.r)*k;LKA.g+=(g/n-LKA.g)*k;LKA.b+=(b/n-LKA.b)*k;LKA.x+=(xs/n/CW-LKA.x)*k}
     if(LKA.i<.01)return;const a=.34*LKA.i*S.ambient/100,cx=LKA.x*CW,gr=c.createRadialGradient(cx,G.kbTop,0,cx,G.kbTop,CW*.6);const rgb=`${LKA.r|0},${LKA.g|0},${LKA.b|0}`;
     gr.addColorStop(0,`rgba(${rgb},${a})`);gr.addColorStop(.45,`rgba(${rgb},${a*.35})`);gr.addColorStop(1,`rgba(${rgb},0)`);c.save();c.globalCompositeOperation='lighter';c.fillStyle=gr;c.fillRect(0,0,CW,G.kbTop);c.restore()},

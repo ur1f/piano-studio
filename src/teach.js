@@ -8,7 +8,7 @@ function pedState(t){let on=false,val=0;for(const p of SONG.ped||[]){if(p.t>t+1e
 function pedReset(t){if(!SONG.ped)return;SONG.pidx=SONG.ped.findIndex(p=>p.t>=t-1e-4);if(SONG.pidx<0)SONG.pidx=SONG.ped.length;const st=pedState(t-1e-3);SONG.pState=st.on;
   if(SONG.appPed){BUS.emit('pedal',false,0,'play');SONG.appPed=false}if(st.on&&!pedMine()&&SONG.playing){BUS.emit('pedal',true,(st.val||127)/127,'play');SONG.appPed=true}
   SONG.sidx=(SONG.soft||[]).findIndex(p=>p.t>=t-1e-4);if(SONG.sidx<0)SONG.sidx=(SONG.soft||[]).length}
-function pedTick(){const P=SONG.ped;if(P&&P.length){while(SONG.pidx<P.length&&P[SONG.pidx].t<=SONG.time+1e-4){const p=P[SONG.pidx++];const was=SONG.pState;SONG.pState=p.on;
+function pedTick(){const P=SONG.ped;if(P&&P.length){while(SONG.pidx<P.length&&P[SONG.pidx].t<=SONG.time+songAhead()*SONG.rate+1e-4){const p=P[SONG.pidx++];const was=SONG.pState;SONG.pState=p.on;
       /* never fight your foot: while your real pedal is down the app's pedal stays quiet */
       if(!pedMine()){if(USERPED.on&&window.__pedSeen){if(window.NOIRE)NOIRE.count('pedHeld')}else if(p.on!==SONG.appPed||p.val!=null){BUS.emit('pedal',p.on,(p.val??(p.on?127:0))/127,'play',songDue(p.t));SONG.appPed=p.on}}
       else if(was!==p.on)SONG.pedCue={on:p.on,at:SONG.time}}}

@@ -1237,8 +1237,9 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
     </div>
     <div class="box tabp" data-p="piano" id="stopBox">
       <h3>الإيقاف</h3>
-      <label class="tog" style="margin:0 0 8px;gap:8px"><input type="checkbox" id="softStopOn" checked> توقيف ناعم: لما توقف، البدال يمسك الصوت ويرتفع بالتدريج خلال ثانية، بدل ما ينقطع كل شي فجأة</label>
-      <label class="tog" style="margin:0;gap:8px"><input type="checkbox" id="stopPhraseOn"> يوقف عند نهاية الجملة: ضغطة وحدة على الإيقاف تكمّل لين آخر المازورة أو أول سكتة، وضغطتين توقف على طول</label>
+      <div class="fld"><label for="stopStyle">كيف توقف المعزوفة</label><select id="stopStyle"></select></div>
+      <p class="note" style="margin:0 0 8px">«عازف حقيقي» يدوّر مكان حلو في الثواني الجاية ويختم عنده: يبطّي، أو يترك اليسار ويكمّل اللحن، أو يخفّ لين يتلاشى. ضغطة ثانية توقف على طول. ولما ترجع تشغّل يبدأ بهدوء.</p>
+      <label class="tog" id="stopPhraseBox" style="margin:0;gap:8px"><input type="checkbox" id="stopPhraseOn"> يوقف عند نهاية الجملة: ضغطة وحدة على الإيقاف تكمّل لين آخر المازورة أو أول سكتة، وضغطتين توقف على طول</label>
     </div>
     <div class="box tabp" data-p="piano" id="rbxBox">
       <h3>العزف في روبلوكس</h3>
@@ -1287,6 +1288,9 @@ body:has(#plBar:not([hidden])) .page{padding-bottom:70px}
       <div class="fld"><label>الكاميرا</label><div class="sw" id="stCam"></div></div>
       <div class="fld"><label for="stCamMin">أقل زوم</label><output id="stCamMinV"></output><input type="range" id="stCamMin" min="14" max="52"></div>
       <div class="fld"><label>شكل اليدين</label><div class="sw" id="stHandStyle"></div></div>
+      <div class="fld"><label>حجم اليد</label><div class="sw" id="stHandSize"></div></div>
+      <div class="fld"><label>مرونة اليد</label><div class="sw" id="stHandFlex"></div></div>
+      <div class="fld"><label>أي يد تعزف (عزف حر)</label><div class="sw" id="stHandAuto"></div></div>
       <div class="fld"><label for="stUnder">المساحة تحت الكيبورد (للانعكاس واليدين)</label><output id="stUnderV"></output><input type="range" id="stUnder" min="0" max="100"></div>
       <div class="tog"><label for="stReflect">انعكاس الكيبورد واليدين تحت</label><input type="checkbox" id="stReflect"></div>
       <div class="fld"><label>المكتوب على النوتة</label><div class="sw" id="stNoteLabel"></div></div>
@@ -2401,6 +2405,103 @@ let EQCTX=null;function drawEqCurve(cv,p){const r=cv.getBoundingClientRect(),d=d
   c.fillStyle='#101014';c.fillRect(0,0,W,H);c.strokeStyle='rgba(255,255,255,.08)';[100,1000,10000].forEach(f=>{const x=Math.log(f/20)/Math.log(1000)*W;c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke()});c.beginPath();c.moveTo(0,H/2);c.lineTo(W,H/2);c.stroke();
   c.beginPath();for(let i=0;i<n;i++){const y=H/2-tot[i]/18*(H/2);i?c.lineTo(i,y):c.moveTo(i,y)}c.strokeStyle='#d4ad62';c.lineWidth=2*d;c.stroke();c.lineTo(W,H/2);c.lineTo(0,H/2);c.fillStyle='rgba(63,207,159,.15)';c.fill()}
 
+/* ---------- which hand? ----------
+   A small network that decides, key by key, which hand plays it: from where each hand is and has just been, what it is holding, how far it
+   would have to stretch, and what it did last time round. Trained on the written hands of the library and Badr's own sheets (166 pieces kept
+   aside for testing); it only looks at the past, so it works while you play. Trained with /home/claude/handsplit (hs.c, train.py). */
+const HSNET={h:[80,40],sc:[1.4599,1.3519,1.7262,0.96106,1.7225,0.66429,1.4266,0.16661],b:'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'};
+const HS=(()=>{const NF=49,[H1,H2]=HSNET.h,bin=atob(HSNET.b),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const q=new Int16Array(u8.buffer);let o=0,k=0;
+  const take=n=>{const a=new Float32Array(n),s=HSNET.sc[k++]/32767;for(let i=0;i<n;i++)a[i]=q[o++]*s;return a};
+  const mu=take(NF),sg=take(NF),W1=take(NF*H1),B1=take(H1),W2=take(H1*H2),B2=take(H2),W3=take(H2),B3=take(1)[0],a=new Float32Array(H1),b=new Float32Array(H2);
+  const net=x=>{a.set(B1);for(let i=0;i<NF;i++){const v=(x[i]-mu[i])/sg[i];if(v)for(let j=0,p=i*H1;j<H1;j++)a[j]+=v*W1[p+j]}b.set(B2);for(let i=0;i<H1;i++){const v=a[i];if(v>0)for(let j=0,p=i*H2;j<H2;j++)b[j]+=v*W2[p+j]}let s=B3;for(let j=0;j<H2;j++)if(b[j]>0)s+=b[j]*W3[j];return s};
+  const R=40,cl=(x,m)=>x>m?m:x<-m?-m:x;
+  class St{constructor(){this.H=[0,1].map(()=>({n:0,t:new Float64Array(R),off:new Float64Array(R),m:new Int16Array(R)}));this.pt=-99;this.pm=-1;this.mem=[new Float64Array(128).fill(-99),new Float64Array(128).fill(-99)];this.pat=new Int8Array(16384);this.patt=new Float64Array(16384);this.c=0}
+    from(s){for(let h=0;h<2;h++){const A=this.H[h],B=s.H[h];A.n=B.n;A.t.set(B.t);A.off.set(B.off);A.m.set(B.m);this.mem[h].set(s.mem[h])}this.pt=s.pt;this.pm=s.pm;this.pat.set(s.pat);this.patt.set(s.patt);this.c=s.c;return this}}
+  const X=new Float32Array(NF);
+  const hand=(S,h,t,m,g,i,as,p)=>{const H=S.H[h],n=H.n,mem=S.mem[h];for(let j=0;j<16;j++)X[p+j]=0;
+    if(n&&t-H.t[n-1]<5){X[p]=1;X[p+1]=cl((m-H.m[n-1])/12,3);X[p+2]=Math.exp(-(t-H.t[n-1]));let s=0,c=0;for(let i=n-1;i>=0&&c<6;i--){if(t-H.t[i]>5)break;s+=H.m[i];c++}X[p+3]=cl((m-s/c)/12,3);
+      let lo=999,hi=-1,c1=0,lo2=999,hi2=-1,ch=0;for(let i=n-1;i>=0;i--){const e=t-H.t[i];if(e<1.6){if(H.m[i]<lo)lo=H.m[i];if(H.m[i]>hi)hi=H.m[i]}if(e<1)c1++;if(H.off[i]>t+.02){if(H.m[i]<lo2)lo2=H.m[i];if(H.m[i]>hi2)hi2=H.m[i];ch++}if(e>12)break}
+      if(hi>=0){X[p+4]=cl((m-lo)/12,3);X[p+5]=cl((m-hi)/12,3)}if(ch){X[p+6]=cl((m-lo2)/12,3);X[p+7]=cl((m-hi2)/12,3);X[p+8]=ch>5?1:ch/5}X[p+9]=c1>12?1.2:c1/10}
+    X[p+10]=Math.exp(-(t-mem[m])/2.5);let nb=0;for(let q=-2;q<=2;q++)if(q&&m+q>=0&&m+q<128){const e=Math.exp(-(t-mem[m+q])/1.5);if(e>nb)nb=e}X[p+11]=nb;
+    let lo=999,hh=-1,gn=0;for(let j=0;j<i;j++)if(as[j]===h){gn++;if(g[j]<lo)lo=g[j];if(g[j]>hh)hh=g[j]}if(gn){X[p+12]=cl((m-lo)/12,3);X[p+13]=cl((m-hh)/12,3);X[p+14]=gn/5;X[p+15]=1}};
+  /* features for the i-th note (from the bottom) of the keys struck together, given the hands of those under it */
+  const feat=(S,t,g,i,as)=>{const G=g.length,m=g[i];hand(S,0,t,m,g,i,as,0);hand(S,1,t,m,g,i,as,16);let p=32;
+    X[p]=(m-60)/24;X[p+1]=i+1<G?cl((g[i+1]-m)/12,2):2;X[p+2]=i?cl((m-g[i-1])/12,2):2;X[p+3]=(G-1-i)/5;X[p+4]=i/5;X[p+5]=Math.exp(-(t-S.pt)/.5);X[p+6]=0;
+    if(S.pm>=0){const z=S.pm*128+m;if(S.pat[z])X[p+6]=S.pat[z]*Math.exp(-(t-S.patt[z])/10)}
+    const av=[0,0];for(let h=0;h<2;h++){const H=S.H[h];let w=0,s=0;for(let k=H.n-1;k>=0;k--){const e=t-H.t[k];if(e>8)break;const z=Math.exp(-e/3);w+=z;s+=z*H.m[k]}av[h]=w>0?s/w:h?68:48}
+    X[p+7]=cl((m-(av[0]+av[1])/2)/12,3);X[p+8]=(av[1]-av[0])/24;X[p+9]=cl((g[G-1]-m)/12,3);X[p+10]=cl((m-g[0])/12,3);
+    for(let h=0;h<2;h++){const H=S.H[h];let lo=m,hh=m,l2=m,h2=m;for(let k=H.n-1;k>=0;k--){const e=t-H.t[k];if(e>3)break;const q=H.m[k];if(H.off[k]>t+.03||e<.13){if(q<lo)lo=q;if(q>hh)hh=q}if(e<.7){if(q<l2)l2=q;if(q>h2)h2=q}}
+      for(let j=0;j<i;j++)if(as[j]===h&&g[j]<lo)lo=g[j];const sp=hh-lo;X[p+11+h*2]=sp>12?cl((sp-12)/6,2):0;X[p+12+h*2]=cl((h2-l2)/12,3)}
+    {const H=S.H[1];let hh=g[G-1];for(let k=H.n-1;k>=0;k--){if(t-H.t[k]>3)break;if(H.off[k]>t+.03&&H.m[k]>hh)hh=H.m[k]}const sp=hh-m;X[p+15]=sp>12?cl((sp-12)/6,2):0}
+    const A=S.H[0],B=S.H[1];X[p+16]=A.n&&B.n?cl((Math.abs(m-B.m[B.n-1])-Math.abs(m-A.m[A.n-1]))/12,3):0;return X};
+  const push=(H,t,m,off)=>{if(H.n===R){H.t.copyWithin(0,1);H.m.copyWithin(0,1);H.off.copyWithin(0,1);H.n--}H.t[H.n]=t;H.m[H.n]=m;H.off[H.n]=off;H.n++};
+  const commit=(S,t,g,off,as)=>{for(let i=0;i<g.length;i++){push(S.H[as[i]],t,g[i],off[i]);S.mem[as[i]][g[i]]=t;if(S.pm>=0){const z=S.pm*128+g[i];S.pat[z]=as[i]?1:-1;S.patt[z]=t}}S.pt=t;S.pm=g[0]};
+  /* the best few ways to share out the keys struck together, from each of the ways kept so far */
+  const expand=(beams,t,g,B)=>{let ex=beams.map((b,i)=>({b:i,c:b.c,as:[]}));for(let k=0;k<g.length;k++){const nx=[];for(const e of ex){const S0=beams[e.b];let z=net(feat(S0,t,g,k,e.as));if(S0.pt<-90||t-S0.pt>6)z+=cl((g[k]-59.5)/3,2.5);/* nothing played for a while: the middle of the piano decides more */nx.push({b:e.b,c:e.c-Math.log1p(Math.exp(z)),as:[...e.as,0]},{b:e.b,c:e.c-Math.log1p(Math.exp(-z)),as:[...e.as,1]})}nx.sort((x,y)=>y.c-x.c);ex=nx.slice(0,B)}return ex};
+  const GAP=.045,BEAM=6;
+  /* while playing: add(t,m) as keys go down, up(t,m) as they come up; hand(m) says which hand has the key now. Keys within 45 ms are one chord. */
+  class Live{constructor(){this.beams=[new St()];this.pool=[];this.g=null}
+    settle(){const G=this.g;if(!G)return;const nb=G.ex.map(e=>{const s=(this.pool.pop()||new St()).from(this.beams[e.b]);s.c=e.c-G.ex[0].c;commit(s,G.t,G.ps,G.ps.map(m=>G.off.get(m)??1e9),e.as);return s});this.pool.push(...this.beams);this.beams=nb;this.g=null}
+    add(t,m){if(this.g&&(t-this.g.t>=GAP||this.g.ps.includes(m)))this.settle();let G=this.g;if(!G)G=this.g={t,ps:[],off:new Map(),ex:null};G.ps.push(m);G.ps.sort((a,b)=>a-b);if(G.ps.length>20)G.ps.length=20;G.ex=expand(this.beams,G.t,G.ps,BEAM);return this}
+    up(t,m){if(this.g&&this.g.ps.includes(m)){this.g.off.set(m,t);return}for(const s of this.beams)for(const H of s.H)for(let k=H.n-1;k>=0;k--)if(H.m[k]===m&&H.off[k]>1e8){H.off[k]=t;break}}
+    /* the hands of the last chord: [[midi, 'L'|'R'], …] */
+    last(){const G=this.g;return G?G.ps.map((m,i)=>[m,G.ex[0].as[i]?'R':'L']):[]}}
+  /* a whole take or a file with no hands in it: the same, but settled at the end with everything heard ({t,d,m}; sets h) */
+  const split=notes=>{const N=notes.map((n,i)=>({n,i})).sort((a,b)=>a.n.t-b.n.t||a.n.m-b.n.m);let beams=[new St()],pool=[];const tr=[];let i=0;
+    while(i<N.length){const t=N[i].n.t,by=new Map();let j=i;while(j<N.length&&N[j].n.t-t<GAP&&by.size<24){const n=N[j].n;if(!by.has(n.m))by.set(n.m,[]);by.get(n.m).push(n);j++}const g=[...by.keys()].sort((a,b)=>a-b),off=g.map(m=>{const n=by.get(m)[0];return n.t+n.d}),ex=expand(beams,t,g,BEAM);
+      const nb=ex.map(e=>{const s=(pool.pop()||new St()).from(beams[e.b]);s.c=e.c-ex[0].c;commit(s,t,g,off,e.as);return s});pool.push(...beams);beams=nb;tr.push({by,g,ex});i=j}
+    let cur=0;for(let q=tr.length-1;q>=0;q--){const {by,g,ex}=tr[q],e=ex[cur];g.forEach((m,k)=>by.get(m).forEach(n=>n.h=e.as[k]?'R':'L'));cur=e.b}return notes};
+  return {Live,split}})();
+
+/* ---------- fingering and hand position, decided together ----------
+   A pianist sets the hand over the keys and lets the fingers play from there; the hand moves only when the music leaves its reach. So for a
+   row of notes this looks for the fingers AND the place of the hand (in white keys) that cost least over the whole row: every note costs a
+   little if its key is far from where that finger rests, every move of the hand costs by its length (more when there is little time), and
+   awkward things cost extra (the same finger hopping to another key, fingers crossing, the thumb on a black key). Before, fingers were
+   chosen for a closed five-finger hand and the hand was then dragged after them: a broken octave (C#-A-C#-A) went back and forth twice a
+   second. Weights were set against the fingerings people wrote in the library scores. */
+const HFP={/* how far from the hand's centre each finger plays, and where it rests; replaced by the real bones in hands3d.js */
+  R:{1:[-3.5,1.2],2:[-2.6,0],3:[-.85,.85],4:[.1,2.2],5:[1,4.2]},O:{1:-1.75,2:-1,3:0,4:.9,5:1.85},
+  w:{far:.168,over:6.807,move:.457,tm:.675,hop:2.215,swap:.939,cross:.117,cross2:1.701,cross5:.98,tangle:9.134,thB:.93,p5B:.024,f4:.317,f5:.015,gapf:.252,skip:.11,open:.049}};
+const HFPU=(()=>{const a=new Float64Array(128);let n=0;for(let m=0;m<128;m++){if([1,3,6,8,10].includes(m%12))a[m]=n;else{a[m]=n+.5;n++}}return a})();
+/* cost of finger f on a key a white keys to the little-finger side of the hand's centre */
+function fpFar(f,a){const r=HFP.R[f],o=HFP.O[f],e=a<o?(a-o)/(r[0]-o):(a-o)/(r[1]-o);return e<=1?HFP.w.far*e*e*e*e+.12*e*e:HFP.w.far+HFP.w.over*(e-1)*Math.abs((a<o?r[0]:r[1])-o)+1.5}
+/* cost of going from fingering A to B that does not depend on where the hand is; s=1 right hand, -1 left */
+function fpStep(A,B,s,dt,held){const W=HFP.w,a=A.ps,b=B.ps,k=dt<.9?1:dt<1.6?.4:.1;let c=0;
+  for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){const fa=A.fs[i],fb=B.fs[j];
+    if(a[i]===b[j]){if(fa!==fb)c+=W.swap*k;continue}
+    if(fa===fb){c+=(a.length===1&&b.length===1?W.hop:W.hop*.45)*k+(held&&held[i]?5:0);continue}
+    const d=(b[j]-a[i])*s;if(a.length===1&&b.length===1&&d*(fb-fa)>0){/* a step takes the next finger, not the one after it */const st=Math.max(1,Math.abs(HFPU[b[j]]-HFPU[a[i]]));c+=W.skip*Math.max(0,Math.abs(fb-fa)-st)*k}
+    /* an open hand: the note a fourth or more from the thumb belongs to the index finger (two pianists filmed from above play it so) */
+    if(((fa===1&&fb===3)||(fa===3&&fb===1))&&a.length===1&&b.length===1&&Math.abs(HFPU[b[j]]-HFPU[a[i]])>=3.4&&d*(fb-fa)>0)c+=W.open*k;
+    if(d*(fb-fa)<0){/* order turned over (not when it is a leap: then the whole hand goes, and pays for the way) */
+      const far=Math.abs(d),lp=Math.max(0,Math.min(1,(far-5)/5)),q=(1-lp)*k;if(!q&&!(held&&held[i]))continue;
+      if(fa===1||fb===1){const g=fa===1?fb:fa;c+=((g===5?W.cross5+1.2:g===2?W.cross2+.5:W.cross)+(far>4?(far-4)*.35:0)+(a.length>1||b.length>1?1.2:0))*q}
+      else c+=(a.length===1&&b.length===1?W.tangle:1.2)*q+(held&&held[i]?3:0)}}
+  return c}
+/* how many white keys two fingers of one hand can span at once */
+const HFSP={12:5.2,13:6.2,14:7,15:8.6,23:2.6,24:4,25:5.6,34:2.2,35:3.8,45:2.7};
+/* sets g.fs, the fingers of g.use, and g.y (the hand's centre) for every group */
+function fingerGroups(groups,hand){const s=hand==='R'?1:-1,W=HFP.w,Q=.25;if(!groups.length)return;
+  groups.forEach(g=>{g.n.sort((a,b)=>a.m-b.m);g.use=g.n.length>5?(hand==='R'?g.n.slice(-5):g.n.slice(0,5)):g.n;g.ps=g.use.map(n=>n.m);g.fixed=g.use.every(n=>n.f)?g.use.map(n=>+n.f):null;
+    const some=!g.fixed&&g.use.some(n=>n.f&&n.fk);g.cands=(g.fixed?[g.fixed]:candsFor(g.ps,hand)).map(fs=>({ps:g.ps,fs}));if(some){const c=g.cands.filter(c=>g.use.every((n,i)=>!n.fk||+n.f===c.fs[i]));if(c.length)g.cands=c}
+    let lo=1e9,hi=-1e9;for(const m of g.ps){const u=HFPU[m];lo=Math.min(lo,s>0?u-HFP.R[5][1]:u+HFP.R[1][0]);hi=Math.max(hi,s>0?u-HFP.R[1][0]:u+HFP.R[5][1])}
+    g.y0=Math.floor((lo-.5)/Q);g.ny=Math.ceil((hi+.5)/Q)-g.y0+1;g.end=Math.max(...g.n.map(n=>n.t+n.d));
+    for(const c of g.cands){let ic=g.bias?g.bias(g.ps,c.fs):0;const E=c.E=new Float32Array(g.ny);for(let i=0;i<g.ps.length;i++){const f=c.fs[i],m=g.ps[i];if(isBlack(m)){if(f===1)ic+=g.ps.length>=3?W.thB*.3:W.thB;if(f===5)ic+=W.p5B}if(f===4)ic+=W.f4;if(f===5)ic+=W.f5;
+        if(i){const sp=Math.abs(HFPU[m]-HFPU[g.ps[i-1]]),df=Math.abs(f-c.fs[i-1]);ic+=W.gapf*Math.max(0,df-1-sp*.75);for(let j=0;j<i;j++){const x=Math.abs(HFPU[m]-HFPU[g.ps[j]])-HFSP[Math.min(f,c.fs[j])*10+Math.max(f,c.fs[j])];if(x>0)ic+=2+6*x}}
+        for(let q=0;q<g.ny;q++)E[q]+=fpFar(f,(HFPU[m]-(g.y0+q)*Q)*s)}
+      for(let q=0;q<g.ny;q++)E[q]+=ic}});
+  /* forward: the cheapest way to every (fingers, place) of every group; moving is |distance| × price, found with one sweep each way */
+  let G=groups[0];for(const c of G.cands)c.V=c.E;
+  for(let i=1;i<groups.length;i++){const P=groups[i-1],g=groups[i],dt=Math.max(.02,g.t-P.t);const price=W.move*Q*(dt>1.6?.25:Math.min(2.2,Math.max(.7,Math.sqrt(W.tm/dt))));g.price=price;const held=P.use.map(n=>n.t+n.d>g.t+.06);
+    for(const c of P.cands){const D=c.D=Float32Array.from(c.V);for(let q=1;q<D.length;q++)if(D[q-1]+price<D[q])D[q]=D[q-1]+price;for(let q=D.length-2;q>=0;q--)if(D[q+1]+price<D[q])D[q]=D[q+1]+price}
+    const off=g.y0-P.y0,nP=P.ny;for(const c of g.cands){const V=c.V=new Float32Array(g.ny),B=c.B=new Uint8Array(g.ny),st=P.cands.map(p=>fpStep(p,c,s,dt,held));
+      for(let q=0;q<g.ny;q++){const z=q+off,k=z<0?0:z>=nP?nP-1:z,ex=Math.abs(z-k)*price;let b=1e9,bi=0;for(let j=0;j<st.length;j++){const v=P.cands[j].D[k]+st[j];if(v<b){b=v;bi=j}}V[q]=b+ex+c.E[q];B[q]=bi}}}
+  /* back */
+  G=groups[groups.length-1];let bc=0,bq=0,b=1e9;G.cands.forEach((c,j)=>{for(let q=0;q<G.ny;q++)if(c.V[q]<b){b=c.V[q];bc=j;bq=q}});
+  for(let i=groups.length-1;i>=0;i--){const g=groups[i],c=g.cands[bc];g.fs=c.fs;g.use.forEach((n,k)=>n.f=c.fs[k]);g.y=(g.y0+bq)*Q;if(i){const P=groups[i-1],pc=c.B[bq],V=P.cands[pc].V,z=bq+g.y0-P.y0;let v0=1e9,q0=0;for(let q=0;q<P.ny;q++){const v=V[q]+Math.abs(q-z)*g.price;if(v<v0-1e-6){v0=v;q0=q}}bc=pc;bq=q0}}
+  for(const g of groups){g.cands=null}}
+
 /* ================= STUDIO ================= */
 const IDB={db:null,async open(){if(this.db)return this.db;return this.db=await new Promise((res,rej)=>{const r=indexedDB.open('pianoAr',1);r.onupgradeneeded=()=>r.result.createObjectStore('blobs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
   async put(k,v){try{const db=await this.open();return await new Promise((res,rej)=>{const t=db.transaction('blobs','readwrite');t.objectStore('blobs').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error)})}catch(e){return false}},
@@ -2424,7 +2525,13 @@ function layout(){const r=stage.getBoundingClientRect();let w=r.width,h=r.height
     const short=S.res;let W=ar>=1?Math.round(short*ar):short,H=ar>=1?short:Math.round(short/ar);CW=W&~1;CH=H&~1;DPR=CW/dw}
   else{cv.style.width='100%';cv.style.height=shH?`calc(100% - ${shH}px)`:'100%';cv.style.left='0';cv.style.top=shH+'px';if(REC.capRes){const sc2=S.res/Math.min(w,h);DPR=sc2;CW=Math.round(w*DPR)&~1;CH=Math.round(h*DPR)&~1;cv.width=CW;cv.height=CH;bgCache=null;geom();return}const dp=devicePixelRatio||1,QQ={auto:[Math.min(2,dp),3.7e6],high:[Math.max(dp,1.5),9e6],max:[Math.max(dp,1)*1.6,17e6]}[S.q]||[dp,9e6];DPR=QQ[0];if(w*h*DPR*DPR>QQ[1])DPR=Math.sqrt(QQ[1]/(w*h));CW=Math.round(w*DPR)&~1;CH=Math.round(h*DPR)&~1}
   cv.width=CW;cv.height=CH;bgCache=null;geom()}
-new ResizeObserver(()=>{if($('#studio.show'))layout()}).observe(stage);
+/* while the window is being dragged the picture just stretches (cheap); it is drawn again at its new size when the drag stops. Rebuilding
+   the canvas, the background and the hands at every step of the drag is what used to upset the playing. */
+let lzTm=0,lzSz='';new ResizeObserver(()=>{if(!$('#studio.show'))return;const r=stage.getBoundingClientRect(),k=Math.round(r.width)+'x'+Math.round(r.height);if(!CW||!cv._laid){cv._laid=1;lzSz=k;layout();return}if(k===lzSz)return;lzSz=k;
+  if(typeof AHEAD!=='undefined'){AHEAD.hold=performance.now()+1200;if(SONG.playing&&VCLK==null){const now=T();const d=Math.min(.5,now-lastT);lastT=now;songTick(d)}}
+  if(S.aspect!=='auto')layoutBox(r);clearTimeout(lzTm);lzTm=setTimeout(()=>{lzSz='';layout()},SONG.playing||live.size?160:60)}).observe(stage);
+/* a fixed picture shape: keep it in place while dragging */
+function layoutBox(r){const shH=typeof sheetH==='function'?sheetH():0,w=r.width,h=r.height-shH,[a,b]=S.aspect.split(':').map(Number),ar=a/b;let dw=w,dh=w/ar;if(dh>h){dh=h;dw=h*ar}cv.style.width=dw+'px';cv.style.height=dh+'px';cv.style.left=(w-dw)/2+'px';cv.style.top=(h-dh)/2+shH+'px'}
 
 /* keyboard geometry */
 const RANGES={88:[21,108],76:[28,103],61:[36,96],49:[36,84],37:[48,84]};
@@ -2500,8 +2607,18 @@ let VCLK=null;const T=()=>VCLK??performance.now()/1000;
 function keyHand(m,src){if(src==='remote')return null;if(src==='play')return SONG.keyH&&SONG.keyH.get(m)||null;if(!SONG.notes||!SONG.notes.length)return null;
   const w=SONG.need&&SONG.need.get(m);if(w&&w.h)return w.h;const N=SONG.notes,t=SONG.time;let lo=0,hi=N.length;while(lo<hi){const k=(lo+hi)>>1;if(N[k].t<t-2)lo=k+1;else hi=k}
   let best=null,bd=.45;for(let k=lo;k<N.length&&N[k].t<t+.45;k++){const n=N[k];if(n.m!==m)continue;const d=t<n.t?n.t-t:t>n.t+n.d?t-(n.t+n.d):0;if(d<=bd){bd=d;best=n.h}}return best}
-function visOn(m,vel,src){const rc=src==='remote'?REMOTE_COL.get(m):null;if((m<G.lo||m>G.hi)&&S.range!==88&&src!=='play'){S.range=88;saveS();geom();toast('وسّعنا العرض لـ 88 مفتاح');$$('#stRange button').forEach(b=>b.classList.toggle('sel',b.dataset.v==='88'))}const now=T(),hand=keyHand(m,src);const col=rc||colOf(m,vel,hand);live.set(m,{m,t0:now,vel,col,src});if(S.parts&&m>=G.lo&&m<=G.hi)burst(m,col,10+vel*16)}
-function visOff(m){const n=live.get(m);if(n){live.delete(m);n.t1=T();trails.push(n);if(trails.length>800)trails.splice(0,200)}}
+/* free play: the hands are told apart as you play (handsplit.js), not at a fixed key: a wide left-hand pattern may go past the middle of the
+   piano and a tune may come down under it. A key of a chord can change hands within 45 ms, while the rest of the chord arrives. */
+const HSL={w:null,t:0};
+const smartHands=()=>S.handAuto!=='fixed'&&typeof HS!=='undefined';
+function liveHands(now,m,n){if(SONG.notes.length||!smartHands()){HSL.w=null;return}
+  if(!HSL.w||now<HSL.t-.5||now-HSL.t>20)HSL.w=new HS.Live();HSL.t=now;HSL.w.add(now,m);
+  for(const [k,h] of HSL.w.last()){const q=live.get(k);if(q&&q.hand!==h&&q.src!=='remote'){q.hand=h;q.col=colOf(k,q.vel,h)}}}
+const liveHand=(m,n)=>n&&n.hand||(m<S.split?'L':'R');
+/* hands for a whole take (recordings, a MIDI file with one track) */
+const handsFor=N=>{if(smartHands()&&N.length)HS.split(N);else N.forEach(n=>n.h=n.m<S.split?'L':'R');return N};
+function visOn(m,vel,src){const rc=src==='remote'?REMOTE_COL.get(m):null;if((m<G.lo||m>G.hi)&&S.range!==88&&src!=='play'){S.range=88;saveS();geom();toast('وسّعنا العرض لـ 88 مفتاح');$$('#stRange button').forEach(b=>b.classList.toggle('sel',b.dataset.v==='88'))}const now=T(),hand=keyHand(m,src);const n0={m,t0:now,vel,col:rc||colOf(m,vel,hand),src};live.set(m,n0);if(!rc)liveHands(now,m,n0);const col=n0.col;if(S.parts&&m>=G.lo&&m<=G.hi)burst(m,col,10+vel*16)}
+function visOff(m){const n=live.get(m);if(n){live.delete(m);n.t1=T();if(HSL.w&&n.src!=='remote')HSL.w.up(n.t1,m);trails.push(n);if(trails.length>800)trails.splice(0,200)}}
 function burst(m,col,n){const x=G.x[m]+G.w[m]/2,y=G.kbTop;for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*2.4,vy:-Math.random()*3.2-1,l:1,col,r:Math.random()*2+1});if(parts.length>900)parts.splice(0,parts.length-900)}
 const visQ=[];
 BUS.on((type,a,b,src,at)=>{if(src==='play'&&(type==='on'||type==='off')&&BUS.uheld.has(a))return;const f=()=>{if(type==='on')visOn(a,b,src);else if(type==='off')visOff(a);staffDirty=true};const w=src==='play'&&at!=null?(at-performance.now()/1000)*1000:0;if(w>2)setTimeout(f,w);else if(S.lat&&src!=='play'){visQ.push(setTimeout(f,S.lat));if(visQ.length>64)visQ.splice(0,32)}else f();staffDirty=true});
@@ -2511,8 +2628,14 @@ const SONG={audio:null,audioOn:true,aOff:1,log:[],notes:[],name:'',time:0,playin
 const userHand=h=>SONG.hand==='both'?(SONG.wait):SONG.hand==='all'?true:SONG.hand===h;
 /* song notes are sent with an exact timestamp a little ahead (SCHED_D), so a slow screen frame no longer shifts them: the sound keeps its rhythm even when drawing stutters */
 const SCHED_D=.04;let DUE_MIN=0;
-function songDue(te){if(VCLK!=null)return undefined;const pn=performance.now()/1000;const late=Math.max(0,(SONG.time-te)/(SONG.rate||1));return Math.max(pn,DUE_MIN,Math.min(lastT,pn)+SCHED_D-late)}
-function songReset(t){SONG.time=t;pedReset(t);SONG.idx=SONG.notes.findIndex(n=>n.t>=t-1e-4);if(SONG.idx<0)SONG.idx=SONG.notes.length;SONG.notes.forEach(n=>{n.done=n.t<t-1e-4;n.hit=false});songAllOff();SONG.need.clear();SONG.waiting=false}
+/* how far ahead notes are handed to the piano. Normally an eighth of a second; when the screen is slow or the window is being resized, up to
+   half a second, so a heavy redraw is never heard */
+const AHEAD={slow:0,hold:0};
+function songAhead(){if(VCLK!=null||SONG.wait||SONG.hand!=='both'||SONG.audio)return 0;if(performance.now()<AHEAD.hold)return .5;return Math.min(.45,Math.max(.12,AHEAD.slow*2))}
+/* a key the song is really pressing now (one handed over early is not shown yet) */
+const songLit=m=>{const a=SONG.onT&&SONG.onT.get(m);return a==null||a<=SONG.time+.05};
+function songDue(te){if(VCLK!=null)return undefined;const pn=performance.now()/1000;const late=(SONG.time-te)/((SONG.rate||1)*(SONG.rk||1));return Math.max(pn,DUE_MIN,Math.min(lastT,pn)+SCHED_D-late)}
+function songReset(t){if(SONG.out){const O=SONG.out;SONG.out=null;HANDS.groups.L=O.full.L;HANDS.groups.R=O.full.R}SONG.glide=null;SONG.inAt=null;SONG.rk=1;outClean();if(SONG.onT)SONG.onT.clear();SONG.time=t;pedReset(t);SONG.idx=SONG.notes.findIndex(n=>n.t>=t-1e-4);if(SONG.idx<0)SONG.idx=SONG.notes.length;SONG.notes.forEach(n=>{n.done=n.t<t-1e-4;n.hit=false});songAllOff();SONG.need.clear();SONG.waiting=false}
 /* a pause that sounds like a pianist taking the hands off: the keys come up, the pedal catches what was ringing and then lifts slowly
    (about a second, half-pedal on the external piano), instead of everything cutting at once like the end of a clip */
 const SOFT={tm:[]};function softCancel(){if(SOFT.tm.length){SOFT.tm.forEach(clearTimeout);SOFT.tm=[];if(SONG.appPed){BUS.emit('pedal',false,0,'play');SONG.appPed=false}}}
@@ -2527,18 +2650,22 @@ function songAllOff(){const at=VCLK!=null?undefined:Math.max(performance.now()/1
   /* a recording's soft pedal must not outlive the song */
   if(ENG&&ENG.softPed){ENG.softPed=false;if(EXT.live(ENG))EXT.send([0xb0,67,0],ENG,ENG.now())}}
 function audioSync(){const a=SONG.audio;if(!a)return;const want=SONG.playing&&!SONG.waiting&&SONG.audioOn;if(!want){if(!a.paused)a.pause();return}
-  const at=SONG.time-SONG.aOff;if(at<0||at>a.duration){if(!a.paused)a.pause();return}a.playbackRate=SONG.rate;{const v=(S.origVol??100)/100;if(Math.abs(a.volume-v)>.005)a.volume=v}if('preservesPitch' in a)a.preservesPitch=true;if(Math.abs(a.currentTime-at)>.12)a.currentTime=at;if(a.paused)a.play().catch(()=>{})}
+  const at=SONG.time-SONG.aOff;if(at<0||at>a.duration){if(!a.paused)a.pause();return}a.playbackRate=SONG.rate*(SONG.rk||1);{const v=(S.origVol??100)/100;if(Math.abs(a.volume-v)>.005)a.volume=v}if('preservesPitch' in a)a.preservesPitch=true;if(Math.abs(a.currentTime-at)>.12)a.currentTime=at;if(a.paused)a.play().catch(()=>{})}
 function songTick(dt){audioSync();if(!SONG.playing||!SONG.notes.length)return;if(SONG.stopAt!=null&&SONG.time>=SONG.stopAt){SONG.stopAt=null;SONG.playing=false;songSoftStop();updSongUI();return}if(ENG&&VCLK==null)CLK.tick(ENG.ctx);
-  if(!SONG.waiting)SONG.time+=dt*SONG.rate;
+  const O=SONG.out;if(O&&O.phase){SONG.rk=songPace();SONG.time+=dt*SONG.rate*SONG.rk;$('#sgPos').value=Math.round(SONG.time/SONG.end*1000);outTick();return}
+  SONG.rk=songPace();if(!SONG.waiting)SONG.time+=dt*SONG.rate*SONG.rk;
+  /* notes up to here are handed over now, each with its own exact time */
+  let te=SONG.time+songAhead()*SONG.rate*SONG.rk;if(te>SONG.time){if(SONG.loop&&SONG.A!=null&&SONG.B!=null)te=Math.min(te,Math.max(SONG.time,SONG.B-.001));if(SONG.stopAt!=null)te=Math.min(te,Math.max(SONG.time,SONG.stopAt))}if(O)te=Math.min(te,O.tg);const onT=SONG.onT||(SONG.onT=new Map());
   if(SONG.loop&&SONG.A!=null&&SONG.B!=null&&SONG.time>=SONG.B){loopPass();songReset(SONG.A)}
   pedTick();
   /* releases */
-  const OA=SONG.offAt||(SONG.offAt=new Map());SONG.sounding.forEach((end,m)=>{if(SONG.time>=end){const at=songDue(end);if(at!=null)OA.set(m,at);BUS.emit('off',m,0,'play',at);SONG.sounding.delete(m)}});
+  const OA=SONG.offAt||(SONG.offAt=new Map());SONG.sounding.forEach((end,m)=>{if(te>=end){const at=songDue(end);if(at!=null)OA.set(m,at);BUS.emit('off',m,0,'play',at);SONG.sounding.delete(m)}});
   const onAt=(n)=>{let at=songDue(n.t);if(at!=null&&OA.has(n.m)){at=Math.max(at,OA.get(n.m)+.0005);OA.delete(n.m)}return at};
-  while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t<=SONG.time+1e-4){const n=SONG.notes[SONG.idx];
+  while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t<=te+1e-4){const n=SONG.notes[SONG.idx];if(outSkips(n)){SONG.idx++;continue}
     if(userHand(n.h)){if(SONG.wait){/* a press a moment early counts even if the key was already let go (a quick tap on a repeated note used to stop the song); each press counts for one note only */const pre=SONG.recent.get(n.m);if(pre&&!pre.used&&T()-pre.t<.35){pre.used=true;n.hit=true;SONG.hits++;SONG.log.push({m:n.m,exp:n.t,v:pre.v,tv:n.v,h:n.h,f:n.f,ok:1,wait:1})}else{SONG.need.set(n.m,n);SONG.waiting=true;SONG.time=n.t}}}
-    else{const at=onAt(n);if(SONG.sounding.has(n.m))BUS.emit('off',n.m,0,'play',at);(SONG.keyH||(SONG.keyH=new Map())).set(n.m,n.h),BUS.emit('on',n.m,n.v||.7,'play',at);SONG.sounding.set(n.m,n.t+n.d)}
+    else{let at=onAt(n);const ro=outRoll(n);if(ro&&at!=null)at+=ro;if(SONG.sounding.has(n.m))BUS.emit('off',n.m,0,'play',at);(SONG.keyH||(SONG.keyH=new Map())).set(n.m,n.h),BUS.emit('on',n.m,songVel(n),'play',at);SONG.sounding.set(n.m,outEnd(n));onT.set(n.m,n.t)}
     SONG.idx++;if(SONG.waiting){/* gather notes that start together */while(SONG.idx<SONG.notes.length&&SONG.notes[SONG.idx].t-n.t<.06){const k=SONG.notes[SONG.idx];if(userHand(k.h))SONG.need.set(k.m,k);else{const at=onAt(k);if(SONG.sounding.has(k.m))BUS.emit('off',k.m,0,'play',at);(SONG.keyH||(SONG.keyH=new Map())).set(k.m,k.h),BUS.emit('on',k.m,k.v||.7,'play',at);SONG.sounding.set(k.m,k.t+k.d)}SONG.idx++}break}}
+  if(O&&SONG.time>=O.tg){outRing();return}
   /* misses (no-wait mode) */
   if(!SONG.wait)SONG.notes.forEach(n=>{if(!n.done&&userHand(n.h)&&n.t<SONG.time-avLag()-.3){n.done=true;if(!n.hit){SONG.miss++;SONG.log.push({m:n.m,exp:n.t,h:n.h,f:n.f,miss:1})}}});
   if(SONG.time>SONG.end+1.2){if(SONG.loop&&SONG.A!=null){loopPass();songReset(SONG.A)}else{SONG.playing=false;songAllOff();updSongUI();if(window.__plBg&&window.__plEnd)window.__plEnd();else showScore(true)}}
@@ -2597,7 +2724,7 @@ function writtenChords(W,notes){const M=W.meas;if(!M||M.length<2)return null;con
     else if(m[3]&&/^(|7|6|9)(\/.*)?$/.test(m[4])&&min===0&&maj>=.12){c.name=m[1]+m[2]+m[4];c.fixed=1}});
   const M2=[];out.forEach(c=>{const p=M2[M2.length-1];if(p&&p.name===c.name&&Math.abs(p.e-c.t)<.01){p.e=c.e;p.lo=Math.min(p.lo,c.lo);p.hi=Math.max(p.hi,c.hi);p.fixed=p.fixed||c.fixed}else M2.push(c)});
   return M2.length?M2:null}
-function setSong(notes,name,audio){SONG.stopAt=null;softCancel();notes=songDedupe(notes);SONG.meas=SONG._meas||[];SONG.measMap=SONG._measMap||null;SONG._measMap=null;SONG.ped=SONG._ped||[];SONG._ped=null;SONG.soft=SONG._soft||[];SONG._soft=null;SONG.perf=SONG._perf||null;SONG._perf=null;try{SONG.chords=(SONG._wchords&&writtenChords(SONG._wchords,notes))||chordRegions(notes.slice().sort((a,b)=>a.t-b.t),SONG.meas,SONG._keyHint)}catch(e){SONG.chords=null}SONG._wchords=null;SONG._keyHint=null;SONG._meas=null;SONG.lib=SONG._lib||null;SONG._lib=null;try{$('#sgVerW').hidden=!SONG.lib}catch(e){}SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;songRateRestore();SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
+function setSong(notes,name,audio){SONG.stopAt=null;if(SONG.out){SONG.out=null}SONG.glide=null;SONG.inAt=null;SONG.rk=1;SONG.ended=null;SONG.outBack=null;SONG.onT=new Map();softCancel();notes=songDedupe(notes);SONG.meas=SONG._meas||[];SONG.measMap=SONG._measMap||null;SONG._measMap=null;SONG.ped=SONG._ped||[];SONG._ped=null;SONG.soft=SONG._soft||[];SONG._soft=null;SONG.perf=SONG._perf||null;SONG._perf=null;try{SONG.chords=(SONG._wchords&&writtenChords(SONG._wchords,notes))||chordRegions(notes.slice().sort((a,b)=>a.t-b.t),SONG.meas,SONG._keyHint)}catch(e){SONG.chords=null}SONG._wchords=null;SONG._keyHint=null;SONG._meas=null;SONG.lib=SONG._lib||null;SONG._lib=null;try{$('#sgVerW').hidden=!SONG.lib}catch(e){}SONG.lp=null;SONG.passes=0;if(SONG.audio&&SONG.audio!==audio)SONG.audio.pause();SONG.log=[];SONG.notes=notes.sort((a,b)=>a.t-b.t||a.m-b.m);try{assignFingers(SONG.notes)}catch(e){console.warn(e)}SONG.audio=audio||null;SONG.name=name;songRateRestore();SONG.end=notes.reduce((e,n)=>Math.max(e,n.t+n.d),0);SONG.A=SONG.B=null;SONG.loop=false;SONG.hits=SONG.miss=SONG.wrong=0;songReset(0);SONG.playing=false;
   $('#songBar').hidden=false;$('#stPlay').disabled=false;{const sel=$('#stSong');let o=$('option[value="custom"]',sel);if(!o){o=document.createElement('option');o.value='custom';sel.insertBefore(o,sel.children[1])}o.textContent='أغنيتك: '+name;sel.value='custom'}$('#sgAudio').hidden=!SONG.audio;$('#sgAudVolW').hidden=!SONG.audio;try{updMeasUI()}catch(e){}updSongUI();showScore();msg(name+' جاهزة. اضغط تشغيل.');try{if(SHEET.on)setTimeout(()=>sheetLoad(),30)}catch(e){}}
 Object.values(DEMOS).forEach(d=>{if(!d.meas){const L=Math.max(...d.n.map(n=>n[1]+n[2]));d.meas=[...Array(Math.ceil(L/4))].map((_,i)=>i*4)}});
 /* demos: the two built-in beginner songs; everything else comes from the library (library.js) */
@@ -2606,7 +2733,7 @@ async function loadDemo(id){if(!DEMOS[id]||DEMOS[id].lib){if(window.playLib)retu
 const OLD2LIB_={minuet:'mt-bach-minuet-in-g-major-bwv-anh-114',canon:'mt-canon-in-d-easy',elise:'mt-fur-elise-fingered',bach:'mt-prelude-i-in-c-major-bwv-846-well-temper',gymno:'mt-erik-satie-gymnopedie-no-1',moon1:'lvb-14-1',chopin4:'chp-04',waltzam:'mt-waltz-in-a-minorchopin',k545:'wam-15-1',arab1:'mt-arabesque-l-66-no-1-in-e-major',clair:'mt-clair-de-lune-debussy',noct92:'mt-chopin-nocturne-op-9-no-2-e-flat-major',turca:'mt-wa-mozart-marche-turque-turkish-march-fi',moon3:'lvb-14-3',gnoss1:'mt-gnossienne-no-1',enter:'mt-the-entertainer-scott-joplin-1902',maple:'jop-mapleleaf',nocsharp:'mt-nocturne-in-c-sharp-minor',pathe2:'lvb-08-2',liebes:'mt-liebestraum-no-3-in-a-major',greens:'mt-greensleeves-for-piano-easy-and-beautifu',bwv847:'mt-prelude-no-2-bwv-847-in-c-minor',airg:'mt-j-s-bach-air-on-the-g-string-piano-arran'};
 async function ensureScores(){if(window.libCoachRefs)await libCoachRefs()}
 window.loadDemo=loadDemo;
-function updSongUI(){$('#sgCoach').innerHTML=SONG.log.length>=6?'<a href="#coach" data-coach="song" style="color:#9fe1cb">خلّ المدرب يحلل عزفك</a>':'';$('#sgAudio').classList.toggle('sel',SONG.audioOn);$('#stPlay').textContent=SONG.playing?(SONG.stopAt!=null?'⏳ يوقف آخر الجملة':'⏸ إيقاف مؤقت'):'▶ تشغيل';$('#sgWait').classList.toggle('sel',SONG.wait);$$('[data-hand]').forEach(b=>b.classList.toggle('sel',b.dataset.hand===SONG.hand));
+function updSongUI(){$('#sgCoach').innerHTML=SONG.log.length>=6?'<a href="#coach" data-coach="song" style="color:#9fe1cb">خلّ المدرب يحلل عزفك</a>':'';$('#sgAudio').classList.toggle('sel',SONG.audioOn);$('#stPlay').textContent=SONG.playing?(SONG.out?'⏳ يختم…':SONG.stopAt!=null?'⏳ يوقف آخر الجملة':'⏸ إيقاف مؤقت'):'▶ تشغيل';$('#sgWait').classList.toggle('sel',SONG.wait);$$('[data-hand]').forEach(b=>b.classList.toggle('sel',b.dataset.hand===SONG.hand));
   $('#sgLoop').classList.toggle('sel',SONG.loop);$('#sgA').textContent=SONG.A!=null?'A '+SONG.A.toFixed(1):'A';$('#sgB').textContent=SONG.B!=null?'B '+SONG.B.toFixed(1):'B'}
 
 /* MIDI file parsing */
@@ -2623,7 +2750,7 @@ function parseMidi(buf){const d=new DataView(buf);let p=0;const str=n=>{let s=''
   evs.sort((a,b)=>a.tick-b.tick||(a.k==='tempo'?-1:0));let tempo=500000,lt=0,sec=0;const open=new Map(),notes=[];
   const ped=[];let pdn=false;evs.forEach(e=>{sec+=(e.tick-lt)*tempo/1e6/div;lt=e.tick;if(e.k==='tempo'){tempo=e.v;return}if(e.k==='ped'){const on=e.v>=64;if(on!==pdn){pdn=on;ped.push({t:sec+1,on})}return}const key=e.ch*128+e.m;
     if(e.k==='on'){if(!open.has(key))open.set(key,[]);open.get(key).push({m:e.m,t:sec,v:e.v/127,tr:e.tr})}else{const a=open.get(key);if(a&&a.length){const n=a.shift();n.d=Math.max(.05,sec-n.t);notes.push(n)}}});
-  const two=trackNotes.length>=2;notes.forEach(n=>{n.h=two?(n.tr===trackNotes[0]?'R':'L'):(n.m<60?'L':'R');n.t+=1});notes.ped=ped;return notes}
+  const two=trackNotes.length>=2;notes.forEach(n=>{n.h=n.tr===trackNotes[0]?'R':'L';n.t+=1});if(!two)handsFor(notes);notes.ped=ped;return notes}
 
 /* ---------- render loop ---------- */
 let lastT=T(),staffDirty=true,frameN=0;const FPS={n:0,t:T(),v:0};
@@ -2634,15 +2761,15 @@ function frame(){requestAnimationFrame(frame);lastRaf=performance.now();if(VCLK!
    the song on by itself (sound only, nothing drawn). */
 let lastRaf=performance.now();
 try{const wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),20)'],{type:'text/javascript'})));
-  wk.onmessage=()=>{if(VCLK!=null||performance.now()-lastRaf<60)return;const now=T();if(SONG.playing)songTick(Math.min(.25,now-lastT));lastT=now}}catch(e){}
+  wk.onmessage=()=>{if(VCLK!=null||performance.now()-lastRaf<60)return;const now=T(),iv=now-lastT;AHEAD.slow=Math.max(Math.min(iv+.02,.4),AHEAD.slow);const d=Math.min(Math.max(.25,songAhead()),iv);lastT=now;if(SONG.playing)songTick(d)}}catch(e){}
 /* the outside shortcut (desktop app): play or stop the song even when the app is minimised or another program is in front */
 (()=>{const A=window.pianoApp&&pianoApp.hotkey;if(!A)return;const box=$('#hkBox'),sel=$('#hkSel');if(!box||!sel)return;box.hidden=false;
   const MAP={both:['MediaPlayPause','CommandOrControl+Shift+Space'],media:['MediaPlayPause'],cs:['CommandOrControl+Shift+Space'],f9:['F9'],off:[]};
   const apply=async v=>{let r=null;try{r=await A.set(MAP[v]||[])}catch(e){}const bad=(r&&r.failed)||[];
     $('#hkState').textContent=v==='off'?'':bad.length?('ما قدرت أحجز: '+bad.map(x=>x.replace('CommandOrControl','Ctrl').replace('MediaPlayPause','⏯')).join('، ')+' (برنامج ثاني ماسكه)'):'شغال ✓'};
   sel.value=store.get('hotkey','both');apply(sel.value);sel.onchange=()=>{store.set('hotkey',sel.value);apply(sel.value)};
-  A.on(x=>{if(x!=='play')return;if(!SONG.notes.length){toast('افتح معزوفة أول');return}$('#stPlay').click();toast(SONG.playing?'▶ تشتغل':'⏸ وقفت')})})();
-function frameBody(){if(!$('#studio.show')&&!REC.on&&!EXP.on){const now=T();if(window.__plBg&&SONG.playing)songTick(Math.min(.1,now-lastT));lastT=now;return}const now=T(),dt=Math.min(.1,now-lastT);lastT=now;songTick(dt);if(SHEET.on)sheetFollow();
+  A.on(x=>{if(x!=='play')return;if(!SONG.notes.length){toast('افتح معزوفة أول');return}$('#stPlay').click();toast(SONG.out?'⏳ يختم…':SONG.playing?'▶ تشتغل':'⏸ وقفت')})})();
+function frameBody(){if(!$('#studio.show')&&!REC.on&&!EXP.on){const now=T();if(window.__plBg&&SONG.playing)songTick(Math.min(.1,now-lastT));lastT=now;return}const now=T(),iv=now-lastT,dt=Math.min(.1,iv);AHEAD.slow=Math.max(Math.min(iv,.4),AHEAD.slow*.993);const ds=Math.min(Math.max(.1,songAhead()),iv);lastT=now;outGlide();songTick(ds);if(SHEET.on)sheetFollow();
   if(!CW)layout();camStep(dt,now);const c=ctx,{kbTop,kbH,x,w,ww,sc}=G,spd=S.speed*sc;
   drawBg(now);
   const light=S.bg==='paper'&&!S.bgImg;if(window.LK)LK.afterBg(c,now,dt,light);
@@ -2650,17 +2777,17 @@ function frameBody(){if(!$('#studio.show')&&!REC.on&&!EXP.on){const now=T();if(w
   const nTop=S.noteTop>0&&CH>CW*1.2?Math.round(CH*S.noteTop):0;if(nTop){c.fillStyle='rgba(0,0,0,.3)';c.fillRect(0,0,CW,nTop)}
   c.save();c.beginPath();c.rect(0,nTop,CW,kbTop-nTop);c.clip();
   const songMode=SONG.notes.length>0;if(window.LK)LK.beforeNotes(c,songMode,spd,light);
-  let drawBar=(m,yTop,yBot,col,vel,f,lab)=>{if(m<G.lo||m>G.hi||yBot<0||yTop>kbTop)return;const blk=isBlack(m),kw=blk?w[m]:ww,cx=x[m]+kw/2,vf=S.velW?(.5+.5*Math.min(1,(vel??.7)/.85)):1,bw=(blk?Math.min(ww*.95,w[m]*Math.max(.7,S.noteW/84)):ww*S.noteW/100)*vf,bx=cx-bw/2,h=Math.max(4,yBot-yTop);if(S.pulse&&LKP.v>0&&col&&col[0]==='#')col=shade(col,.28*LKP.v);
-    let a=S.noteA/100;if(S.fadeTop)a*=Math.max(.08,Math.min(1,yBot/(kbTop*.45)));
+  let barA=1;let drawBar=(m,yTop,yBot,col,vel,f,lab)=>{if(m<G.lo||m>G.hi||yBot<0||yTop>kbTop)return;const blk=isBlack(m),kw=blk?w[m]:ww,cx=x[m]+kw/2,vf=S.velW?(.5+.5*Math.min(1,(vel??.7)/.85)):1,bw=(blk?Math.min(ww*.95,w[m]*Math.max(.7,S.noteW/84)):ww*S.noteW/100)*vf,bx=cx-bw/2,h=Math.max(4,yBot-yTop);if(S.pulse&&LKP.v>0&&col&&col[0]==='#')col=shade(col,.28*LKP.v);
+    let a=S.noteA/100*barA;if(S.fadeTop)a*=Math.max(.08,Math.min(1,yBot/(kbTop*.45)));
     if(S.noteLabel==='name'){f=0;lab=lab||N[m%12]}else if(S.noteLabel==='none'){f=0;lab=''}
     noteShape(c,S.noteStyle,bx,yTop,bw,h,col,{r:S.round*sc*1.5,sc:sc*1.4,glow:S.glow?S.glowI/100*(S.pulse?1+LKP.v*.8:1):0,a,c2:S.colorMode==='grad'?S.c2:null,light,blk,m,v:vel,yb:yBot,up:!songMode});if(S.decay>0&&window.LK)LK.decay(c,bx,yTop,bw,h,S.round*sc*1.5,light);
     const LS=window.NSHAPES&&NSHAPES[S.noteStyle]&&NSHAPES[S.noteStyle].label;if((f||lab)&&LS){LS(c,String(f||lab),cx,yTop,yBot,bw,h,col,sc*1.4)}else if(f||lab){const fs=Math.min(bw*.62,18*sc*1.6);if(h>fs*1.3){c.font=`700 ${fs}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=(S.noteStyle==='neon'||S.noteStyle==='ribbon')?'rgba(255,255,255,.92)':'rgba(0,0,0,.55)';c.fillText(f||lab,cx,yBot-fs*.75)}}};
   const label=m=>S.names==='letters'?N[m%12]:S.names==='sol'?SOL[m%12]:'';
   if(songMode){const st=SONG.time-avLag();for(const n of SONG.notes){if(n.t-st>kbTop/spd)break;if(n.t+n.d<st-.05)continue;const yb=kbTop-(n.t-st)*spd,yt=yb-n.d*spd;
-      const mine=userHand(n.h);let col=colOf(n.m,n.v||.7,n.h);if(S.velShade!==false&&n.v!=null&&S.colorMode!=='vel'&&col[0]==='#')col=mix('#14110e',col,.4+.6*Math.min(1,n.v/.78));if(n.hit)col=shade(col,.35);if(n.mk)col=n.mk==='bad'?'#e5484d':'#e040fb';drawBar(n.m,yt,yb,col,n.v,n.f,label(n.m));
+      const mine=userHand(n.h);let col=colOf(n.m,n.v||.7,n.h);if(S.velShade!==false&&n.v!=null&&S.colorMode!=='vel'&&col[0]==='#')col=mix('#14110e',col,.4+.6*Math.min(1,n.v/.78));if(n.hit)col=shade(col,.35);if(n.mk)col=n.mk==='bad'?'#e5484d':'#e040fb';barA=outFade(n);if(barA<=.01)continue;drawBar(n.m,yt,yb,col,n.v,n.f,label(n.m));
       if(typeof FX!=='undefined'&&FX.sel===n){c.save();c.strokeStyle='#fff';c.lineWidth=3*sc;c.setLineDash([6*sc,4*sc]);rr(c,x[n.m]-2*sc,yt-2*sc,(isBlack(n.m)?w[n.m]:ww)+4*sc,yb-yt+4*sc,S.round*sc);c.stroke();c.restore();c.fillStyle='#fff';c.fillRect(x[n.m]+(isBlack(n.m)?w[n.m]:ww)/2-10*sc,yt-3*sc,20*sc,4*sc)}
       if(mine&&!n.hit&&SONG.need.has(n.m)){c.strokeStyle='#fff';c.lineWidth=2*sc*1.4;rr(c,x[n.m],yt,w[n.m],yb-yt,S.round*sc);c.stroke()}}}
-  else{for(let i=trails.length-1;i>=0;i--){const n=trails[i],yb=kbTop-(now-n.t1)*spd;if(yb<0){trails.splice(i,1);continue}drawBar(n.m,kbTop-(now-n.t0)*spd,yb,n.col,n.vel,0,label(n.m))}
+  barA=1;if(!songMode){for(let i=trails.length-1;i>=0;i--){const n=trails[i],yb=kbTop-(now-n.t1)*spd;if(yb<0){trails.splice(i,1);continue}drawBar(n.m,kbTop-(now-n.t0)*spd,yb,n.col,n.vel,0,label(n.m))}
     live.forEach(n=>drawBar(n.m,kbTop-(now-n.t0)*spd,kbTop,n.col,n.vel,0,label(n.m)))}
   if(window.LK)LK.afterNotes(c,songMode,spd,light);
   if(songMode)drawPedal(c,kbTop,spd,sc);drawDyn(c,kbTop,x,w,ww,sc);
@@ -2670,7 +2797,7 @@ function frameBody(){if(!$('#studio.show')&&!REC.on&&!EXP.on){const now=T();if(w
       c.save();c.fillStyle=col;c.beginPath();c.moveTo(cx,y);c.lineTo(cx-9*sc,y-14*sc);c.lineTo(cx+9*sc,y-14*sc);c.closePath();c.fill();c.font=`700 ${16*sc}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='bottom';c.fillText(lab,cx,y-17*sc);
       c.strokeStyle=col;c.lineWidth=2*sc;c.beginPath();c.moveTo(cx,y);c.lineTo(cx,kbTop);c.stroke();c.restore()};
     if(a.kind==='extra'){pin(a.m,a.conf==='high'?'#e5484d':'#e040fb',a.name);if(a.fix.do==='replace')pin(a.fix.m,'#3fbf74',a.fix.name)}else if(a.kind==='missed')pin(a.m,'#3fbf74',a.name)}
-  if(S.hitFx!=='none'){const cols=[];live.forEach(n=>{if(n.m>=G.lo&&n.m<=G.hi)cols.push(n)});if(songMode)SONG.sounding.forEach((e,m)=>{if(!live.has(m)&&m>=G.lo&&m<=G.hi)cols.push({m,col:colOf(m,.7,SONG.keyH&&SONG.keyH.get(m)),t0:now})});
+  if(S.hitFx!=='none'){const cols=[];live.forEach(n=>{if(n.m>=G.lo&&n.m<=G.hi)cols.push(n)});if(songMode)SONG.sounding.forEach((e,m)=>{if(!live.has(m)&&songLit(m)&&m>=G.lo&&m<=G.hi)cols.push({m,col:colOf(m,.7,SONG.keyH&&SONG.keyH.get(m)),t0:now})});
     c.globalCompositeOperation=light?'source-over':'lighter';cols.forEach(n=>{const cx=x[n.m]+(isBlack(n.m)?w[n.m]:ww)/2,age=Math.min(1,(now-(n.t0||now))/0.35),col=n.col&&n.col[0]==='#'?n.col:S.c1;
       if(S.hitFx==='beam'){const H=kbTop*.55,g=c.createLinearGradient(0,kbTop,0,kbTop-H);g.addColorStop(0,hexA(col,.42));g.addColorStop(1,hexA(col,0));c.fillStyle=g;const bw=ww*1.1;c.fillRect(cx-bw/2,kbTop-H,bw,H)}
       else if(S.hitFx==='flash'){const r=ww*2.2,g=c.createRadialGradient(cx,kbTop,0,cx,kbTop,r);g.addColorStop(0,hexA(col,.75));g.addColorStop(.35,hexA(col,.25));g.addColorStop(1,hexA(col,0));c.fillStyle=g;c.fillRect(cx-r,kbTop-r,r*2,r)}
@@ -2804,7 +2931,7 @@ $('#stRecs').addEventListener('click',async e=>{const b=e.target.closest('button
   else if(a==='noire'){nxQueue(r,base)}
   else if(a==='ren'){const box=b.closest('.r');box.querySelector('b').outerHTML=`<input type="text" value="${esc(r.name)}" aria-label="اسم التسجيل">`;const inp=$('input',box);inp.focus();inp.select();const done=()=>{r.name=inp.value.trim()||r.name;saveRecs();renderRecs()};inp.onblur=done;inp.onkeydown=k=>{if(k.key==='Enter')inp.blur()}}
   else if(a==='del'){if(b.dataset.sure){RECS=RECS.filter(x=>x.id!==id);saveRecs();IDB.del(id+':v');IDB.del(id+':w');IDB.del(id+':ref');renderRecs()}else{b.dataset.sure=1;b.textContent='متأكد؟';setTimeout(()=>{if(b.isConnected){b.textContent='حذف';delete b.dataset.sure}},3000)}}});
-function recToNotes(r){const open=new Map(),out=[];r.ev.forEach(([t,k,m,v])=>{if(k===1)open.set(m,{m,t:t/1000+1,v:v/127});else if(k===0&&open.has(m)){const n=open.get(m);n.d=Math.max(.06,t/1000+1-n.t);n.h=m<S.split?'L':'R';out.push(n);open.delete(m)}});open.forEach(n=>{n.d=.5;n.h=n.m<S.split?'L':'R';out.push(n)});return out}
+function recToNotes(r){const open=new Map(),out=[];r.ev.forEach(([t,k,m,v])=>{if(k===1)open.set(m,{m,t:t/1000+1,v:v/127});else if(k===0&&open.has(m)){const n=open.get(m);n.d=Math.max(.06,t/1000+1-n.t);out.push(n);open.delete(m)}});open.forEach(n=>{n.d=.5;out.push(n)});return handsFor(out)}
 let playTim=[];function replay(r,onEnd){playTim.forEach(clearTimeout);playTim=[];[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'play'));
   r.ev.forEach(([t,k,a,v])=>playTim.push(setTimeout(()=>{if(k===1)BUS.emit('on',a,v/127,'play');else if(k===0)BUS.emit('off',a,0,'play');else BUS.emit('pedal',!!a,0,'play')},t+200)));
   playTim.push(setTimeout(()=>{[...BUS.held.keys()].forEach(m=>BUS.emit('off',m,0,'play'));BUS.emit('pedal',false,0,'play');onEnd&&onEnd()},r.dur+400))}
@@ -2888,8 +3015,9 @@ $('#stSong').onchange=e=>{const v=e.target.value;if(v==='custom'||v.startsWith('
 $('#stImport').onclick=()=>$('#stMidFile').click();
 $('#stMidFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(/\.json$/i.test(f.name)){try{const d=JSON.parse(await f.text());if(d.type!=='piano-recording')throw 0;if(!RECS.some(x=>x.id===d.rec.id)){d.rec.hasVid=false;d.rec.hasWav=false;RECS.unshift(d.rec);saveRecs();renderRecs()}toast('انضاف التسجيل ✓')}catch(err){toast('الملف مو نسخة تسجيل')}e.target.value='';return}try{const notes=parseMidi(await f.arrayBuffer());if(!notes.length)throw new Error('ما فيه نوتات');setSong(notes,f.name.replace(/\.midi?$/i,''));location.hash='#studio'}catch(err){msg('ما قدرنا نقرا الملف: '+err.message,5000)}e.target.value=''};
 $('#stPlay').onclick=()=>{eng();if(!SONG.notes.length)return;
-  if(SONG.playing&&SONG.stopAt==null&&store.get('stopPhrase',false)){SONG.stopAt=phraseEnd(SONG.time);updSongUI();return}  /* stops at the end of the phrase; a second press stops now */
-  SONG.stopAt=null;if(SONG.time>=SONG.end)songReset(SONG.A??0);SONG.playing=!SONG.playing;if(!SONG.playing)songSoftStop();else softCancel();updSongUI()};
+  if(SONG.playing&&SONG.stopAt==null&&store.get('stopPhrase',false)&&['soft','cut'].includes(stopStyle())){SONG.stopAt=phraseEnd(SONG.time);updSongUI();return}  /* stops at the end of the phrase; a second press stops now */
+  if(SONG.playing&&SONG.stopAt==null&&!(store.get('stopPhrase',false)&&['soft','cut'].includes(stopStyle()))&&outPause())return;
+  SONG.stopAt=null;if(SONG.time>=SONG.end)songReset(SONG.A??0);SONG.playing=!SONG.playing;if(!SONG.playing)songSoftStop();else{softCancel();if(SONG.glide){SONG.time=SONG.glide.b;SONG.glide=null}if(SONG.ended!=null)outClean();else{SONG.outBack=null;SONG.outBackH=0}if(SONG.time>1.2&&!SONG.wait&&SONG.hand==='both'&&!SONG.audio&&!['soft','cut'].includes(stopStyle()))SONG.inAt=T()}updSongUI()};
 /* the end of the phrase: the next bar line, or the next breath (a gap of a third of a second with nothing starting), whichever comes
    first, never more than 6 s away */
 /* the same key written twice at the same moment (two voices sharing a note): one note, the longer and the louder, instead of a
@@ -2933,6 +3061,8 @@ function transCost(A,B,hand,gap){const dh=Math.abs(hpOf(B.ps,B.fs,hand)-hpOf(A.p
     else{if(d<0)c+=Math.max(0,-d-mx(f1,f2))+Math.max(0,(f1-f2)+d)*.8;else c+=(f2===1&&f1<=4)?1.4+Math.max(0,d-5)*.5:5}}
   return c}
 function assignFingers(notes){
+  /* fingers written in the score stay; the ones worked out here are worked out again each time */
+  notes.forEach(n=>{if(n.f0===undefined)n.f0=n.f||0;n.f=n.f0||undefined});
   /* a chord one hand can't span, while the other hand has nothing to do: the other hand takes the far notes (as pianists do; the score
      often writes them in the wrong staff). Only the hand animation and the fingering change, not which hand the note belongs to. */
   notes.forEach(n=>{delete n.hp});{const busy={L:[],R:[]};notes.forEach(n=>busy[n.h].push(n.t));busy.L.sort((a,b)=>a-b);busy.R.sort((a,b)=>a-b);
@@ -2952,13 +3082,7 @@ function assignFingers(notes){
     /* time to move between parts like a quick arm (about 65 white keys a second), squeezed if the next notes come sooner */
     const gaps=parts.map((P,k)=>k?.03+Math.abs(P[0].m-parts[k-1][0].m)*7/12/65:0),tot=gaps.reduce((a,b)=>a+b,0),sq=tot>room*.6?room*.6/tot:1;let tt=g.t;
     parts.forEach((P,k)=>{tt+=gaps[k]*sq;groups.push({t:tt,n:P,roll:k>0})})});
-  groups.forEach(g=>{g.n.sort((a,b)=>a.m-b.m);g.use=g.n.length>5?(hand==='R'?g.n.slice(-5):g.n.slice(0,5)):g.n;g.ps=g.use.map(n=>n.m);
-    g.fixed=g.use.every(n=>n.f)?g.use.map(n=>+n.f):null;g.cands=(g.fixed?[g.fixed]:candsFor(g.ps,hand)).map(fs=>({ps:g.ps,fs,ic:internalCost(g.ps,fs)}))});
-  let prev=groups[0].cands.map(c=>({cost:c.ic,bp:-1}));const back=[prev];
-  for(let i=1;i<groups.length;i++){const G0=groups[i-1],G1=groups[i],gap=G1.t-(G0.t+Math.max(...G0.n.map(n=>n.d)));
-    const cur=G1.cands.map(c=>{let best=1e9,bp=0;G0.cands.forEach((p,j)=>{const v=prev[j].cost+transCost(p,c,hand,gap);if(v<best){best=v;bp=j}});return {cost:best+c.ic,bp}});back.push(cur);prev=cur}
-  let j=prev.reduce((bi,x,i,a)=>x.cost<a[bi].cost?i:bi,0);
-  for(let i=groups.length-1;i>=0;i--){const c=groups[i].cands[j];groups[i].use.forEach((n,k)=>n.f=c.fs[k]);groups[i].fs=c.fs;j=back[i][j].bp}
+  fingerGroups(groups,hand);
   HANDS.groups[hand]=groups})}
 const HANDS={groups:{L:[],R:[]},pos:{L:null,R:null}};
 const keyCx=m=>G.x[m]+G.w[m]/2;
@@ -2967,8 +3091,8 @@ function handTargets(hand,ps,fs){const t=[];const hp=hpOf(ps,fs,hand);for(let f=
 function currentHand(hand){if(SONG.notes.length){const gs=HANDS.groups[hand];if(!gs||!gs.length)return null;const st=SONG.time;let lo=0,hi=gs.length-1,idx=gs.length;
     while(lo<=hi){const md=(lo+hi)>>1;if(gs[md].t+Math.max(...gs[md].n.map(n=>n.d))>st-.02){idx=md;hi=md-1}else lo=md+1}
     if(idx>=gs.length)idx=gs.length-1;const g=gs[idx];if(g.t-st>3)return null;const sounding=g.t<=st+.03;return {tg:handTargets(hand,g.ps,g.fs),hot:sounding,soon:g.t-st}}
-  const held=[...live.keys()].filter(m=>hand==='L'?m<S.split:m>=S.split).sort((a,b)=>a-b).slice(0,5);if(!held.length)return null;
-  const best=candsFor(held,hand).map(fs=>({fs,c:internalCost(held,fs)})).sort((a,b)=>a.c-b.c)[0];return {tg:handTargets(hand,held,best.fs),hot:true,soon:0}}
+  const held=[...live].filter(([m,n])=>liveHand(m,n)===hand).map(([m])=>m).sort((a,b)=>a-b).slice(0,5);if(!held.length)return null;
+  return {tg:handTargets(hand,held,liveFingers(hand,held)),hot:true,soon:0}}
 const SKIN={base:'#e9c2a0',mid:'#d9a982',dark:'#b9825d',line:'rgba(120,70,40,.35)',nail:'#f6dccd'};
 function fingerPath(c,x0,y0,x1,y1,w0,w1){const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;c.beginPath();c.moveTo(x0+nx*w0/2,y0+ny*w0/2);
   c.quadraticCurveTo(x0+dx*.5+nx*w0*.52,y0+dy*.5+ny*w0*.52,x1+nx*w1/2,y1+ny*w1/2);c.arc(x1,y1,w1/2,Math.atan2(ny,nx),Math.atan2(ny,nx)+Math.PI,true);
@@ -3006,7 +3130,7 @@ function drawHands(c){if(!S.hands)return;if(S.handStyle==='cartoon')return drawT
 const KBS={sketch:'مرسوم باليد',grand:'جراند لامع',real:'ثري دي واقعي',flat:'مسطح',glass:'زجاجي',neon:'نيون',wood:'خشبي',minimal:'بسيط',ivory:'عاجي كلاسيكي'};
 function mixCol(col,base,a){return col.startsWith('#')?hexA(col,a):col}
 const KBC={cv:null,key:''};
-function kbPressedCol(m,songMode){const n=live.get(m);if(n)return n.col;if(songMode&&SONG.sounding.has(m))return colOf(m,.7,SONG.keyH&&SONG.keyH.get(m));return null}
+function kbPressedCol(m,songMode){const n=live.get(m);if(n)return n.col;if(songMode&&SONG.sounding.has(m)&&songLit(m))return colOf(m,.7,SONG.keyH&&SONG.keyH.get(m));return null}
 function kbLab(c,m,col,y){const st=S.kbStyle,{x,ww,sc}=G;if(S.names!=='none'||m%12===0){c.fillStyle=col?'#fff':(st==='neon'||st==='glass'?'rgba(255,255,255,.55)':'#8a8990');c.font=`600 ${Math.min(ww*.42,15*sc*1.5)}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='bottom';c.fillText(S.names==='sol'?SOL[m%12]:(N[m%12]+(m%12===0&&S.names==='none'?Math.floor(m/12)-1:'')),x[m]+ww/2,y)}}
 function kbCase(c,light){if(S.kbStyle==='warm'&&window.WARM)return WARM.kbCase(c);const {kbTop:T0,kbH:H}=G,st=S.kbStyle;if(st==='sketch'){c.fillStyle='#16161c';c.fillRect(0,T0-H*.035,CW,H*.035);c.fillStyle='#111';c.fillRect(0,T0,CW,H);return}
   if(st==='grand'){const ch=H*.2,g=c.createLinearGradient(0,T0-ch,0,T0);g.addColorStop(0,'#000');g.addColorStop(.55,'#141418');g.addColorStop(.8,'#2a2a31');g.addColorStop(1,'#050507');c.fillStyle=g;c.fillRect(0,T0-ch,CW,ch);
@@ -3046,7 +3170,7 @@ function kbBase(){const key=[S.kbStyle,CW,CH,G.kbTop,G.kbH,G.handH,G.lo,G.hi,G.w
   for(let m=G.lo;m<=G.hi;m++)if(!isBlack(m))kbWhite(c,m,null,false);for(let m=G.lo;m<=G.hi;m++)if(isBlack(m))kbBlack(c,m,null,false);kbTopShade(c);KBC.cv=cv2;KBC.key=key;return cv2}
 function drawKeyboard(c,songMode,light,full){const top=G.kbTop-G.kbH*(S.kbStyle==='grand'?.2:.12);if(full){kbCase(c);for(let m=G.lo;m<=G.hi;m++)if(!isBlack(m))kbWhite(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m));for(let m=G.lo;m<=G.hi;m++)if(isBlack(m))kbBlack(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m));kbTopShade(c);return}
   const base=kbBase();c.drawImage(base,0,top,CW,CH-top,0,top,CW,CH-top);
-  const act=new Set();live.forEach((v,m)=>act.add(m));if(songMode){SONG.sounding.forEach((v,m)=>act.add(m));SONG.need.forEach((v,m)=>act.add(m))}if(!act.size)return;
+  const act=new Set();live.forEach((v,m)=>act.add(m));if(songMode){SONG.sounding.forEach((v,m)=>{if(songLit(m))act.add(m)});SONG.need.forEach((v,m)=>act.add(m))}if(!act.size)return;
   const blacks=new Set();act.forEach(m=>{if(m<G.lo||m>G.hi)return;if(isBlack(m))blacks.add(m);else{kbWhite(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m));[m-1,m+1].forEach(b=>{if(b>=G.lo&&b<=G.hi&&isBlack(b))blacks.add(b)})}});
   blacks.forEach(m=>kbBlack(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m)));if(act.size&&[...act].some(m=>!isBlack(m)))kbTopShade(c)}
 /* tabs + style picker */
@@ -3222,9 +3346,14 @@ document.addEventListener('page',e=>{if(e.detail==='studio')setTimeout(drawNoteU
 $$('[data-tab="look"]').forEach(b=>b.addEventListener('click',()=>setTimeout(drawNoteUI,30)));
 
 /* camera, reflection, chord tags, hand style */
-S.cam=S.cam||'fixed';S.handStyle=S.handStyle||'real';if(S.camMin==null)S.camMin=24;
+S.cam=S.cam||'fixed';S.handStyle=S.handStyle||'real';S.handSize=S.handSize||'m';S.handFlex=S.handFlex||'mid';S.handAuto=S.handAuto||'smart';if(S.camMin==null)S.camMin=24;
 const updCam=sw('#stCam',[['fixed','ثابتة'],['follow','تتبع النوتات (زوم)']],'cam',()=>{CAM.n=null;CAM.tn=0;geom()});
 const updHS=sw('#stHandStyle',[['real','واقعية'],['cartoon','كرتونية ناعمة'],['classic','القديمة']],'handStyle');
+/* the size of the drawn hand also decides what it can reach, so a song is fingered again for the new size */
+sw('#stHandSize',[['s','عادية'],['m','كبيرة'],['l','كبيرة جدًا']],'handSize',()=>{try{h3Size(H3SZ[S.handSize]||H3SZ.m);if(SONG.notes.length)assignFingers(SONG.notes);LIVEH.L=LIVEH.R=null}catch(e){console.warn(e)}});
+/* how much the wrist and the hand go along with the fingers */
+sw('#stHandFlex',[['calm','هادية'],['mid','متوازنة'],['free','حرّة']],'handFlex',()=>{try{h3Flex(S.handFlex);LIVEH.L=LIVEH.R=null}catch(e){console.warn(e)}});
+sw('#stHandAuto',[['smart','يتعرّف لحاله'],['fixed','فاصل ثابت (دو الوسط)']],'handAuto',()=>{HSL.w=null});
 chk('#stReflect','reflect',()=>geom());chk('#stChordTags','chordTags');rng('#stCamMin','camMin',v=>v+' مفتاح أبيض');
 const _sync=syncLookUI;syncLookUI=function(){_sync();try{updCam();updHS();$('#stReflect').checked=!!S.reflect;$('#stChordTags').checked=!!S.chordTags;$('#stCamMin').value=S.camMin}catch(e){}};
 const updNL=sw('#stNoteLabel',[['finger','رقم الإصبع'],['name','اسم النوتة'],['none','بدون']],'noteLabel');S.noteLabel=S.noteLabel||'finger';
@@ -3318,9 +3447,17 @@ const HANDMESH={"nv": 4630, "ni": 27768, "joints": {"wrist": [0.0734, -3.8999, 0
    - the thumb lies on its side, lower and nearer the player than the fingertips, and slips under the palm to cross
    - long fingers reach further in for black keys, so the whole hand moves in a little
    World units are white-key widths (U, 23.5 mm): u across the keys, d into the keys from the front edge of the white keys, z up from the white key tops.
-   The hand is drawn from a camera tilted 75° (so fingers read clearly); key spots are placed exactly where the keyboard is drawn. */
-const H3={plan:{L:null,R:null},live:{L:null,R:null},cv:null,sh:null};
-const H3C={SIN:Math.sin(62*Math.PI/180),COS:Math.cos(62*Math.PI/180),ZB:.5,TRAVEL:.22,HOVER:.42,LIFT:.78,MCPZ:1.95,REACH:2.3};
+   The hand is drawn from a camera tilted 75° (so fingers read clearly); key spots are placed exactly where the keyboard is drawn.
+   Posture and suppleness were set again (Dec 2026) against joints measured, frame by frame, from two pianists filmed from straight above playing
+   broken octaves, chords and leaps, and one filmed from the side:
+   - the knuckles are over the keys, the long fingers play deep between the black keys, thumb and little finger nearer the front
+   - the forearm comes in from the side (about 30° in the middle of the piano) and the hand straightens at the wrist
+   - an open hand stays open: thumb and little finger wait over their keys instead of going home after every note
+   - the hand itself hardly travels in a broken octave (a fifth of a key); what moves is the roll of the hand, the wrist, and every finger's own
+     bend: a waiting finger is long and reaches in, and curls as it comes down; its neighbours follow it part of the way
+   - the ring finger opens with the little finger, the knuckle sinks under a playing finger and rises with a lifted one */
+const H3={song:{L:null,R:null},plan:{L:null,R:null},live:{L:null,R:null},cv:null,sh:null};
+const H3C={SIN:Math.sin(62*Math.PI/180),COS:Math.cos(62*Math.PI/180),ZB:.5,TRAVEL:.22,HOVER:.36,LIFT:.62,MCPZ:1.92,REACH:1,DIP:.14};
 /* key centres in white-key units, the same for any camera */
 const WU=(()=>{const a=new Float64Array(128);let n=0;for(let m=0;m<128;m++){if(isBlack(m))a[m]=n;else{a[m]=n+.5;n++}}return a})();
 /* bones (U). fingers: [proximal, middle, distal]; thumb: [metacarpal, proximal, distal] */
@@ -3332,7 +3469,18 @@ const HB={len:{1:[1.385,1.437,.632],2:[1.93,1.03,.49],3:[1.99,1.17,.52],4:[1.82,
   mcp:{2:[-.929,-.132,-.203],3:[0,0,0],4:[.817,-.296,-.17],5:[1.565,-.755,-.474]},cmc:[-1.119,-2.37,-.707],wrist:[.073,-3.9,.108],
   /* where each fingertip rests, relative to its own knuckle: [across, forward] */
   rest:{1:[-.78,1.05],2:[-.06,1.86],3:[0,1.92],4:[.06,1.84],5:[.2,1.5]},pad:{1:.3,2:.25,3:.26,4:.25,5:.23}};
-const H3S=(()=>{const R={};for(let f=2;f<=5;f++){const L=HB.len[f],tab=[];for(let i=0;i<=64;i++){const a=i/64*1.8,b=a*.68,x=L[0]+L[1]*Math.cos(a)+L[2]*Math.cos(a+b),y=-(L[1]*Math.sin(a)+L[2]*Math.sin(a+b));tab.push({a,r:Math.hypot(x,y),ang:Math.atan2(y,x)})}R[f]=tab}return R})();
+/* one scale in every direction: the mesh's own proportions are those of a real hand (palm 1.3–1.5 times as long as the knuckle row is wide).
+   Stretching it lengthwise made the fingers look pulled out. The bones above are measured again from the resized mesh. */
+const H3SC=[1,1,1],H3SZ={s:1,m:1.07,l:1.15};let H3K=1;
+/* how supple the hand is (S.handFlex): how far it goes along with the playing finger (keys), turns, rolls and dips at the wrist (radians),
+   how much a lifted finger reaches in, how much the knuckles give */
+const H3FX={calm:{u:.18,yaw:.03,roll:.12,pit:.06,ext:.5,kn:.8,cl:.22},mid:{u:.36,yaw:.08,roll:.2,pit:.1,ext:.85,kn:1.1,cl:.3},free:{u:.75,yaw:.15,roll:.34,pit:.17,ext:1.2,kn:1.5,cl:.42}};let H3X=H3FX.mid;
+function h3Flex(k){H3X=H3FX[k]||H3FX.mid;H3.plan={L:null,R:null}}
+const h3J=n=>{const q=HANDMESH.joints[n],k=H3K;return [q[0]*H3SC[0]*k,q[1]*H3SC[1]*k,q[2]*H3SC[2]*k]};
+function h3Bone(){if(typeof HANDMESH==='undefined')return;const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  const F={2:'index',3:'middle',4:'ring',5:'pinky'};for(const f in F){const c=['proximal','intermediate','distal'].map(x=>h3J(F[f]+'-finger-phalanx-'+x)).concat([h3J(F[f]+'-finger-tip')]);HB.len[f]=[d(c[0],c[1]),d(c[1],c[2]),d(c[2],c[3])];HB.mcp[f]=c[0]}
+  const t=['metacarpal','phalanx-proximal','phalanx-distal','tip'].map(x=>h3J('thumb-'+x));HB.len[1]=[d(t[0],t[1]),d(t[1],t[2]),d(t[2],t[3])];HB.cmc=t[0];HB.wrist=h3J('wrist')}
+const h3Curl=()=>{const R={};for(let f=2;f<=5;f++){const L=HB.len[f],tab=[];for(let i=0;i<=64;i++){const a=i/64*1.8,b=a*H3C.DIP,x=L[0]+L[1]*Math.cos(a)+L[2]*Math.cos(a+b),y=-(L[1]*Math.sin(a)+L[2]*Math.sin(a+b));tab.push({a,r:Math.hypot(x,y),ang:Math.atan2(y,x)})}R[f]=tab}return R};let H3S={};
 const mjs=x=>x<=0?0:x>=1?1:x*x*x*(10+x*(-15+6*x));/* minimum-jerk */
 const sstep=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const v3=(x,y,z)=>({x,y,z}),vadd=(a,b)=>v3(a.x+b.x,a.y+b.y,a.z+b.z),vsub=(a,b)=>v3(a.x-b.x,a.y-b.y,a.z-b.z),vmul=(a,k)=>v3(a.x*k,a.y*k,a.z*k),vdot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z,vlen=a=>Math.hypot(a.x,a.y,a.z),vnorm=a=>{const l=vlen(a)||1;return v3(a.x/l,a.y/l,a.z/l)},vcross=(a,b)=>v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x),vmix=(a,b,k)=>v3(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,a.z+(b.z-a.z)*k);
@@ -3344,11 +3492,30 @@ const h3DW=()=>((1-.7)*G.kbH/G.ww)/H3C.SIN;
    the little finger can stretch out, the middle finger hardly moves). Notes still held narrow the range further.
    The hand then takes the shortest path through those ranges (a pulled string: it stays still while it can, glides through
    scales, starts a leap only when it has to), is in place a little before each note, and the corners are smoothed. */
-const H3R={1:[-3.65,2.3],2:[-2.35,-.15],3:[-.8,.8],4:[.28,2.05],5:[1.2,3.75]};/* thumb to little finger spans an octave comfortably, a ninth at a stretch *//* how far each finger's key can sit from the hand centre, toward the little finger (U) */
-const H3REST={1:HB.mcp[2][0]+HB.rest[1][0],2:HB.mcp[2][0]+HB.rest[2][0],3:0,4:HB.mcp[4][0]+HB.rest[4][0],5:HB.mcp[5][0]+HB.rest[5][0]};
-function h3Range(m,f,s,k){const r=H3R[f],c=H3REST[f],a=c+(r[0]-c)*k,b=c+(r[1]-c)*k,u=WU[m];return s>0?[u-b,u-a]:[u+a,u+b]}
-function h3Funnel(pt){/* pt: [{t,lo,hi}] sorted by t; returns corner points of the shortest path through every [lo,hi] */
-  const out=[];if(!pt.length)return out;let ax=pt[0].t,ay=(pt[0].lo+pt[0].hi)/2;out.push([ax,ay]);let i=1;
+/* Reach is worked out from the bones. H3F: how far forward of the middle knuckle each fingertip plays [least, natural]; the thumb and the
+   little finger play nearer the player than the long fingers. h3Fmax: the furthest forward it gets at a sideways distance a. H3R: how far
+   to each side a finger can play (little finger: toward the right for a right hand). The knuckle gives a little in a stretch (h3Spread). */
+const H3F={1:[-.75,.3],2:[2.2,3.3],3:[2.35,3.45],4:[2.05,3.1],5:[1.1,2]};
+/* where free fingertips are in an easy hand [to the side, forward] (measured) */
+const H3N={1:[-3.05,.2],2:[-.95,3.3],3:[.1,3.5],4:[1.08,3.15],5:[1.98,2.05]};
+const h3Spread=(f,a)=>f===5?Math.max(0,Math.min(.38,(a-HB.mcp[5][0]-.75)*.35)):f===4?Math.max(0,Math.min(.15,(a-HB.mcp[4][0]-.7)*.3)):f===2?-Math.max(0,Math.min(.2,(HB.mcp[2][0]-.7-a)*.3)):f===1?-Math.max(0,Math.min(.4,(-2.4-a)*.4)):0;
+const H3AB={2:[-.5,.36],3:[-.32,.32],4:[-.3,.42],5:[-.3,.72]};/* how far each finger opens to either side (radians) */
+function h3Fmax(f,a){const L=HB.len[f],b=f===1?HB.cmc:HB.mcp[f],R=(L[0]+L[1]+L[2])*(f===1?1.09:.975),drop=H3C.MCPZ+b[2]-HB.pad[f]+.1,x=a-b[0]-h3Spread(f,a),q=R*R-drop*drop-x*x;return q>0?b[1]+Math.sqrt(q):-9}
+const h3Reach=()=>{const o={};for(let f=1;f<=5;f++){let lo=9,hi=-9;for(let a=-5.4;a<=4.8;a+=.02){const m=h3Fmax(f,a);if(m<H3F[f][0])continue;if(f>1){const b=HB.mcp[f],y=Math.min(m,H3F[f][1])-b[1],an=Math.atan2(a-b[0]-h3Spread(f,a),y);if(an<H3AB[f][0]||an>H3AB[f][1])continue}
+  lo=Math.min(lo,a);hi=Math.max(hi,a)}o[f]=[lo+.05,f===1?Math.min(hi,2.3):hi-.05]}return o};
+const H3R={},H3REST={};
+/* the hand is turned a little outward, so a fingertip lands further toward the little finger than its place in the hand, the more the longer it is */
+const H3YAW=.09,h3Sh=(f,y=H3YAW)=>H3F[f][1]*Math.tan(y);
+/* the size of the hand (S.handSize): bones, reach and mesh together; the fingering plans with the same reach */
+function h3Size(k){H3K=k;h3Bone();H3S=h3Curl();Object.assign(H3R,h3Reach());for(const f in H3N)H3REST[f]=H3N[f][0]*k/1.07;
+  HFP.R={};HFP.O={};for(let f=1;f<=5;f++){const q=h3Sh(f);HFP.R[f]=[H3R[f][0]+q,H3R[f][1]+q];HFP.O[f]=H3REST[f]+q}H3.plan={L:null,R:null};if(H3.gl)h3Mesh()}
+/* the part of a key a finger may touch (depth from the front edge): a white key, also between the black ones when the hand is in there (a thumb stays in front), a black key from its near end in */
+function h3Zone(m,f){const k=G.kbH/G.ww;if(isBlack(m)){const e=(.38*k-H3C.ZB*H3C.COS)/H3C.SIN;return [e+.14,e+(f===1?1.2:f===5?2.1:3)]}const e=.38*k/H3C.SIN;return [.3,Math.max(.6,Math.min(k/H3C.SIN-1.2,e+(f===1?.15:f===5?1.5:2.5)))]}
+/* depth in the world of a point b forward of the hand, straight in line with a key x to the side (the hand may be turned) */
+const h3Fwd=(x,b,yaw)=>{const c=Math.cos(yaw),sn=Math.sin(yaw);return c*b-sn*(x-sn*b)/c};
+function h3Range(m,f,s,k){const r=HFP.R[f],c=HFP.O[f],a=c+(r[0]-c)*k,b=c+(r[1]-c)*k,u=WU[m];return s>0?[u-b,u-a]:[u+a,u+b]}
+function h3Funnel(pt,y0){/* pt: [{t,lo,hi}] sorted by t; returns corner points of the shortest path through every [lo,hi] */
+  const out=[];if(!pt.length)return out;let ax=pt[0].t,ay=y0==null?(pt[0].lo+pt[0].hi)/2:Math.max(pt[0].lo,Math.min(pt[0].hi,y0));out.push([ax,ay]);let i=1;
   while(i<pt.length){let up=null,dn=null,ui=-1,di=-1,moved=false;
     for(let j=i;j<pt.length;j++){const P=pt[j],dt=Math.max(1e-6,P.t-ax),su=(P.hi-ay)/dt,sd=(P.lo-ay)/dt;
       if(up===null){up=su;dn=sd;ui=di=j;continue}
@@ -3356,11 +3523,12 @@ function h3Funnel(pt){/* pt: [{t,lo,hi}] sorted by t; returns corner points of t
       if(sd>=dn){if(sd>up){const Q=pt[ui];ax=Q.t;ay=Q.hi;out.push([ax,ay]);i=ui+1;moved=true;break}dn=sd;di=j}}
     if(!moved){const L=pt[pt.length-1],dt=Math.max(1e-6,L.t-ax);const y=Math.max(L.lo,Math.min(L.hi,ay+((up+dn)/2)*dt));out.push([L.t,y]);break}}
   return out}
-function h3Plan(hand){const gs=HANDS.groups[hand];if(!gs||!gs.length)return null;let P=H3.plan[hand];if(P&&P.src===gs&&P.kbH===G.kbH&&P.ww===G.ww)return P;
+function h3Plan(hand){const gs=HANDS.groups[hand];if(!gs||!gs.length)return null;let P=H3.plan[hand];if(P&&P.src===gs&&Math.abs(P.k-G.kbH/G.ww)<.07)return P;return H3.plan[hand]=h3Build(gs,hand)}
+function h3Build(gs,hand){
   const s=hand==='R'?1:-1,ev={1:[],2:[],3:[],4:[],5:[]},kf=[];const body=WU[62];
-  gs.forEach(g=>{let blk=0,th=null,k=0;const end=Math.max(...g.n.map(n=>n.t+n.d));
-    g.use.forEach(n=>{const f=+n.f;if(!(f>=1&&f<=5))return;k++;const on=Math.max(n.t,g.t);ev[f].push({on,off:Math.max(on+.06,n.t+n.d),m:n.m});if(isBlack(n.m))blk=Math.max(blk,f===1?.35:f===5?.3:.62);if(f===1)th=n.m});
-    if(k)kf.push({t:g.t,end,blk,th,notes:g.use.filter(n=>+n.f>=1&&+n.f<=5).map(n=>({m:n.m,f:+n.f,off:n.t+n.d}))})});
+  gs.forEach(g=>{let th=null,k=0;const end=Math.max(...g.n.map(n=>n.t+n.d));
+    g.use.forEach(n=>{const f=+n.f;if(!(f>=1&&f<=5))return;k++;const on=Math.max(n.t,g.t);ev[f].push({on,off:Math.max(on+.06,n.t+n.d),m:n.m,gh:n.gh});if(f===1)th=n.m});
+    if(k)kf.push({t:g.t,end,th,y:g.y,gh:g.n[0].gh,v:Math.max(...g.use.map(n=>n.v||.6)),notes:g.use.filter(n=>+n.f>=1&&+n.f<=5).map(n=>({m:n.m,f:+n.f,off:n.t+n.d}))})});
   /* the same finger cannot hold one key until the instant it plays another: it lets go a little early (at least ~0.1 s, or half the time between) */
   for(let f=1;f<=5;f++){const E=ev[f];E.sort((a,b)=>a.on-b.on);for(let i=0;i+1<E.length;i++){const a=E[i],b=E[i+1];if(b.m===a.m&&b.on-a.off>.04)continue;const need=Math.min(.11,(b.on-a.on)*.45);if(b.on-a.off<need)a.off=Math.max(a.on+.03,b.on-need)}}
   /* ranges at each onset (a little early), including notes still held by other fingers */
@@ -3369,6 +3537,8 @@ function h3Plan(hand){const gs=HANDS.groups[hand];if(!gs||!gs.length)return null
     const all=K.notes.concat(held.filter(h=>!K.notes.some(n=>n.f===h.f)));let lo=-1e9,hi=1e9,lo2=-1e9,hi2=1e9;
     for(const n of all){const r=h3Range(n.m,n.f,s,.5),R2=h3Range(n.m,n.f,s,1);lo=Math.max(lo,r[0]);hi=Math.min(hi,r[1]);lo2=Math.max(lo2,R2[0]);hi2=Math.min(hi2,R2[1])}
     if(lo>hi){lo=lo2;hi=hi2}if(lo>hi){/* not every note can be reached: keep the new ones */lo=-1e9;hi=1e9;for(const n of K.notes){const R2=h3Range(n.m,n.f,s,1);lo=Math.max(lo,R2[0]);hi=Math.min(hi,R2[1])}if(lo>hi){const c=(lo+hi)/2;lo=c-.05;hi=c+.05}}
+    /* the place chosen together with the fingers (fingers.js), with a little play around it */
+    if(K.y!=null){let a=K.y-.12,b=K.y+.12;if(a<lo2)a=Math.min(lo2,K.y+.6);if(b>hi2)b=Math.max(hi2,K.y-.6);if(a<=b){lo=a;hi=b}else lo=hi=K.y}
     const pk=kf[i-1],lead=pk?Math.min(LEAD,.3*(K.t-pk.t)):LEAD,prev=pt[pt.length-1];if(prev&&pk){/* the hand stays while the last notes are held, and leaves only when it must:
         at the release, or a little before it if the leap needs the time (pianists let go early to jump) */
       const dist=Math.max(0,Math.max(lo-prev.hi,prev.lo-hi)),dur=Math.min(.9,.3+.08*dist);
@@ -3376,80 +3546,126 @@ function h3Plan(hand){const gs=HANDS.groups[hand];if(!gs||!gs.length)return null
         let depart=Math.max(pk.t+.03,Math.min(pk.end-.02,K.t-lead-.7*dur));depart=Math.min(depart,K.t-lead-.03);
         const stay=Math.min(Math.max(depart,K.t-lead-dur),K.t-lead-.05);
         if(depart>prev.t+.03)pt.push({t:depart,lo:prev.lo,hi:prev.hi,i:prev.i});if(stay>Math.max(depart,prev.t)+.06)pt.push({t:stay,lo:prev.lo,hi:prev.hi})}}
-    pt.push({t:K.t-lead,lo,hi,i});K.notes.forEach(n=>held.push(n))});
+    /* the place is a wish, the reach of the fingers is a must */const must=lo2<=hi2-.1;pt.push({t:K.t-lead,lo,hi,i,L:must?lo2+.04:lo,H:must?hi2-.04:hi});K.all=all.slice();K.notes.forEach(n=>held.push(n))});
   const path=h3Funnel(pt);
   /* sample at 120 Hz and smooth the corners (about 60 ms) */
   const t0=(path.length?path[0][0]:0)-1,t1=(path.length?path[path.length-1][0]:0)+2,DT=1/120,N=Math.max(2,Math.ceil((t1-t0)/DT)+1),raw=new Float32Array(N);let pi=0;
   for(let i=0;i<N;i++){const t=t0+i*DT;while(pi<path.length-2&&path[pi+1][0]<=t)pi++;const A=path[pi],B=path[Math.min(path.length-1,pi+1)];raw[i]=t<=A[0]?A[1]:t>=B[0]?B[1]:A[1]+(B[1]-A[1])*(t-A[0])/(B[0]-A[0])}
   const sm=(arr,sig)=>{const R=Math.ceil(sig*3/DT),w=[];let ws=0;for(let k=-R;k<=R;k++){const x=Math.exp(-.5*Math.pow(k*DT/sig,2));w.push(x);ws+=x}const o=new Float32Array(arr.length);for(let i=0;i<arr.length;i++){let a=0;for(let k=-R;k<=R;k++){const j=Math.max(0,Math.min(arr.length-1,i+k));a+=arr[j]*w[k+R]}o[i]=a/ws}return o};
   const U=sm(raw,.07);
+  /* a settled hand still breathes: it goes along a little with the finger that plays (how much: S.handFlex), and rolls toward it (h3HandAt) */
+  const Lr=new Float32Array(N);{let j=0;for(let i=0;i<N;i++){const t=t0+i*DT+.05;while(j<kf.length-1&&kf[j+1].t<=t)j++;const K=kf[j];if(!K||t<K.t-.3||t>K.end+.35)continue;let a=0;for(const n of K.notes)a+=(WU[n.m]-U[i])*s;a/=K.notes.length;Lr[i]=Math.max(-1,Math.min(1,(a+.6)/3.2))*(K.gh?.4:1)}}
+  const Ls=sm(Lr,.12);for(let i=0;i<N;i++)U[i]+=s*H3X.u*Ls[i];
   /* smoothing cuts corners; nudge the path back inside every note's range with small smooth bumps (keeps leaps on time) */
   {const sb=.045,R=Math.ceil(sb*3/DT),bump=[];for(let k=-R;k<=R;k++)bump.push(Math.exp(-.5*Math.pow(k*DT/sb,2)));
-    for(let it=0;it<6;it++){let worst=0;for(const q of pt){if(q.i==null)continue;const i=Math.round((q.t-t0)/DT);if(i<0||i>=N)continue;const v=U[i],d=v<q.lo-.01?q.lo-v:v>q.hi+.01?q.hi-v:0;if(!d)continue;worst=Math.max(worst,Math.abs(d));
+    for(let it=0;it<6;it++){let worst=0;for(const q of pt){if(q.i==null)continue;const i=Math.round((q.t-t0)/DT);if(i<0||i>=N)continue;const v=U[i],lo=q.L??q.lo,hi=q.H??q.hi,d=v<lo-.01?lo-v:v>hi+.01?hi-v:0;if(!d)continue;worst=Math.max(worst,Math.abs(d));
         for(let k=-R;k<=R;k++){const j=i+k;if(j>=0&&j<N)U[j]+=d*bump[k+R]}}if(worst<.02)break}}
   /* a human arm has a top speed (fast leaps reach about 1 m/s, ~40 white keys a second): where the notes ask for more, the hand is
      simply a little late and the fingers stretch or let go. Limit speed forwards and backwards and take the middle. */
   {const VM=75*DT,F=new Float32Array(U),B=new Float32Array(U);for(let i=1;i<N;i++)F[i]=Math.max(F[i-1]-VM,Math.min(F[i-1]+VM,F[i]));for(let i=N-2;i>=0;i--)B[i]=Math.max(B[i+1]-VM,Math.min(B[i+1]+VM,B[i]));
     for(let i=0;i<N;i++)U[i]=(F[i]+B[i])/2;const U2=sm(U,.03);for(let i=0;i<N;i++)U[i]=U2[i]}
-  /* depth (in for black keys) and turn of the hand: step targets per note, eased the same way */
-  const Dr=new Float32Array(N),Yr=new Float32Array(N);let ki=0;for(let i=0;i<N;i++){const t=t0+i*DT+LEAD+.1;while(ki<kf.length-1&&kf[ki+1].t<=t)ki++;const K=kf[ki];Dr[i]=K?K.blk:0;
-    let yaw=-s*.06+.011*(U[i]-body);/* the elbow sits out to the side: near the middle the hand turns in toward the body, far out it straightens */if(K&&K.th!=null){const reach=(WU[K.th]-U[i])*s-H3REST[1];if(reach>.2)yaw-=s*Math.min(.13,reach*.05)}Yr[i]=Math.max(-.27,Math.min(.27,yaw))}
-  const D=sm(Dr,.11),Y=sm(Yr,.12);
+  /* the forearm: the elbow hangs out to the side, about 30° in the middle of the piano, less further out; it follows the hand a moment later */
+  const deg=Math.PI/180,Ue=sm(U,.2),AR=new Float32Array(N);for(let i=0;i<N;i++)AR[i]=-s*Math.max(-6,Math.min(28,20-.75*(Ue[i]-body)*s))*deg;
+  /* turn of the hand: the fingers point a little outward (5–15° measured), as far as the wrist can bend (about 38°) */
+  const Yr=new Float32Array(N);for(let i=0;i<N;i++){const y=Math.min(H3YAW,AR[i]*s+.56);Yr[i]=s*Math.max(-.27,y)+s*H3X.yaw*Ls[i]}
+  /* the hand rides higher over black keys (they stand half a key up), by the share of them it is playing */
+  const Zr=new Float32Array(N);{let j=0,z=0;for(let i=0;i<N;i++){const t=t0+i*DT+LEAD+.06;while(j<kf.length-1&&kf[j+1].t<=t)j++;const q=kf[j].all||kf[j].notes;z=q.length?q.reduce((a,n)=>a+(isBlack(n.m)?1:0),0)/q.length:z;Zr[i]=z*H3C.ZB*.9}}
+  const HZ=sm(Zr,.16);
+  const Y=sm(Yr,.12),at=x=>Math.max(0,Math.min(N-1,Math.round((x-t0)/DT)));
+  /* depth of the hand: in far enough that every finger reaches its key (black keys start further in), and no further than it must */
+  const base=h3DW()-H3C.REACH,pd=[];
+  kf.forEach((K,q)=>{const i=at(K.t),u=U[i],y=Y[i];let lo=-1e9,hi=1e9,lb=-1e9;
+    for(const n of K.all){const x=WU[n.m]-u,a=x*s-h3Sh(n.f,y*s),r=H3R[n.f];if(a<r[0]-.6||a>r[1]+.6)continue;const z=h3Zone(n.m,n.f),tw=n.f===1&&!isBlack(n.m),mx=Math.max(H3F[n.f][0]-.4,h3Fmax(n.f,a)-.06),mn=Math.min(tw?.05:H3F[n.f][0],mx);if(tw)z[1]-=.25;
+      const l=z[0]-h3Fwd(x,mx,y),h=z[1]-h3Fwd(x,mn,y);lo=Math.max(lo,l);hi=Math.min(hi,h);if(isBlack(n.m))lb=Math.max(lb,l)}
+    if(lo<-1e8){lo=hi=base}if(lo>hi){lo=hi=lb>-1e8?lb:(lo+hi)/2}
+    const pk=kf[q-1],t=K.t-(pk?Math.min(.07,.3*(K.t-pk.t)):.07);pd.push({t,lo:lo-base,hi:hi-base,i:q});
+    /* a rest: the hand comes back out */if(pk&&K.t-pk.end>1.2&&lo-base<0&&hi-base>0)pd[pd.length-1].lo=pd[pd.length-1].hi=0});
+  const dp=h3Funnel(pd,0),Dr=new Float32Array(N);{let j=0;for(let i=0;i<N;i++){const t=t0+i*DT;while(j<dp.length-2&&dp[j+1][0]<=t)j++;const A=dp[j],B=dp[Math.min(dp.length-1,j+1)];Dr[i]=t<=A[0]?A[1]:t>=B[0]?B[1]:A[1]+(B[1]-A[1])*(t-A[0])/(B[0]-A[0])}}
+  const D=sm(Dr,.05);{const sb=.045,R=Math.ceil(sb*3/DT);for(let it=0;it<4;it++){let worst=0;for(const q of pd){const i=at(q.t+.03),v=D[i],d=v<q.lo?q.lo-v:v>q.hi?q.hi-v:0;if(Math.abs(d)<.02)continue;worst=Math.max(worst,Math.abs(d));for(let k=-R;k<=R;k++){const j=i+k;if(j>=0&&j<N)D[j]+=d*Math.exp(-.5*Math.pow(k*DT/sb,2))}}if(worst<.03)break}}
+  /* the spot on the key each finger goes to: its natural place in the hand, kept on the part of the key it can play */
+  for(let f=1;f<=5;f++)for(const e of ev[f]){const i=at(e.on),x=WU[e.m]-U[i],z=h3Zone(e.m,f),y=base+D[i]+h3Fwd(x,Math.min(h3Curled(f,D[i]),h3Fmax(f,Math.max(H3R[f][0],Math.min(H3R[f][1],x*s-h3Sh(f,Y[i]*s))))-.04),Y[i]);e.cd=Math.max(z[0],Math.min(z[1],y))}
   /* where the hand leaves a held key behind, the finger lets go at that moment (then eases after the hand) */
   /* a note the hand cannot be near in time (the score asks the impossible): the finger reaches as far as it can toward it and lets go at once */
   const uAt=x=>{const i=Math.max(0,Math.min(N-1,Math.round((x-t0)/DT)));return U[i]};
-  for(let f=1;f<=5;f++)for(const e of ev[f]){const r=H3R[f],off=(WU[e.m]-uAt(e.on))*s;if(off<r[0]-.4||off>r[1]+.4){e.far=Math.max(r[0]-.4,Math.min(r[1]+.4,off));e.off=Math.min(e.off,e.on+.12);e.esc=1}}
-  for(let f=1;f<=5;f++)for(const e of ev[f]){if(e.far!=null)continue;const r=H3R[f];for(let x=e.on+.04;x<e.off;x+=DT){const i=Math.max(0,Math.min(N-1,Math.round((x-t0)/DT))),off=(WU[e.m]-U[i])*s;if(off<r[0]-.2||off>r[1]+.2){e.off=x;e.esc=1;break}}}
+  for(let f=1;f<=5;f++)for(const e of ev[f]){const r=HFP.R[f],off=(WU[e.m]-uAt(e.on))*s;if(off<r[0]-.4||off>r[1]+.4){e.far=Math.max(r[0]-.4,Math.min(r[1]+.4,off));e.off=Math.min(e.off,e.on+.12);e.esc=1}}
+  /* (sooner when the hand is off to another place and the same finger is wanted there) */
+  for(let f=1;f<=5;f++)for(let i=0;i<ev[f].length;i++){const e=ev[f][i],b=ev[f][i+1];if(e.far!=null)continue;const go=b&&Math.abs(uAt(b.on)-uAt(e.on))>1.5&&b.on-e.off<.4?.42:.85,c=HFP.O[f],a0=(WU[e.m]-uAt(e.on))*s,r=[Math.min(a0-.35,c+(HFP.R[f][0]-c)*go),Math.max(a0+.35,c+(HFP.R[f][1]-c)*go)];for(let x=e.on+.04;x<e.off;x+=DT){const i=Math.max(0,Math.min(N-1,Math.round((x-t0)/DT))),off=(WU[e.m]-U[i])*s;if(off<r[0]-.2||off>r[1]+.2){e.off=x;e.esc=1;break}}}
+  /* between two notes a finger waits over its key, unless there is plenty of time or the hand moves on: then it goes back to its place (e.r) */
+  for(let f=1;f<=5;f++){const E=ev[f];for(let i=0;i<E.length;i++){const a=E[i],b=E[i+1];a.r=1;if(!b||a.esc)continue;const mv=Math.abs(uAt(b.on)-uAt(a.off));a.r=Math.max(sstep((b.on-a.off-.8)/1.8),sstep((mv-.5)/1.1))}}
   kf.forEach(K=>{K.n=K.notes.length});
-  P={src:gs,kbH:G.kbH,ww:G.ww,s,ev,kf,t0,DT,U,D,Y};H3.plan[hand]=P;return P}
+  return {src:gs,k:G.kbH/G.ww,s,ev,kf,t0,DT,U,D,Y,A:Ls,AR,HZ}}
 /* is the hand in use? 1 while playing, fading out when it has nothing to play for a while (and back in before it starts again) */
 function h3Presence(P,t){const kf=P.kf;let lo=0,hi=kf.length;while(lo<hi){const md=(lo+hi)>>1;if(kf[md].t<=t)lo=md+1;else hi=md}
   const prev=lo>0?kf[lo-1]:null,next=lo<kf.length?kf[lo]:null;let lastEnd=-9;for(let i=lo-1;i>=0&&i>=lo-6;i--)lastEnd=Math.max(lastEnd,kf[i].end);
   const after=prev?t-lastEnd:9,before=next?next.t-t:9;if(after<=1.2||before<=1.4)return 1;const a=Math.max(0,1-(after-1.2)/.6),b=Math.max(0,1-(before-1.4)/.6);return Math.max(a,b)}
 function h3HandAt(P,t){const x=(t-P.t0)/P.DT,i=Math.max(0,Math.min(P.U.length-2,Math.floor(x))),k=Math.max(0,Math.min(1,x-i));const L=(A)=>A[i]+(A[i+1]-A[i])*k;
-  let sink=0;{const kf=P.kf;let a=0,b=kf.length-1,j=-1;while(a<=b){const md=(a+b)>>1;if(kf[md].t<=t){j=md;a=md+1}else b=md-1}if(j>=0&&kf[j].n>=3){const q=(t-kf[j].t)/.32;if(q<1)sink=.16*Math.sin(Math.PI*Math.min(1,q*2.2))*(1-q)}}
-  return {u:L(P.U),d:L(P.D),yaw:L(P.Y),sink}}
-/* ---------- the hand frame ---------- */
-function h3Frame(hand,st){const s=hand==='R'?1:-1,c=Math.cos(st.yaw),sn=Math.sin(st.yaw);const F=v3(sn,c,0),R=v3(c,-sn,0),Z=v3(0,0,1);
-  const O=v3(st.u,h3DW()-H3C.REACH+st.d*.85,H3C.MCPZ-(st.sink||0));
-  const at=(a,b,z)=>vadd(O,vadd(vmul(R,a*s),vadd(vmul(F,b),vmul(Z,z))));return {s,F,R,Z,O,at,yaw:st.yaw,hand}}
+  let sink=0,rise=0;{const kf=P.kf;let a=0,b=kf.length-1,j=-1;while(a<=b){const md=(a+b)>>1;if(kf[md].t<=t){j=md;a=md+1}else b=md-1}
+    /* the wrist gives a little with every note, more with chords and louder notes, and comes back */
+    let end=-9;for(let z=j;z>=0&&z>j-4;z--){if(kf[z].gh)continue;end=Math.max(end,kf[z].end);const q=(t-kf[z].t)/.36;if(q<1){const e=Math.sin(Math.PI*Math.min(1,Math.sqrt(q)))*(1-q*.4);sink=Math.max(sink,(kf[z].n>=3?1:.35+.4*(kf[z].v||.6))*e)}}
+    /* in a rest it floats up, and comes down with the next note */
+    if(j>=0){const nx=kf[j+1];rise=sstep((t-end-.08)/.4)*(nx?sstep((nx.t-t)/.26):Math.max(0,1-(t-end)/6))}}
+  const lean=L(P.A),br=Math.sin(t*1.7+P.s)*.6+Math.sin(t*2.9+P.s*2)*.4;
+  /* roll toward the playing side; the wrist is lower for the thumb, higher for the little finger */
+  return {u:L(P.U)+.02*br,d:L(P.D),yaw:L(P.Y)+.004*br,sink:.09*sink-.22*rise-L(P.HZ),roll:H3X.roll*lean+.008*br,pit:.05+H3X.pit*(.8*sink-.55*lean-1.1*rise),arm:L(P.AR)}}
+/* ---------- the hand frame ----------
+   O is the middle knuckle; R to the right, F toward the fingertips, Z up the back of the hand. roll: the little-finger side goes down;
+   pit: the wrist goes down; arm: the direction of the forearm */
+function h3Set(hand,O,st,P){const s=hand==='R'?1:-1,c=Math.cos(st.yaw),sn=Math.sin(st.yaw),r=st.roll||0,p=st.pit||0,cr=Math.cos(r),sr=Math.sin(r),cp=Math.cos(p),sp=Math.sin(p);
+  const X=v3(c*s*cr,-sn*s*cr,-sr),Zr=v3(c*s*sr,-sn*s*sr,cr),F0=v3(sn,c,0),F=vadd(vmul(F0,cp),vmul(Zr,sp)),Z=vsub(vmul(Zr,cp),vmul(F0,sp)),R=vmul(X,s);
+  const at=(a,b,z)=>vadd(O,vadd(vmul(R,a*s),vadd(vmul(F,b),vmul(Z,z))));return {s,F,R,Z,O,at,yaw:st.yaw,roll:r,pit:p,arm:st.arm||0,hand,P}}
+function h3Frame(hand,st){return h3Set(hand,v3(st.u,h3DW()-H3C.REACH+st.d,H3C.MCPZ-(st.sink||0)),st)}
 /* where a free fingertip rests: fingers in their natural fan over the white keys, the thumb on its side near the front of the keys */
-function h3Rest(f,fr){if(f===1){const p=fr.at(HB.mcp[2][0]+HB.rest[1][0],0,0),dt=((1-.81)*G.kbH/G.ww)/H3C.SIN;return v3(p.x,dt-.1,H3C.HOVER+.05)}
-  /* free fingertips rest over the white keys where they would play (the long finger a touch further in, the little finger a touch nearer) */
-  const p=fr.at(HB.mcp[f][0]+HB.rest[f][0],0,0);return v3(p.x,h3DW()+(f===3?.12:f===5?-.12:0),H3C.HOVER)}
+/* the further in the hand is, the more the fingers curl (they do not stretch on to the end of the keys) */
+const h3Curled=(f,d)=>H3F[f][1]-(f===1?.05:.1)-(f===1?0:Math.max(0,Math.min(1.8,d))*.12);
+function h3Rest(f,fr){const a=H3REST[f],c=Math.cos(fr.yaw),sn=Math.sin(fr.yaw),b=H3N[f][1]-(f===1?0:Math.max(0,Math.min(1.8,fr.O.y-h3DW()+H3C.REACH))*.12),e=.38*G.kbH/G.ww/H3C.SIN;
+  const x=fr.O.x+c*fr.s*a+sn*b,d=Math.max(.25,fr.O.y-sn*fr.s*a+c*b);
+  /* over the black keys the free fingers are carried a little higher; they go up and down with the roll of the hand */
+  return v3(x,d,Math.max(.16,H3C.HOVER+(f===1?.04:0)+.3*sstep((d-e+.35)/.5)-a*Math.sin(fr.roll||0)*.7))}
+h3Flex(S.handFlex);h3Size(H3SZ[S.handSize]||H3SZ.m);
 /* ---------- fingers in time: where each fingertip should be at time t ---------- */
-function h3Tip(P,f,t,fr){const E=P.ev[f];let lo=0,hi=E.length;while(lo<hi){const md=(lo+hi)>>1;if(E[md].on<=t)lo=md+1;else hi=md}
+function h3Tip(P,f,t,fr){const E=P.ev[f];let lo=0,hi=E.length;while(lo<hi){const md=(lo+hi)>>1;if(E[md].on<=t&&!E[md].gh)lo=md+1;else hi=md}
+  if(lo<E.length&&E[lo].gh)t=Math.min(t,Math.max(lo?E[lo-1].off:-1e9,E[lo].on-.13));/* a guessed note: ready over the key, never pressed */
   /* continuous by construction: on the key from press to release; after release it eases back to its place in the hand; before the next note
      it eases onto the next key and is there exactly on time. Early let-go (leaps, same finger again) is already in the plan. */
   const prev=lo>0?E[lo-1]:null,next=lo<E.length?E[lo]:null,th=f===1,rest=h3Rest(f,fr);
   /* where the finger meets this note's key (for an out-of-reach note: as far as the hand allows, toward it) */
-  const keyOf=(e,F)=>{const K=h3Key(e.m,th);if(e.far==null)return K;const q=vadd(F.O,vmul(F.R,F.s*e.far));return {u:q.x,d:K.d,z:K.z,blk:K.blk}};
-  if(prev&&t<=prev.off){const K=keyOf(prev,fr),p=Math.min(1,(t-prev.on)/.028);return {p:v3(K.u,K.d,K.z-H3C.TRAVEL*p),down:1,lift:0,m:prev.m,on:1,soon:next?next.on-t:9,w:1}}
-  let pos=rest,z=H3C.HOVER,lift=0,wN=0;
-  if(prev){const K=keyOf(prev,fr),w=sstep((t-prev.off)/(prev.esc?.13:.3));pos=vmix(v3(K.u,K.d,0),rest,w);const zr=K.z+H3C.HOVER*sstep((t-prev.off)/.12);z=zr+(H3C.HOVER-zr)*w}
-  if(next){const K=next.far!=null&&fr.P?keyOf(next,h3Frame(fr.hand,h3HandAt(fr.P,next.on))):h3Key(next.m,th),gap=next.on-(prev?prev.off:next.on-9),Tp=Math.min(gap,Math.max(.04,Math.min(.4,gap*.85))),w=mjs((t-(next.on-Tp))/Tp);
+  const keyOf=(e,F)=>{const K=h3Key(e.m,th);if(e.cd!=null)K.d=e.cd;if(e.far!=null)K.u=F.O.x+F.s*e.far;return K};
+  if(prev&&t<=prev.off){const K=keyOf(prev,fr),p=Math.min(1,(t-prev.on)/.028);return {p:v3(K.u,K.d,K.z-H3C.TRAVEL*p),h:-H3C.TRAVEL*p,down:1,lift:0,m:prev.m,on:1,soon:next?next.on-t:9,w:1}}
+  const side=(x)=>-vdot(vsub(v3(x,fr.O.y,0),v3(fr.O.x,fr.O.y,0)),v3(fr.R.x,fr.R.y,0))*fr.s*Math.sin(fr.roll||0)*.7;/* a waiting finger goes up and down with the roll */
+  let pos=rest,z=rest.z,lift=0,wN=0,base=0,ext=0;
+  /* a place on the keys as the hand carries it: seen from the hand at time q, put where the hand is now */
+  const carry=(K,q)=>{const fN=h3Frame(fr.hand,h3HandAt(fr.P,q)),dx=K.u-fN.O.x,dy=K.d-fN.O.y,a=fr.yaw-fN.yaw,c=Math.cos(a),sn=Math.sin(a);return v3(fr.O.x+dx*c+dy*sn,fr.O.y-dx*sn+dy*c,0)};
+  if(prev){const K=keyOf(prev,fr),r=prev.r??1,w=sstep((t-prev.off)/(prev.esc?.24:.32))*r;if(fr.P){const q=carry(K,prev.off);K.u=q.x;K.d=q.y}base=K.z*(1-w);pos=vmix(v3(K.u,K.d,0),rest,w);const up=sstep((t-prev.off)/.14),zr=K.z-H3C.TRAVEL*(1-sstep((t-prev.off)/.07))+Math.max(.12,H3C.HOVER+side(K.u))*up;z=zr+(rest.z-zr)*w;if(!th)ext=.45*up*(1-w)*(next?sstep((next.on-prev.off-.05)/.5):1)}
+  if(next){const K=keyOf(next,next.far!=null&&fr.P?h3Frame(fr.hand,h3HandAt(fr.P,next.on)):fr),gap=next.on-(prev?prev.off:next.on-9),ea=Math.min(.05,gap*.12),Tp=Math.min(gap-ea,Math.max(.04,Math.min(.55,gap*.85))),w=mjs((t+(next.gh?.1:0)-(next.on-ea-Tp))/Tp);
     /* the finger shapes itself for the next key relative to where the hand will be then, and the hand carries it there */
-    let Kn=v3(K.u,K.d,0);if(w>0&&fr.P){const fN=h3Frame(fr.hand,h3HandAt(fr.P,next.on)),rel=vsub(Kn,fN.O),lx=vdot(rel,fN.R),ly=vdot(rel,fN.F);Kn=vadd(fr.O,vadd(vmul(fr.R,lx),vmul(fr.F,ly)));Kn.z=0}
-    pos=vmix(pos,Kn,w);wN=w;
-    const hl=Math.max(.3,Math.min(H3C.LIFT,.24+.9*gap)),Tf=Math.min(.15,gap*.55),Tr=Math.min(.3,Math.max(0,gap-Tf-.04)),t0=next.on-Tf,tr0=t0-Tr,base=K.z;
-    if(t>=t0){const x=(t-t0)/Tf;const top=base+hl;z=top+(base-top)*x*x;lift=1}
-    else if(Tr>0&&t>=tr0){const x=sstep((t-tr0)/Tr);const top=base+hl;z=z+(top-z)*x;lift=x}
-    else z=z+(base+H3C.HOVER-z)*w}
-  return {p:v3(pos.x,pos.y,z),down:0,lift,m:next?next.m:null,on:0,soon:next?next.on-t:9,w:wN}}
+    const Kn=w>0&&fr.P?carry(K,next.on):v3(K.u,K.d,0);
+    pos=vmix(pos,Kn,w);wN=w;base+=(K.z-base)*w;ext*=1-w;
+    const hl=Math.max(.3,Math.min(H3C.LIFT,.24+.9*gap)),Tf=Math.min(.15,gap*.55),Tr=Math.min(.34,Math.max(0,gap-Tf)),eg=sstep((gap-.05)/.5),t0=next.on-Tf,tr0=t0-Tr;
+    if(t>=t0){const x=Math.min(1,(t-t0)/Tf);const top=K.z+hl;z=top+(K.z-top)*x*x;lift=1;ext=Math.max(ext,(1-x*x)*eg)}
+    else if(Tr>0&&t>=tr0){const x=sstep((t-tr0)/Tr);const top=K.z+hl;z=z+(top-z)*x;lift=x;ext=Math.max(ext,x*eg)}
+    else z=z+(K.z+Math.max(.12,H3C.HOVER+side(K.u))-z)*w}
+  /* a lifted finger is longer: it reaches in, and curls back onto its key as it comes down */
+  if(!th&&ext>0)pos=vadd(pos,vmul(v3(Math.sin(fr.yaw),Math.cos(fr.yaw),0),H3X.ext*ext*(f===5?.6:1)));
+  return {p:v3(pos.x,pos.y,z),down:0,lift,m:next?next.m:null,on:0,soon:next&&!next.gh?next.on-t:9,w:wN,h:z-base,rel:prev?1-sstep((t-prev.off)/.16):0}}
+/* the knuckle of a finger, given a little toward a far key */
+function h3Base(f,T,fr,h){const b=f===1?HB.cmc:HB.mcp[f],a=vdot(vsub(T,fr.O),fr.R)*fr.s;
+  /* the knuckle sinks under a playing finger and rises with a lifted one (the outer two have looser bones in the palm) */
+  const g=f===1||h==null?0:H3X.kn*(f===5?.26:f===4?.2:.14)*Math.max(-1,Math.min(1,(h-.36)/.55));return fr.at(b[0]+h3Spread(f,a),b[1],b[2]+g)}
 /* ---------- inverse kinematics ---------- */
 function h3Finger(f,M,T,fr){const v=vsub(T,M),hu=v.x,hd=v.y;let ang=Math.atan2(hu,hd),abd=ang-fr.yaw;while(abd>Math.PI)abd-=2*Math.PI;while(abd<-Math.PI)abd+=2*Math.PI;
-  const lim=f===5?.42:f===2?.36:.3;abd=Math.max(-lim,Math.min(lim,abd));const pa=fr.yaw+abd,e=v3(Math.sin(pa),Math.cos(pa),0);
+  const ab=H3AB[f];abd=Math.max(ab[0],Math.min(ab[1],abd*fr.s))*fr.s;const pa=fr.yaw+abd,e=v3(Math.sin(pa),Math.cos(pa),0);
   const a=hu*e.x+hd*e.y,b=v.z,dist=Math.hypot(a,b);const tab=H3S[f];let row;
   if(dist>=tab[0].r)row=tab[0];else if(dist<=tab[64].r)row=tab[64];else{let i=0;while(i<64&&tab[i+1].r>dist)i++;const r0=tab[i],r1=tab[i+1],k=(dist-r0.r)/(r1.r-r0.r);row={a:r0.a+(r1.a-r0.a)*k,ang:r0.ang+(r1.ang-r0.ang)*k}}
-  let t1=row.ang-Math.atan2(b,a);t1=Math.max(-.5,Math.min(1.45,t1));const t2=row.a,t3=t2*.68,L=HB.len[f];
+  let t1=row.ang-Math.atan2(b,a);t1=Math.max(-.5,Math.min(1.45,t1));const t2=row.a,t3=t2*H3C.DIP,L=HB.len[f];
   const dir=th=>vadd(vmul(e,Math.cos(th)),v3(0,0,-Math.sin(th)));const J1=M,J2=vadd(J1,vmul(dir(t1),L[0])),J3=vadd(J2,vmul(dir(t1+t2),L[1])),J4=vadd(J3,vmul(dir(t1+t2+t3),L[2]));
   return [J1,J2,J3,J4]}
-function h3Thumb(C,T,fr){const L=HB.len[1],s=fr.s;let md=vnorm(vadd(vnorm(vsub(T,C)),vadd(vmul(fr.F,.12),v3(-fr.R.x*s*.12,-fr.R.y*s*.12,-.22))));let M=vadd(C,vmul(md,L[0]));
-  let ax=vsub(T,M),d=vlen(ax);const tot=L[1]+L[2]-.02;if(d>tot){M=vadd(M,vmul(vnorm(ax),Math.min(d-tot,.9)));ax=vsub(T,M);d=vlen(ax)}
-  if(d>tot){T=vadd(M,vmul(vnorm(ax),tot));ax=vsub(T,M);d=tot}
-  /* the thumb's last joint bends a little toward the fingers, so its tip lies along the keys like theirs */
-  const an=vnorm(ax),pole=vnorm(vadd(v3(0,0,.55),vadd(vmul(fr.R,s*.85),vmul(fr.F,-.25)))),pp=vnorm(vsub(pole,vmul(an,vdot(pole,an))));
-  const ca=Math.max(-1,Math.min(1,(L[1]*L[1]+d*d-L[2]*L[2])/(2*L[1]*Math.max(d,1e-4)))),sa=Math.sqrt(1-ca*ca);const I=vadd(M,vadd(vmul(an,L[1]*ca),vmul(pp,L[1]*sa)));
+/* the thumb: almost straight when it reaches out, bowed when it is near; it gives up to an eighth in a stretch (loose joint at its root) */
+function h3Thumb(C,T,fr){const Q=HB.len[1],sum=Q[0]+Q[1]+Q[2],X=vmul(fr.R,fr.s);let v=vsub(T,C),D=vlen(v);const st=Math.max(.93,Math.min(1.12,D/(sum*.985))),L=Q.map(x=>x*st),mx=sum*st*.999;
+  if(D>mx){T=vadd(C,vmul(v,mx/D));D=mx;v=vsub(T,C)}D=Math.max(D,.4);const an=vnorm(v),tot=L[1]+L[2],ort=(p,a)=>vnorm(vsub(p,vmul(a,vdot(p,a))));
+  let dd=tot*(.9+.09*sstep((D/(sum*st)-.62)/.33));dd=Math.min(D+L[0]-.002,Math.max(dd,D-L[0]+.002,L[0]-D+.002));dd=Math.min(dd,tot-.001);
+  /* flexed, its joints stand out to the side and a little back (never in under the index finger) */
+  const out=vadd(vmul(X,-.65),vadd(vmul(fr.F,-.1),v3(0,0,.85))),p1=ort(out,an),a=(L[0]*L[0]-dd*dd+D*D)/(2*D),h=Math.sqrt(Math.max(0,L[0]*L[0]-a*a)),M=vadd(C,vadd(vmul(an,a),vmul(p1,h)));
+  const ax=vnorm(vsub(T,M)),p2=ort(vadd(vmul(X,-.5),v3(0,0,.5)),ax),ca=Math.max(-1,Math.min(1,(L[1]*L[1]+dd*dd-L[2]*L[2])/(2*L[1]*dd))),sa=Math.sqrt(1-ca*ca),I=vadd(M,vadd(vmul(ax,L[1]*ca),vmul(p2,L[1]*sa)));
   return [C,M,I,T]}
 /* ---------- drawing ---------- */
 const SKC={alb:[236,192,160],sh:[150,88,66],hi:[255,232,214],rim:[196,112,92],nail:[238,196,182],nailTip:[246,226,214]};
@@ -3485,7 +3701,7 @@ function h3PalmPath(c,cam,fr,thumb){const s=fr.s;const P=q=>cam.P(fr.at(q[0],q[1
   else pts.push(P([-1.78,-2.5,-.3]),P([-1.8,-1.25,-.22]));
   c.beginPath();const n=pts.length;for(let i=0;i<n;i++){const p0=pts[(i-1+n)%n],p1=pts[i],p2=pts[(i+1)%n],p3=pts[(i+2)%n];if(i===0)c.moveTo(p1.x,p1.y);c.bezierCurveTo(p1.x+(p2.x-p0.x)/6,p1.y+(p2.y-p0.y)/6,p2.x-(p3.x-p1.x)/6,p2.y-(p3.y-p1.y)/6,p2.x,p2.y)}c.closePath();return pts}
 function h3DrawHand(c,cam,fr,J,thumb,info,hand,shadow){const s=fr.s;const col=SKC.alb;
-  const elbow=vadd(fr.at(...HB.wrist),v3(s*2.6,-9,1.2)),wr=fr.at(...HB.wrist);
+  const wr=fr.at(...HB.wrist),elbow=vadd(wr,v3(-Math.sin(fr.arm)*9.4,-Math.cos(fr.arm)*9.4,.5));
   if(!shadow){/* forearm */h3Cap(c,cam,vadd(wr,v3(0,0,-.05)),vmix(wr,elbow,.75),1.22,1.5,col)}
   /* thumb (under the palm edge) */
   const tr=HB.rad[1];h3Cap(c,cam,thumb[0],thumb[1],tr[0]*1.15,tr[1]*1.08,col,shadow?{shadow:1}:{line:'rgba(120,62,44,.28)'});h3Cap(c,cam,thumb[1],thumb[2],tr[1],tr[2],col,shadow?{shadow:1}:{line:'rgba(120,62,44,.28)'});h3Cap(c,cam,thumb[2],thumb[3],tr[2],tr[3],col,shadow?{shadow:1}:{line:'rgba(120,62,44,.28)'});
@@ -3518,49 +3734,141 @@ function h3DrawHand(c,cam,fr,J,thumb,info,hand,shadow){const s=fr.s;const col=SK
     const a=I.on?1:I.soon<.35?Math.max(0,1-I.soon/.35)*.55:0;if(a>.02){c.save();c.globalAlpha=a;c.strokeStyle=colH;c.lineWidth=Math.max(2,cam.ww*.07);c.shadowColor=colH;c.shadowBlur=cam.ww*.35;c.beginPath();c.arc(P.x,P.y,rr*1.25,0,6.2832);c.stroke();c.restore()}
     if(a>.2){c.save();c.globalAlpha=Math.min(1,a*1.3);const fs=Math.max(9*G.sc,cam.ww*.32);const base=f===1?thumb[2]:J[f][2],B=cam.P(base),tx=B.x+(P.x-B.x)*.1,ty=B.y+(P.y-B.y)*.1;
       c.fillStyle=I.on?colH:'rgba(40,24,16,.62)';c.beginPath();c.arc(tx,ty,fs*.62,0,6.2832);c.fill();c.font=`800 ${fs}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(f,tx,ty+fs*.04);c.restore()}}}
-/* ---------- free play: no song, follow the keys you hold ---------- */
-function h3LiveState(hand,dt){const st=currentHand(hand);let L=H3.live[hand];const s=hand==='R'?1:-1;if(!st){if(L){L.idle=(L.idle||0)+dt;for(let f=1;f<=5;f++){const F=L.f[f];if(F){F.on=0;F.p+=(0-F.p)*Math.min(1,dt*14)}}}return L&&L.idle<4?L:null}
-  const tg=st.tg;let su=0,k=0;for(let f=1;f<=5;f++)if(tg[f].on){const r=f===1?HB.rest[1][0]+HB.mcp[2][0]:HB.mcp[f][0]+HB.rest[f][0];su+=WU[tg[f].m]-s*r;k++}
-  const u=k?su/k:(L?L.u:WU[hand==='R'?64:52]);if(!L){L={u,vu:0,f:{}};H3.live[hand]=L}L.idle=0;const w=1-Math.pow(.0009,dt);L.vu+=((u-L.u)*120-L.vu*22)*dt;L.u+=L.vu*dt;
-  for(let f=1;f<=5;f++){const F=L.f[f]||(L.f[f]={p:0,m:tg[f].m});const on=tg[f].on?1:0;F.p+=(on-F.p)*Math.min(1,dt*(on?40:14));F.m=tg[f].m;F.on=on}return L}
+/* ---------- free play: no song, follow the keys as they are played ----------
+   The same plan and motion as for songs, made again at every key: the last notes really played, then a guess at the next few. The guess
+   comes from what was just played (most music repeats: a broken chord going round, a pattern moving on), so the hand can stay where it is
+   needed and get ready, as a player's does. A guess only shapes the hand and picks the finger; a finger goes down only on a real key.
+   When the plan changes, the drawn hand flows from where it was into the new plan over a few hundredths of a second (no jumps). */
+const LIVEH={L:null,R:null};
+const liveNew=()=>({groups:[],open:new Map(),P:null,until:0,gh:1e9,X:null,e:null,te:0,a:0,ver:0});
+function liveSync(hand){const now=T();let H=LIVEH[hand];if(!H||(H.groups.length&&H.groups[H.groups.length-1].t>now+1))H=LIVEH[hand]=liveNew();let ch=false;const cur=new Map();
+  for(const [m,n] of live)if(liveHand(m,n)===hand)cur.set(m,n);
+  for(const [m,o] of H.open)if(cur.get(m)!==o.src){if(live.get(m)===o.src){/* the key turned out to be the other hand's: this hand never played it */const g=H.groups.find(g=>g.n.includes(o.n));if(g){g.n=g.n.filter(n=>n!==o.n);g.use=null;if(!g.n.length)H.groups=H.groups.filter(x=>x!==g)}H.open.delete(m);ch=true;continue}o.n.d=Math.max(.05,(o.src.t1||now)-o.n.t);o.n.up=1;H.open.delete(m);ch=true}
+  const add=[...cur].filter(([m])=>!H.open.has(m)).sort((a,b)=>a[1].t0-b[1].t0||a[0]-b[0]);
+  for(const [m,src] of add){const n={m,t:src.t0,d:.3,h:hand};let g=H.groups[H.groups.length-1];
+    if(!g||n.t-g.t>=.05)H.groups.push(g={t:n.t,n:[]});else g.n.forEach(q=>{if(!q.up||n.t-g.t<.05)delete q.f});/* keys within 0.05 s are one chord, fingered together */
+    g.n.push(n);H.open.set(m,{n,src});ch=true;H.add=1}
+  if(H.groups.length>160)H.groups.splice(0,60);
+  if(!H.groups.length)return H;
+  if(ch||now>H.until||!H.P||Math.abs(H.P.k-G.kbH/G.ww)>.07)livePlan(hand,H,now);return H}
+const liveSig=g=>g.sig&&g.sigN===g.n.length?g.sig:(g.sigN=g.n.length,g.sig=g.n.map(n=>n.m).sort((a,b)=>a-b).join(','));
+/* what comes next, going by what was just played: the longest stretch before now that ends the way things stand, and what followed it */
+function liveGuess(gs){const n=gs.length,out=[];if(n<2)return out;let bl=0,bi=-1;const from=Math.max(0,n-140);
+  for(let i=n-2;i>=from;i--){let l=0;while(l<8&&i-l>=from&&liveSig(gs[i-l])===liveSig(gs[n-1-l]))l++;if(l>bl){bl=l;bi=i;if(l===8)break}}
+  if(bl<2&&!(bl===1&&n>=4&&n-1-bi<=4)){/* nothing like it before: a line of single notes moving by steps is taken to go on the same way */
+    const a=gs[n-1],b=gs[n-2],c=gs[n-3]||{n:[]};if(a.n.length>1||b.n.length>1||a.t-b.t>1.2)return out;const d=a.n[0].m-b.n[0].m,e=c.n.length===1&&b.t-c.t<1.2?b.n[0].m-c.n[0].m:0;
+    if(!d||Math.abs(d)>4||(n>2&&b.t-c.t<1.2&&(e*d<=0||Math.abs(e)>4)))return out;
+    /* in the key being played in: the major scale that holds most of the last notes */
+    const pc=new Set();for(let i=Math.max(0,n-16);i<n;i++)gs[i].n.forEach(q=>pc.add(q.m%12));let bk=0,bc=-1;for(const k of [0,7,5,2,10,9,3,4,8,11,1,6]){let c2=0;for(const x of pc)if([0,2,4,5,7,9,11].includes((x-k+12)%12))c2++;if(c2>bc){bc=c2;bk=k}}
+    let m=a.n[0].m,t=a.t;const gap=Math.max(.12,a.t-b.t),st=d>0?1:-1;for(let i=0;i<7;i++){do m+=st;while(![0,2,4,5,7,9,11].includes((m-bk+120)%12));t+=gap;if(m<22||m>107)break;out.push({t,ps:[m]})}return out}
+  let t=gs[n-1].t;for(let j=bi+1;j<n&&out.length<5;j++){const gap=Math.max(.08,Math.min(1.5,gs[j].t-gs[j-1].t));t+=gap;out.push({t,ps:gs[j].n.map(q=>q.m)})}
+  return out}
+function livePlan(hand,H,now){const all=H.groups,last=all[all.length-1];let k0=Math.max(0,all.length-12);while(k0<all.length-1&&all[k0].t<last.t-6)k0++;
+  /* keys still down keep a finger for as long as they are down */
+  for(const o of H.open.values())o.n.d=Math.max(.3,now-o.n.t+.3);H.until=H.open.size?now+.15:1e9;
+  let gu=now-last.t>1.6?[]:liveGuess(all);
+  /* late guesses wait: the hand stays ready and does not run on ahead of the player */
+  if(gu.length){const late=now+.2-gu[0].t;if(late>0)gu.forEach(g=>g.t+=late);H.until=Math.min(H.until,Math.max(now+.05,gu[0].t-.1))}
+  const real=all.slice(k0),ghosts=gu.map(g=>({t:g.t,n:g.ps.map(m=>({m,t:g.t,d:.15,h:hand,gh:1}))}));
+  if(H.add){H.add=0;const s=hand==='R'?1:-1,holding=[];
+    for(const g of real)if(g!==last)for(const n of g.n)if(H.open.has(n.m)&&H.open.get(n.m).n===n)holding.push(n);
+    /* a finger holding a key is not free, and fingers do not cross the ones that hold (the thumb may) */
+    last.bias=(ps,fs)=>{let c=0;for(const q of holding){if(!q.f)continue;for(let i=0;i<ps.length;i++){if(ps[i]===q.m)continue;const f=fs[i];if(f===q.f){c+=9;continue}
+      const d=(ps[i]-q.m)*s;if(d*(f-q.f)<0)c+=f===1||q.f===1?2.5:7;else c+=Math.max(0,Math.abs(d)-mx(f,q.f))*1.2}}return c};
+    /* one key after another in a tune: a new key takes a new finger, also when the last key was let go first (never the same finger hopping along) */
+    {const pg=real[real.length-2];if(pg&&pg.n.length===1&&last.n.length===1&&pg.n[0].f&&last.t-pg.t<1.5&&pg.n[0].m!==last.n[0].m){const pf=pg.n[0].f,far=Math.abs(pg.n[0].m-last.n[0].m)>5;if(!far){const up=(last.n[0].m-pg.n[0].m)*s;/* and the thumb passes the 3rd or 4th finger, not the 2nd (no 1-2-1-2) */
+      last.bias=(b=>(ps,fs)=>b(ps,fs)+(fs[0]===pf?6:0)+((pf===2&&fs[0]===1&&up>0)||(pf===1&&fs[0]===2&&up<0)?2.2:0))(last.bias)}}}
+    /* from the little finger inward by less than an octave: the thumb is kept for what may come beyond (5-2-1, not 5-1 and a jump) */
+    {const pg=real[real.length-2];if(pg&&pg.n.length===1&&last.n.length===1&&+pg.n[0].f===5&&last.t-pg.t<1.5&&(pg.n[0].m-last.n[0].m)*s>0&&Math.abs(WU[pg.n[0].m]-WU[last.n[0].m])<6)last.bias=(b=>(ps,fs)=>b(ps,fs)+(fs[0]===1?1.4:0))(last.bias)}
+    /* nothing before it to go by: a low note is likelier the little finger of the left hand, a tune starts on any finger */
+    if(!gu.length&&(all.length<2||last.t-all[all.length-2].t>2))last.bias=(b=>(ps,fs)=>b(ps,fs)+(ps.length===1?(hand==='L'?[.5,.35,.3,.12,0]:[.1,.05,0,.2,.35])[fs[0]-1]:0))(last.bias);
+    /* the key that was expected: the finger already waiting over it plays it */
+    {const w=H.gf&&H.gf[0];if(w&&liveSig(w)===liveSig(last)){const want=w.n.slice().sort((a,b)=>a.m-b.m).map(n=>n.f);if(want.every(Boolean))last.bias=(b=>(ps,fs)=>b(ps,fs)+(fs.every((f,i)=>f===want[i])?0:1.6))(last.bias)}}
+    fingerGroups([...real,...ghosts],hand);last.bias=null;H.gf=ghosts}
+  /* fingers of the guess carry over while nothing new has been played */
+  else if(ghosts.length)ghosts.forEach((g,i)=>{const o=H.gf&&H.gf[i];if(o&&liveSig(o)===liveSig(g)){g.y=o.y;g.n.forEach((n,k)=>{const q=o.n.find(x=>x.m===n.m);n.f=q&&q.f})}});
+  const gl=ghosts.filter(g=>g.n.some(n=>n.f));const src=[...real,...gl];src.forEach(g=>{if(!g.use)g.use=g.n;g.n.sort((a,b)=>a.m-b.m);if(g.use.length!==Math.min(5,g.n.length))g.use=g.n.slice(0,5)});
+  H.P=h3Build(src,hand);H.gh=gl.length?gl[0].t:1e9;H.ver++}
+/* the fingers on the keys being held (also used by the other hand styles) */
+function liveFingers(hand,held){const H=liveSync(hand),out=held.map(m=>{const o=H.open.get(m);return o&&+o.n.f||0});
+  /* every key has a finger, each finger once, whatever happened (more than five keys, say) */
+  const used=new Set();for(let i=0;i<out.length;i++){if(out[i]&&used.has(out[i]))out[i]=0;if(out[i])used.add(out[i])}
+  for(let i=0;i<out.length;i++)if(!out[i]){const free=[1,2,3,4,5].filter(f=>!used.has(f)),f=hand==='R'?free[Math.min(i,free.length-1)]:free[Math.max(0,free.length-1-i)];out[i]=f||1;used.add(out[i])}
+  return out}
 /* ---------- the real hand: a skinned 3D mesh drawn with WebGL ----------
    Mesh: WebXR Input Profiles "generic-hand", © 2019 Amazon, MIT License ("Permission is hereby granted, free of charge, to any person obtaining a copy
    of this software ... THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND."). Bones are posed from the motion above; skin is lit in the shader. */
 const H3G={ok:null,gl:null,cv:null,prog:null,loc:{},n:0,B:null,idx:null};
-const H3VS=`attribute vec3 aP;attribute vec3 aN;attribute vec4 aJ;attribute vec4 aW;attribute vec4 aK;uniform mat4 uB[25];uniform mat4 uH;uniform mat4 uP;varying vec3 vN;varying vec4 vK;
-void main(){mat4 S=aW.x*uB[int(aJ.x)]+aW.y*uB[int(aJ.y)]+aW.z*uB[int(aJ.z)]+aW.w*uB[int(aJ.w)];vec4 w=uH*(S*vec4(aP,1.0));vN=normalize(mat3(uH)*(mat3(S)*aN));vK=aK;gl_Position=uP*w;}`;
+const H3VS=`attribute vec3 aP;attribute vec3 aN;attribute vec4 aJ;attribute vec4 aW;attribute vec4 aK;uniform mat4 uB[25];uniform mat4 uH;uniform mat4 uP;uniform float uK;varying vec3 vN;varying vec4 vK;varying vec3 vB;
+void main(){mat4 S=aW.x*uB[int(aJ.x)]+aW.y*uB[int(aJ.y)]+aW.z*uB[int(aJ.z)]+aW.w*uB[int(aJ.w)];vec4 w=uH*(S*vec4(aP,1.0));vN=normalize(mat3(uH)*(mat3(S)*aN));vK=aK;vB=vec3(aP.xy/uK,aN.z);gl_Position=uP*w;}`;
 /* skin: soft key light from above-left, a weak fill from the right, sky light from above; light bleeding red where the light turns (skin is translucent);
-   knuckles a little redder, fingertips pinker, nails pale and glossy; the occlusion baked into the mesh darkens the gaps between fingers */
-const H3FS=`precision mediump float;varying vec3 vN;varying vec4 vK;uniform vec3 uL;uniform vec3 uV;uniform float uA;uniform vec3 uS;
-void main(){vec3 N=normalize(vN);float ao=mix(.42,1.,vK.w);float d1=dot(N,uL);float wrap=clamp((d1+.3)/1.3,0.,1.);float d2=clamp(dot(N,normalize(vec3(.65,-.25,.45))),0.,1.);float hemi=.5+.5*N.z;
- vec3 alb=uS;alb=mix(alb,alb*vec3(1.,.8,.76),vK.y*.6);alb=mix(alb,vec3(.96,.74,.68),vK.z*.25);
- vec3 col=alb*(wrap*.8*mix(.7,1.,vK.w)+d2*.1+hemi*.24*ao+.05);col+=vec3(.55,.1,.05)*pow(1.-abs(d1),3.)*.2*ao;
- vec3 H=normalize(uL+uV);float sp=pow(max(dot(N,H),0.),20.)*.07*ao;
+   knuckles a little redder, fingertips pinker, nails pale and glossy; the occlusion baked into the mesh darkens the gaps between fingers.
+   The back of the hand has what shows under real skin (bump, in the hand's own space): a knuckle under each finger with a hollow between them, the
+   tendons running back to the wrist (they stand out when that finger lifts, uT), two faint veins; and creases over the finger joints */
+const H3FS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec3 vN;varying vec4 vK;varying vec3 vB;uniform vec3 uL;uniform vec3 uV;uniform float uA;uniform vec3 uS;uniform vec3 uX;uniform vec3 uY;uniform vec4 uT;
+float bp(vec2 p,vec2 c,float r){vec2 d=(p-c)/r;return exp(-dot(d,d));}
+float ln(vec2 p,vec2 a,vec2 b,float r){vec2 e=b-a;float k=clamp(dot(p-a,e)/dot(e,e),0.,1.);vec2 d=p-a-e*k;return exp(-dot(d,d)/(r*r))*smoothstep(0.,.16,k)*smoothstep(1.,.45,k);}
+float td(vec2 p,vec2 k,vec2 w,float t){return bp(p,k,.4)*(.06-.02*t)+ln(p,k,w,.2)*(.012+.045*max(t,0.));}
+float hh(vec2 p){float h=td(p,vec2(-.93,-.16),vec2(-.16,-3.3),uT.x)+td(p,vec2(0.,-.04),vec2(.05,-3.4),uT.y)+td(p,vec2(.82,-.34),vec2(.3,-3.3),uT.z)+td(p,vec2(1.55,-.8),vec2(.62,-3.2),uT.w);
+ h-=.04*(bp(p,vec2(-.47,.12),.24)+bp(p,vec2(.42,.06),.24)+bp(p,vec2(1.22,-.36),.22));return h+.007*(ln(p,vec2(.44,-.55),vec2(.62,-3.1),.1)+ln(p,vec2(1.2,-1.),vec2(.5,-2.5),.09));}
+float cr(vec2 p,vec2 c,vec2 d,float n){vec2 q=p-c;float a=dot(q,d),b=dot(q,vec2(d.y,-d.x));return exp(-a*a/.026)*exp(-b*b/.09)*(.5+.5*cos(a*n+b*b*3.));}
+void main(){vec3 N=normalize(vN);vec2 p=vB.xy;float bk=smoothstep(.15,.6,vB.z);
+ if(bk>0.&&p.y<.9&&p.y>-3.7){float e=.05,h0=hh(p);vec2 g=vec2(hh(p+vec2(e,0.))-h0,hh(p+vec2(0.,e))-h0)/e;N=normalize(N-(g.x*uX+g.y*uY)*bk);}
+ float cs=0.;if(bk>0.&&p.y>.2){cs=max(max(cr(p,vec2(-.86,1.8),vec2(.03,1.),38.),cr(p,vec2(.19,1.99),vec2(.1,.995),38.)),max(cr(p,vec2(1.21,1.49),vec2(.21,.977),38.),cr(p,vec2(1.88,.68),vec2(.24,.97),42.)));
+  cs=max(cs,.7*max(max(cr(p,vec2(-.81,2.84),vec2(.05,1.),46.),cr(p,vec2(.32,3.15),vec2(.13,.99),46.)),max(cr(p,vec2(1.49,2.57),vec2(.2,.98),46.),cr(p,vec2(2.16,1.49),vec2(.24,.97),50.))));cs*=bk*(1.-vK.x);}
+ float ao=mix(.42,1.,vK.w);float d1=dot(N,uL);float wrap=clamp((d1+.3)/1.3,0.,1.);float d2=clamp(dot(N,normalize(vec3(.65,-.25,.45))),0.,1.);float hemi=.5+.5*N.z;
+ vec3 alb=uS;alb=mix(alb,alb*vec3(1.,.8,.76),vK.y*.6);alb=mix(alb,vec3(.96,.74,.68),vK.z*.25);alb*=1.-cs*vec3(.08,.14,.15);
+ alb*=1.+.02*sin(p.x*5.1+p.y*2.3)*sin(p.y*4.3-p.x*1.7);
+ vec3 col=alb*(wrap*.84*mix(.7,1.,vK.w)+d2*.1+hemi*.2*ao+.04);col+=vec3(.55,.1,.05)*pow(1.-abs(d1),3.)*.2*ao;
+ vec3 H=normalize(uL+uV);float sp=pow(max(dot(N,H),0.),20.)*.08*ao;
  col=mix(col,vec3(.98,.88,.86)*(.48+.58*wrap),vK.x*.85);sp+=vK.x*pow(max(dot(N,H),0.),60.)*.35;
- float rim=pow(1.-max(dot(N,uV),0.),2.4);col=mix(col,col*vec3(.72,.52,.46),rim*.5);
+ float rim=pow(1.-max(dot(N,uV),0.),2.4);col=mix(col,col*vec3(.78,.6,.54),rim*.38);
  gl_FragColor=vec4((col+sp)*uA,uA);}`;
+/* how much of the forearm's turn the skin takes, going up the arm from the hand */
+const h3Bend=y=>sstep((-2.5-y)/3);
+/* the wrist and forearm at y: middle and half widths [across, up] (measured: wrist 6 × 4 cm, a hand's length up 8 × 6.5 cm) */
+const h3Arm=y=>{const q=-y,a=sstep((q-3.2)/1.6),b=sstep((q-4.6)/7);return {x:.17-.05*a,z:.1-.03*q*b,rx:1.27-.07*a+.52*b,rz:.8+.02*a+.42*b}};
+function h3Skin(pos,nrm,jn,wt,att,ix,nv){const YC=-3.15,keep=[];for(let i=0;i<ix.length;i+=3)if(pos[ix[i]*3+1]>YC&&pos[ix[i+1]*3+1]>YC&&pos[ix[i+2]*3+1]>YC)keep.push(ix[i],ix[i+1],ix[i+2]);
+  /* the open edge, once round */
+  const key=v=>Math.round(pos[v*3]*2e3)+','+Math.round(pos[v*3+1]*2e3)+','+Math.round(pos[v*3+2]*2e3),id=new Map(),rep=v=>{const k=key(v);if(!id.has(k))id.set(k,v);return id.get(k)};
+  const E=new Map();for(let i=0;i<keep.length;i+=3)for(let k=0;k<3;k++){const a=rep(keep[i+k]),b=rep(keep[i+(k+1)%3]);if(E.has(b+'_'+a))E.delete(b+'_'+a);else E.set(a+'_'+b,[a,b])}
+  const nx=new Map();for(const [a,b] of E.values())if(pos[a*3+1]<YC+.9)nx.set(a,b);let best=[];const seen=new Set();for(const a0 of nx.keys()){if(seen.has(a0))continue;const l=[];let v=a0;while(v!=null&&!seen.has(v)){seen.add(v);l.push(v);v=nx.get(v)}if(l.length>best.length)best=l}
+  const M=best.length,NR=22,P=Array.from(pos),N=Array.from(nrm),J=Array.from(jn),Wt=Array.from(wt),K=Array.from(att),F=keep.slice();
+  /* the skin near the wrist belongs to the wrist alone, then more and more to the forearm */
+  for(let i=0;i<nv;i++){const y=pos[i*3+1],a=sstep((-1.75-y)/1.4),b=h3Bend(y);if(a>0){let q=[0,1,2,3].map(k=>[J[i*4+k],Wt[i*4+k]*(1-a)]);q.sort((x,z)=>z[1]-x[1]);q=[q[0],q[1],[0,255*a],[4,0]];const t=q.reduce((x,z)=>x+z[1],0)||1;q.forEach((z,k)=>{J[i*4+k]=z[0];Wt[i*4+k]=z[1]/t*255})}
+    if(b>0){let k=[0,1,2,3].find(k=>J[i*4+k]===4);if(k==null){k=[0,1,2,3].sort((x,z)=>Wt[i*4+x]-Wt[i*4+z])[0];J[i*4+k]=4;Wt[i*4+k]=0}for(let z=0;z<4;z++)Wt[i*4+z]*=1-b;Wt[i*4+k]+=255*b}
+    let u=0;for(let k=0;k<4;k++){Wt[i*4+k]=Math.round(Wt[i*4+k]);u+=Wt[i*4+k]}let m=0;for(let k=1;k<4;k++)if(Wt[i*4+k]>Wt[i*4+m])m=k;Wt[i*4+m]+=255-u}
+  /* rings down the arm: from the shape of the cut to an even oval */
+  const c0=h3Arm(YC),th=best.map(v=>Math.atan2((pos[v*3+2]-c0.z)/c0.rz,(pos[v*3]-c0.x)/c0.rx));let prev=best;const ring=[best.map(v=>[pos[v*3],pos[v*3+1],pos[v*3+2]])],idx=[best];
+  const th0=th[0],dir=(()=>{let s=0;for(let i=0;i<M;i++){let d=th[(i+1)%M]-th[i];while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;s+=d}return s>0?1:-1})();
+  for(let r=1;r<=NR;r++){const f=Math.pow(r/NR,1.35),yr=YC-.05-8.3*f,g=sstep((YC-yr)/1.5),S=h3Arm(yr),row=[],id2=[];for(let i=0;i<M;i++){let a=th[i],e=th0+dir*i/M*2*Math.PI,d=e-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;a+=d*g;const v=best[i],h=YC-yr,x0=pos[v*3]+(S.x-c0.x),y0=pos[v*3+1]-h,z0=pos[v*3+2]+(S.z-c0.z),x1=S.x+S.rx*Math.cos(a),z1=S.z+S.rz*Math.sin(a);
+      row.push([x0+(x1-x0)*g,y0+(yr-y0)*g,z0+(z1-z0)*g]);id2.push(P.length/3);P.push(...row[i]);N.push(0,0,0);const b=h3Bend(row[i][1]),w4=Math.round(255*b);J.push(0,4,0,0);Wt.push(255-w4,w4,0,0);K.push(0,0,0,255)}
+    for(let i=0;i<M;i++){const k=(i+1)%M;F.push(prev[i],id2[i],prev[k],prev[k],id2[i],id2[k])}ring.push(row);idx.push(id2);prev=id2}
+  /* normals of the arm from its own shape; at the cut the hand's normals stay and the first rings lean toward them */
+  for(let r=1;r<=NR;r++)for(let i=0;i<M;i++){const A=ring[r][(i+1)%M],B=ring[r][(i+M-1)%M],U=ring[r-1][i],D=ring[Math.min(NR,r+1)][i],a=[A[0]-B[0],A[1]-B[1],A[2]-B[2]],b=[U[0]-D[0],U[1]-D[1],U[2]-D[2]];let n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];const S=h3Arm(ring[r][i][1]),o=n[0]*(ring[r][i][0]-S.x)+n[2]*(ring[r][i][2]-S.z)<0?-1:1,l=Math.hypot(...n)||1;n=n.map(x=>x/l*o);
+      const v=best[i],q=Math.max(0,1-r/6)*.85;for(let k=0;k<3;k++)n[k]+=(nrm[v*3+k]/127-n[k])*q;const l2=Math.hypot(...n)||1;for(let k=0;k<3;k++)N[idx[r][i]*3+k]=Math.round(n[k]/l2*127)}
+  return {pos:new Float32Array(P),nrm:new Int8Array(N),jn:new Uint8Array(J),wt:new Uint8Array(Wt),att:new Uint8Array(K),ix:new Uint16Array(F)}}
+const h3Bind=()=>HANDMESH.names.map(n=>v3(...h3J(n)));
+function h3Mesh(){const gl=H3G.gl,put=(b,raw)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,raw.map((v,i)=>v*H3SC[i%3]*H3K),gl.STATIC_DRAW)};put(H3G.loc.aP.b,H3G.raw);H3G.B=h3Bind()}
 function h3GLInit(){if(H3G.ok!==null)return H3G.ok;H3G.ok=false;try{if(typeof HANDMESH==='undefined')return false;const cv=document.createElement('canvas');const gl=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:true,depth:true});if(!gl)return false;
   const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
   const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,H3VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,H3FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
   const bin=atob(HANDMESH.b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const nv=HANDMESH.nv,ni=HANDMESH.ni;let o=0;
-  const take=(n)=>{const a=u8.slice(o,o+n);o+=n;return a};const pos=new Float32Array(take(nv*12).buffer);/* the rounded end of the hand at the wrist is drawn in a little, so it stays inside the forearm */for(let i=0;i<nv;i++){const y=pos[i*3+1];if(y<-3.55){const k=Math.min(1,(-3.55-y)/.45),q=1-.14*k;pos[i*3]=.13+(pos[i*3]-.13)*q;pos[i*3+2]=.1+(pos[i*3+2]-.1+.02*k)*q}}const nrm=take(nv*3),jn=take(nv*4),wt=take(nv*4),att=take(nv*4),ix=new Uint16Array(take(ni*2).buffer);
+  const take=(n)=>{const a=u8.slice(o,o+n);o+=n;return a};
+  /* the hand of the mesh ends in a rounded stump at the wrist. It is cut off and the skin goes on from the cut as a wrist and a forearm: one
+     surface, no seam. Wrist 2.5 keys wide (6 cm), the forearm 3.4 further up */
+  const W=h3Skin(new Float32Array(take(nv*12).buffer),new Int8Array(take(nv*3).buffer),take(nv*4),take(nv*4),take(nv*4),new Uint16Array(take(ni*2).buffer),nv),raw=W.pos,nrm=W.nrm,jn=W.jn,wt=W.wt,att=W.att,ix=W.ix,pos=raw.map(v=>v*H3K);
   const L={};const buf=(data,name,size,type,norm)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);L[name]={b,size,type,norm,at:gl.getAttribLocation(pr,name)}};
-  buf(pos,'aP',3,gl.FLOAT,false);buf(new Int8Array(nrm.buffer),'aN',3,gl.BYTE,true);buf(jn,'aJ',4,gl.UNSIGNED_BYTE,false);buf(wt,'aW',4,gl.UNSIGNED_BYTE,true);buf(att,'aK',4,gl.UNSIGNED_BYTE,true);
+  buf(pos,'aP',3,gl.FLOAT,false);buf(nrm,'aN',3,gl.BYTE,true);buf(jn,'aJ',4,gl.UNSIGNED_BYTE,false);buf(wt,'aW',4,gl.UNSIGNED_BYTE,true);buf(att,'aK',4,gl.UNSIGNED_BYTE,true);
   const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW);
-  for(const u of ['uB','uH','uP','uL','uV','uA','uS'])L[u]=gl.getUniformLocation(pr,u);
-  /* the forearm: a tube in the hand's own space that starts inside the wrist and swallows the end of the hand mesh, so hand and arm are
-     one piece (it used to be a flat shape drawn under the hand, and the rounded end of the hand showed as a disc at the wrist) */
-  {const NS=28,NR=18,fp=[],fn=[],fi=[];const A0=-3.4,ex=2.4,ey=-10.6,ez=-.35;
-    for(let r=0;r<=NR;r++){const k=r/NR,y=A0+(ey-A0)*k,e=Math.min(1,Math.max(0,(A0-y)/.6)),g=Math.min(1,Math.max(0,(-4.2-y)/4.5)),gs=g*g*(3-2*g);
-      const rx=1.1+.11*e+.32*gs,rz=.78+.14*e+.3*gs,cx=.13+ex*Math.pow(k,1.4),cz=.12*e+ez*k;
-      for(let j=0;j<NS;j++){const a=j/NS*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);fp.push(cx+rx*ca,y,cz+rz*sa);const nx=ca/rx,nz=sa/rz,l=Math.hypot(nx,nz);fn.push(Math.round(nx/l*127),0,Math.round(nz/l*127))}}
-    for(let r=0;r<NR;r++)for(let j=0;j<NS;j++){const a=r*NS+j,b=r*NS+(j+1)%NS,c=a+NS,d=b+NS;fi.push(a,c,b,b,c,d)}
-    const nvA=fp.length/3,A={};A.aP=new Float32Array(fp);A.aN=new Int8Array(fn);A.aJ=new Uint8Array(nvA*4);A.aW=new Uint8Array(nvA*4);A.aK=new Uint8Array(nvA*4);
-    for(let i=0;i<nvA;i++){A.aW[i*4]=255;A.aK[i*4+3]=255}
-    const mk=(d)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return b};
-    const arm={n:fi.length,ib:gl.createBuffer()};for(const k of ['aP','aN','aJ','aW','aK'])arm[k]=mk(A[k]);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,arm.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(fi),gl.STATIC_DRAW);L.arm=arm}
-  /* bind positions of the 25 joints */const B=HANDMESH.names.map(n=>{const q=HANDMESH.joints[n];return v3(q[0],q[1],q[2])});
-  Object.assign(H3G,{ok:true,gl,cv,prog:pr,loc:L,n:ni,ib,B,idx:Object.fromEntries(HANDMESH.names.map((n,i)=>[n,i]))})}catch(e){console.warn('hands: WebGL off',e);H3G.ok=false}return H3G.ok}
+  for(const u of ['uB','uH','uP','uL','uV','uA','uS','uX','uY','uT','uK'])L[u]=gl.getUniformLocation(pr,u);
+  /* bind positions of the 25 joints */const B=h3Bind();
+  H3.gl=1;Object.assign(H3G,{raw,ok:true,gl,cv,prog:pr,loc:L,n:ix.length,ib,B,idx:Object.fromEntries(HANDMESH.names.map((n,i)=>[n,i]))})}catch(e){console.warn('hands: WebGL off',e);H3G.ok=false}return H3G.ok}
 /* rotation taking unit a to unit b (smallest turn), as 3×3 rows */
 function h3RotTo(a,b){const v=vcross(a,b),c=vdot(a,b);if(c<-.9999){const p=Math.abs(a.x)<.9?v3(1,0,0):v3(0,1,0),ax=vnorm(vcross(a,p));return [[2*ax.x*ax.x-1,2*ax.x*ax.y,2*ax.x*ax.z],[2*ax.y*ax.x,2*ax.y*ax.y-1,2*ax.y*ax.z],[2*ax.z*ax.x,2*ax.z*ax.y,2*ax.z*ax.z-1]]}
   const k=1/(1+c);return [[v.x*v.x*k+c,v.x*v.y*k-v.z,v.x*v.z*k+v.y],[v.y*v.x*k+v.z,v.y*v.y*k+c,v.y*v.z*k-v.x],[v.z*v.x*k-v.y,v.z*v.y*k+v.x,v.z*v.z*k+c]]}
@@ -3575,21 +3883,25 @@ function h3Bones(fr,J,thumb){const G3=H3G,B=G3.B,I=G3.idx,out=new Float32Array(2
       if(twist&&twist[k])R=m3mul(h3AxisRot(d1,twist[k]),R);put(a,R,pts[k]);if(k===names.length-2)put(b,R,pts[k+1])}};
   [['index',2],['middle',3],['ring',4],['pinky',5]].forEach(([n,f])=>chain([n+'-finger-phalanx-proximal',n+'-finger-phalanx-intermediate',n+'-finger-phalanx-distal',n+'-finger-tip'],J[f].map(loc)));
   chain(['thumb-metacarpal','thumb-phalanx-proximal','thumb-phalanx-distal','thumb-tip'],thumb.map(loc),[-.55,-.15,0]);
+  /* the bones of the palm point to their knuckles, wherever these have gone: the back of the hand gives with the fingers */
+  [['index',2],['middle',3],['ring',4],['pinky',5]].forEach(([n,f])=>{const a=I[n+'-finger-metacarpal'],b=I[n+'-finger-phalanx-proximal'];put(a,h3RotTo(vnorm(vsub(B[b],B[a])),vnorm(vsub(loc(J[f][0]),B[a]))),B[a])});
+  /* the forearm turns about the wrist */
+  {const A=v3(Math.sin(fr.arm),Math.cos(fr.arm),0),W=v3(...HB.wrist),Q=h3RotTo(v3(0,1,0),vnorm(v3(vdot(A,fr.R)*fr.s,vdot(A,fr.F),vdot(A,fr.Z)))),b=B[4];put(4,Q,vadd(W,m3v(Q,vsub(b,W))))}
   return out}
 function h3GLDraw(cam,draws,y0,hh){const G3=H3G,gl=G3.gl,L=G3.loc;
   /* draw only the box around the hands (much less to fill and copy) */
   let x0=1e9,x1=-1e9,ya=1e9,yb=-1e9;const add=p=>{const q=cam.P(p);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);ya=Math.min(ya,q.y);yb=Math.max(yb,q.y)};
-  for(const D of draws){for(let f=2;f<=5;f++)D.J[f].forEach(add);D.thumb.forEach(add);add(D.fr.at(...HB.wrist));add(D.fr.at(-1.8,-3.9,0));add(D.fr.at(2.4,-3.9,0));add(D.fr.at(1,-8,.8));add(D.fr.at(3.8,-8,.8))}
+  for(const D of draws){for(let f=2;f<=5;f++)D.J[f].forEach(add);D.thumb.forEach(add);add(D.fr.at(...HB.wrist));add(D.fr.at(-1.8,-3.9,0));add(D.fr.at(2.4,-3.9,0));{const w=D.fr.at(...HB.wrist),e=v3(w.x-Math.sin(D.fr.arm)*8,w.y-Math.cos(D.fr.arm)*8,w.z);add(vadd(e,v3(-1.7,0,0)));add(vadd(e,v3(1.7,0,0)))}}
   const pad=cam.ww*1.1;const bx=Math.max(0,Math.floor(x0-pad)),by=Math.max(y0,Math.floor(ya-pad)),bw=Math.max(8,Math.min(CW,Math.ceil(x1+pad))-bx),bh=Math.max(8,Math.min(y0+hh,Math.ceil(yb+pad))-by);
   if(G3.cv.width!==bw||G3.cv.height!==bh){G3.cv.width=bw;G3.cv.height=bh}gl.viewport(0,0,bw,bh);G3.box=[bx,by,bw,bh];gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.useProgram(G3.prog);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  const bindMesh=(arm)=>{for(const k of ['aP','aN','aJ','aW','aK']){const a=L[k];if(a.at<0)continue;gl.bindBuffer(gl.ARRAY_BUFFER,arm?arm[k]:a.b);gl.enableVertexAttribArray(a.at);gl.vertexAttribPointer(a.at,a.size,a.type,a.norm,0,0)}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,arm?arm.ib:G3.ib)};
+  for(const k of ['aP','aN','aJ','aW','aK']){const a=L[k];if(a.at<0)continue;gl.bindBuffer(gl.ARRAY_BUFFER,a.b);gl.enableVertexAttribArray(a.at);gl.vertexAttribPointer(a.at,a.size,a.type,a.norm,0,0)}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,G3.ib);
   /* world (u across, d into the keys, z up; in white keys) → clip: the same camera the keyboard uses */
   const ww=cam.ww,S=H3C.SIN,C=H3C.COS,ZR=40,ox=cam.oX-bx;const P=new Float32Array([2*ww/bw,0,0,0, 0,2*ww*S/bh,C/ZR,0, 0,2*ww*C/bh,-S/ZR,0, 2*ox/bw-1,1-2*(cam.yF-by)/bh,0,1]);
   gl.uniformMatrix4fv(L.uP,false,P);gl.uniform3f(L.uL,LIGHT.x,LIGHT.y,LIGHT.z);gl.uniform3f(L.uV,cam.V.x,cam.V.y,cam.V.z);gl.uniform3f(L.uS,.96,.79,.68);
-  for(const D of draws){const fr=D.fr,s=fr.s;const H=new Float32Array([fr.R.x*s,fr.R.y*s,fr.R.z*s,0, fr.F.x,fr.F.y,fr.F.z,0, 0,0,1,0, fr.O.x,fr.O.y,fr.O.z,1]);gl.uniformMatrix4fv(L.uH,false,H);
-    gl.uniformMatrix4fv(L.uB,false,h3Bones(fr,D.J,D.thumb));gl.uniform1f(L.uA,D.alpha);bindMesh(null);gl.drawElements(gl.TRIANGLES,G3.n,gl.UNSIGNED_SHORT,0);
-    if(L.arm){bindMesh(L.arm);gl.drawElements(gl.TRIANGLES,L.arm.n,gl.UNSIGNED_SHORT,0)}}
+  for(const D of draws){const fr=D.fr,s=fr.s;const H=new Float32Array([fr.R.x*s,fr.R.y*s,fr.R.z*s,0, fr.F.x,fr.F.y,fr.F.z,0, fr.Z.x,fr.Z.y,fr.Z.z,0, fr.O.x,fr.O.y,fr.O.z,1]);gl.uniformMatrix4fv(L.uH,false,H);gl.uniform1f(L.uK,H3K);gl.uniform3f(L.uX,fr.R.x*s,fr.R.y*s,fr.R.z*s);gl.uniform3f(L.uY,fr.F.x,fr.F.y,fr.F.z);
+    {const q=[2,3,4,5].map(f=>Math.max(-1,Math.min(1,((D.info[f].h??.36)-.3)/.6)));gl.uniform4f(L.uT,q[0],q[1],q[2],q[3])}
+    gl.uniformMatrix4fv(L.uB,false,h3Bones(fr,D.J,D.thumb));gl.uniform1f(L.uA,D.alpha);gl.drawElements(gl.TRIANGLES,G3.n,gl.UNSIGNED_SHORT,0);}
   return G3.cv}
 /* the glow and number on playing fingers, over the hands */
 function h3Marks(c,cam,D){const colH=D.hand==='L'?S.c2:S.c1;for(let f=1;f<=5;f++){const I=D.info[f];if(!I)continue;const tip=f===1?D.thumb[3]:D.J[f][3],P=cam.P(vadd(tip,v3(0,0,-HB.pad[f]*.6))),rr=(f===1?HB.rad[1][3]:HB.rad[f][3])*cam.ww;
@@ -3598,21 +3910,41 @@ function h3Marks(c,cam,D){const colH=D.hand==='L'?S.c2:S.c1;for(let f=1;f<=5;f++
       c.fillStyle=I.on?colH:'rgba(40,24,16,.62)';c.beginPath();c.arc(tx,ty,fs*.62,0,6.2832);c.fill();c.font=`800 ${fs}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(f,tx,ty+fs*.04);c.restore()}}}
 /* ---------- main ---------- */
 function h3Layer(key,w,h){let o=H3[key];if(!o){o=H3[key]=document.createElement('canvas')}if(o.width!==w||o.height!==h){o.width=w;o.height=h}return o}
-function drawRealHands(c){const {kbTop,kbH,ww,sc}=G;const cam=h3Cam(),dt=Math.min(HANDS.dt||.016,.05);const songMode=SONG.notes.length>0;const t=SONG.time;
-  const draws=[];
-  ['L','R'].forEach(hand=>{let fr,tips={},info={};
-    let alpha=1;if(songMode){const P=h3Plan(hand);if(!P||!P.kf.length)return;alpha=h3Presence(P,t);if(alpha<=.01)return;const st=h3HandAt(P,t);if(!st)return;fr=h3Frame(hand,st);fr.P=P;
+/* free play: here while you play and a few seconds after, then fades; it comes in quickly when you start again */
+function livePresence(H,t,dt){const last=H.groups[H.groups.length-1];let end=H.open.size?t:-1e9;if(!H.open.size)for(let i=H.groups.length-1;i>=0&&i>=H.groups.length-4;i--)for(const n of H.groups[i].n)end=Math.max(end,n.t+n.d);
+  const want=t-end<=4?1:Math.max(0,1-(t-end-4)/.6);if(t<last.t-.5)return 0;H.a=want<1?want:Math.min(1,H.a+dt/.09);return H.a}
+/* a new plan starts from where the hand is drawn now: the difference is kept and let go smoothly (quicker for a finger that must press) */
+function liveFlow(H,hand,t,fr,tips,info){const KS=['yaw','roll','pit','arm'],X={u:fr.O.x,d:fr.O.y,z:fr.O.z,tips:{},on:{}};for(const k of KS)X[k]=fr[k];for(let f=1;f<=5;f++)X.tips[f]=tips[f];
+  if(H.X&&H.ver!==H.Xver){const o=H.X;H.e={u:o.u-X.u,d:o.d-X.d,z:o.z-X.z,tips:{}};for(const k of KS)H.e[k]=o[k]-X[k];for(let f=1;f<=5;f++)H.e.tips[f]=vsub(o.tips[f],tips[f]);H.te=H.Xt}
+  H.Xver=H.ver;H.Xt=t;const e=H.e;if(e){const x=t-H.te,dec=q=>{const y=x/q;return y>9?0:(1+y)*Math.exp(-y)};const k=dec(H.slow||.03),k2=dec((H.slow||.03)*2);
+    if(k2<.002)H.e=null;else{X.u+=e.u*k;X.d+=e.d*k;X.z+=e.z*k;for(const q of KS)X[q]+=e[q]*k2;for(let f=1;f<=5;f++)X.tips[f]=vadd(tips[f],vmul(e.tips[f],info[f].on?dec(.014):k))}}
+  H.X=X;return {tips:X.tips,fr:h3Set(hand,v3(X.u,X.d,X.z),X,fr.P)}}
+/* where one hand and its fingertips are right now: from the plan in a song, from the keys you hold in free play */
+function h3Pose(hand,dt){const songMode=SONG.notes.length>0;let t=SONG.time,H=null;let fr,tips={},info={};
+    let alpha=1,P;if(songMode){P=h3Plan(hand);if(!P||!P.kf.length)return null;alpha=h3Presence(P,t)*outHands()}
+    else{H=liveSync(hand);P=H.P;if(!P)return null;t=T();alpha=livePresence(H,t,dt)}
+    if(alpha<=.01){if(H){H.X=null;H.e=null}return null}{const st=h3HandAt(P,Math.min(t,H?H.gh-.03:1e9));if(!st)return null;fr=h3Frame(hand,st);fr.P=P;
       for(let f=1;f<=5;f++){const T=h3Tip(P,f,t,fr);tips[f]=T.p;info[f]=T}
+      const ax=v3(Math.cos(fr.yaw)*fr.s,-Math.sin(fr.yaw)*fr.s,0),pos=f=>(tips[f].x-fr.O.x)*ax.x+(tips[f].y-fr.O.y)*ax.y,fx=f=>info[f].on?1:Math.max(info[f].w||0,info[f].lift||0,info[f].rel||0),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+      /* fingers are not independent: the ring finger opens with the little finger, the long ones follow the thumb a little */
+      {const d5=cl(pos(5)-H3REST[5],-.7,1.2),d1=cl(pos(1)-H3REST[1],-1.8,1);const go=(f,x)=>{const q=(1-fx(f))*x;if(q)tips[f]=vadd(tips[f],vmul(ax,q))};go(4,.42*d5+.04*d1);go(3,.17*d5+.08*d1);go(2,.05*d5+.16*d1)}
+      /* next to a finger that goes down the others bend with it; next to one that lifts they come up a little */
+      {const pr=f=>cl((.3-(info[f].h??.4))/.5,0,1),P0={},C={2:[[3,.5]],3:[[2,.45],[4,.6]],4:[[5,.95],[3,.6]],5:[[4,.55]]};for(let f=2;f<=5;f++)P0[f]=pr(f);
+        for(let f=2;f<=5;f++){const a=1-fx(f);if(a<.02)continue;let d=0,u=0;for(const [g,k] of C[f]){d=Math.max(d,P0[g]*k);u=Math.max(u,(info[g].lift||0)*k*.6)}
+          if(d||u)tips[f]=vadd(tips[f],v3(-Math.sin(fr.yaw)*H3X.cl*d*a,-Math.cos(fr.yaw)*H3X.cl*d*a,(u*.22-d*.14)*a))}}
       /* free fingers keep out of the way of playing ones: tips stay in order across the hand, about 3/4 of a key apart */
-      {const ax=v3(fr.R.x*fr.s,fr.R.y*fr.s,0),pos=f=>vdot(tips[f],ax),fx=f=>info[f].on?1:Math.max(info[f].w||0,info[f].lift||0);
-        /* a finger on its way to a key is (almost) fixed; a free one gives way; the push fades in smoothly so nothing jumps */
-        for(let pass=0;pass<3;pass++)for(let f=3;f<=5;f++){const gap=pos(f)-pos(f-1),need=.74;if(gap<need){const sh=need-gap,a=1-fx(f),b=1-fx(f-1),tot=a+b;if(tot<.02)continue;tips[f]=vadd(tips[f],vmul(ax,sh*a/tot));tips[f-1]=vadd(tips[f-1],vmul(ax,-sh*b/tot))}}}
-      /* neighbours move a little with a lifting finger (fingers are not fully independent) */
-      for(let f=2;f<=5;f++){if(info[f].on)continue;let k=0;for(const g of [f-1,f+1])if(g>=2&&g<=5&&info[g].lift>0)k=Math.max(k,info[g].lift*(f+g===9?.32:.18));if(k>0)tips[f]=vadd(tips[f],v3(0,0,k*.4))}}
-    else{const L=h3LiveState(hand,dt);if(!L)return;fr=h3Frame(hand,{u:L.u,d:0,yaw:-(hand==='R'?1:-1)*.06+.011*(L.u-WU[62])});
-      for(let f=1;f<=5;f++){const F=L.f[f],th=f===1,K=h3Key(F.m,th);const rest=h3Rest(f,fr);tips[f]=F.on||F.p>.05?vmix(rest,v3(K.u,K.d,K.z-H3C.TRAVEL*F.p),Math.min(1,F.p*1.6)):rest;info[f]={on:F.on,soon:9}}}
-    const J={};for(let f=2;f<=5;f++)J[f]=h3Finger(f,fr.at(...HB.mcp[f]),vadd(tips[f],v3(0,0,HB.pad[f])),fr);const thumb=h3Thumb(fr.at(...HB.cmc),vadd(tips[1],v3(0,0,HB.pad[1])),fr);
-    draws.push({hand,fr,J,thumb,info,alpha})});
+      /* a finger on its way to a key is (almost) fixed; a free one gives way; the push fades in smoothly so nothing jumps */
+      for(let pass=0;pass<3;pass++)for(let f=3;f<=5;f++){const gap=pos(f)-pos(f-1),need=.74;if(gap<need){const sh=need-gap,a=1-fx(f),b=1-fx(f-1),tot=a+b;if(tot<.02)continue;tips[f]=vadd(tips[f],vmul(ax,sh*a/tot));tips[f-1]=vadd(tips[f-1],vmul(ax,-sh*b/tot))}}}
+    if(H){const F=liveFlow(H,hand,t,fr,tips,info);fr=F.fr;tips=F.tips}
+    else{/* a song: only when its plan is made again (an ending, a new size), or it jumps back a little */const Q=H3.song[hand]||(H3.song[hand]={ver:0,Xver:0,X:null,e:null,P:null,t:0});const now=T(),jump=Math.abs(t-Q.t)>.35;if(P!==Q.P||(jump&&Math.abs(t-Q.t)<3)){Q.P=P;Q.ver++}else if(jump)Q.X=null;if(now-(Q.now||0)>.3)Q.X=null;Q.now=now;Q.t=t;
+      Q.P=P;Q.slow=.055;const F=liveFlow(Q,hand,now,fr,tips,info);fr=F.fr;tips=F.tips;
+      /* leaving the keys at the end: the wrist goes up first and the fingers follow */
+      const up=outLift();if(up>0){const aw=outAway(),O=vadd(fr.O,v3(0,-.35*up-6.5*aw,1.5*up)),f0=fr;fr={...f0,O,at:(a,b,z)=>vadd(O,vadd(vmul(f0.R,a*f0.s),vadd(vmul(f0.F,b),vmul(f0.Z,z))))};for(let f=1;f<=5;f++){info[f].on=0;info[f].soon=9;tips[f]=vadd(tips[f],v3(0,-.35*up-6.5*aw,(H3C.TRAVEL+1.15)*up))}}}
+    const J={};for(let f=2;f<=5;f++)J[f]=h3Finger(f,h3Base(f,tips[f],fr,info[f].h),vadd(tips[f],v3(0,0,HB.pad[f])),fr);const thumb=h3Thumb(h3Base(1,tips[1],fr),vadd(tips[1],v3(0,0,HB.pad[1])),fr);
+    return {hand,fr,J,thumb,info,alpha,tips}}
+function drawRealHands(c){const {kbTop,kbH,ww,sc}=G;const cam=h3Cam(),dt=Math.min(HANDS.dt||.016,.05);
+  const draws=[];
+  ['L','R'].forEach(hand=>{const D=h3Pose(hand,dt);if(D)draws.push(D)});
   if(!draws.length)return;
   /* soft shadows on the keys, drawn small and scaled up (that is the blur): one very soft, one closer */
   const lp=LIGHT,proj=p=>v3(p.x-p.z*lp.x/lp.z*.9,p.y-p.z*lp.y/lp.z*.9,0),scam={...cam,P:p=>cam.P(proj(p))};
@@ -3626,12 +3958,93 @@ function drawRealHands(c){const {kbTop,kbH,ww,sc}=G;const cam=h3Cam(),dt=Math.mi
   const useGL=S.handGL!==false&&h3GLInit();
   if(useGL){oc.setTransform(1,0,0,1,0,0);
     /* the 3D hands and forearms */
-    const gcv=h3GLDraw(cam,draws,y0,hh),b=H3G.box;oc.drawImage(gcv,b[0],b[1]-y0);oc.setTransform(1,0,0,1,0,-y0)}
+    /* a hand that is fading is drawn whole and then faded (faded triangle by triangle, its inside showed through) */
+    const solid=draws.filter(D=>D.alpha>.995),put=(ds,al)=>{const g=h3GLDraw(cam,ds,y0,hh),b=H3G.box;oc.globalAlpha=al;oc.drawImage(g,b[0],b[1]-y0);oc.globalAlpha=1};
+    if(solid.length)put(solid,1);for(const D of draws)if(D.alpha<=.995)put([{...D,alpha:1}],D.alpha);oc.setTransform(1,0,0,1,0,-y0)}
   else draws.forEach(D=>{oc.save();oc.globalAlpha=D.alpha;h3DrawHand(oc,cam,D.fr,D.J,D.thumb,D.info,D.hand,0);oc.restore()});
   const floor=CH-(G.refH||0),f0=Math.min(floor-ww*.5,kbTop+kbH+G.handH*.74),f1=floor;oc.save();oc.globalCompositeOperation='destination-out';const g=oc.createLinearGradient(0,f0,0,f1);/* eased, so the start of the fade doesn't read as a line across the arm */[0,.2,.4,.6,.8,1].forEach(x=>g.addColorStop(x,`rgba(0,0,0,${(x*x*(3-2*x)).toFixed(3)})`));oc.fillStyle=g;oc.fillRect(0,f0,CW,CH-f0+2);oc.restore();
   c.drawImage(o,0,y0);if(useGL)draws.forEach(D=>h3Marks(c,cam,D));
   if(S.handLabels!==false){c.save();c.fillStyle='rgba(255,255,255,.55)';c.font=`600 ${Math.max(11*sc,ww*.36)}px "IBM Plex Sans Arabic",sans-serif`;c.textAlign='center';c.textBaseline='middle';
     draws.forEach(D=>{const p=cam.P(D.fr.at(.3,-2.6,.4));if(p.y<floor-ww*.3){c.globalAlpha=D.alpha;c.fillText(D.hand==='L'?'اليسار':'اليمين',p.x,p.y)}});c.restore()}}
+
+/* ---------- stopping like a player ----------
+   Pressing pause no longer cuts the music like a clip: the piece is brought to an end the way someone at the piano would do it. A place to
+   end is looked for in the next few seconds (the start of a bar, a long note, a chord that sounds at rest), and the way there is played:
+   - rit:    both hands slow down and get softer, and the last chord is laid down and left to ring
+   - melody: the left hand sets one last low note and lets go; the tune goes on alone, slower and slower, and stops on a note at rest
+   - fade:   the tune stops and the accompaniment dies away under it
+   The slowing follows the curve measured in recorded performances (Friberg & Sundberg 1999: like a runner coming to a stop). Then the keys
+   are held, let go, and the pedal comes up slowly. The song waits at the bar it ended on, and starts again gently from there. */
+const OUTN={auto:'عازف حقيقي (ينوّع)',rit:'يبطّي ويختم',melody:'يترك اليسار ويكمّل اللحن',fade:'يخفّ لين يتلاشى',soft:'ناعم وسريع',cut:'فوري'};
+const stopStyle=()=>{const v=store.get('stopStyle',store.get('softStop',true)===false?'cut':'auto');return OUTN[v]?v:'auto'};
+/* the note the piece is at home on: from how often each note is heard (Krumhansl's key profiles) */
+function outTonic(){if(SONG._tonic&&SONG._tonic.n===SONG.notes)return SONG._tonic.k;const h=new Float64Array(12);for(const n of SONG.notes)h[n.m%12]+=Math.min(2,n.d);
+  const M=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],m=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17];let b=-1e9,k=0;for(let t=0;t<12;t++)for(const P of [M,m]){let s=0;for(let i=0;i<12;i++)s+=h[(t+i)%12]*P[i];if(s>b){b=s;k=t}}SONG._tonic={n:SONG.notes,k};return k}
+/* where to end: the best resting place between about one and four seconds on */
+function outPlace(t){const N=SONG.notes,eff=SONG.rate||1,A=t+.9*eff,B=Math.min(t+4.2*eff,SONG.loop&&SONG.B!=null?SONG.B-.05:1e9),ton=outTonic(),M=SONG.meas||[];const G=[];
+  for(let i=SONG.idx;i<N.length&&N[i].t<=B;i++){const g=G[G.length-1];if(g&&N[i].t-g.t<.05)g.n.push(N[i]);else G.push({t:N[i].t,n:[N[i]]})}
+  const near=(x,arr)=>arr.some(b=>Math.abs(b-x)<.07);let best=null;const ds=N.slice(Math.max(0,SONG.idx-60),SONG.idx+60).map(n=>n.d).sort((a,b)=>a-b),med=ds[ds.length>>1]||.3;
+  for(let i=0;i<G.length;i++){const g=G[i];if(g.t<A)continue;let lo=null;for(let k=N.indexOf(g.n[0])+g.n.length-1,c=0;k>=0&&c<40&&N[k].t>g.t-2.2;k--,c++)if(N[k].h==='L'&&(lo==null||N[k].m<lo))lo=N[k].m;
+    const top=g.n.reduce((a,b)=>b.m>a.m?b:a),bass=g.n.some(n=>n.h==='L')?Math.min(...g.n.map(n=>n.m)):lo;let s=0;
+    if(near(g.t,M))s+=3;if(top.h==='R'){s+=1;if(top.d>med*1.6)s+=1.5}if(g.n.some(n=>n.h==='L'))s+=.8;
+    if(bass!=null){const iv=(top.m-bass+120)%12;if([0,3,4,7].includes(iv))s+=1.6;else if([1,2,6,10,11].includes(iv))s-=1.5;if(bass%12===ton)s+=1.4}if(top.m%12===ton)s+=1;
+    const nx=G[i+1];if(nx&&nx.t-g.t>.45)s+=.8;s-=.55*Math.abs((g.t-t)/eff-2.3);if(!best||s>best.s)best={s,g}}
+  return best&&best.g}
+function outStart(style){const t=SONG.time,g=outPlace(t);if(!g)return false;const N=SONG.notes;let end=g.t;for(const n of g.n)end=Math.max(end,n.t);
+  const mid=[];for(let i=SONG.idx;i<N.length&&N[i].t<g.t-.02;i++)mid.push(N[i]);const R=mid.filter(n=>n.h==='R'),L=mid.filter(n=>n.h==='L'),tune=g.n.some(n=>n.h==='R')&&R.length>=2;
+  if(style==='auto'){const can=['rit'];if(tune&&L.length>=2)can.push('melody','melody');if(L.length>=4&&g.n.some(n=>n.h==='L'))can.push('fade');const last=store.get('stopLast','');const o=can.filter(x=>x!==last);style=(o.length?o:can)[Math.random()*(o.length||can.length)|0];store.set('stopLast',style)}
+  if(style==='melody'&&!tune)style='rit';if(style==='fade'&&(!g.n.some(n=>n.h==='L')||L.length<4))style='rit';/* nothing to fade under */
+  const O={style,t0:t,tg:end+.001,first:g.t,T0:T(),w:style==='melody'?.42:style==='fade'?.5:.46,q:2.4,phase:0,play:new Set(),hold:new Set()};
+  const top=(H)=>{const by=new Map();H.forEach(n=>{const k=Math.round(n.t*20);const o=by.get(k);if(!o||n.m>o.m)by.set(k,n)});return new Set(by.values())};
+  if(style==='rit'){mid.forEach(n=>O.play.add(n));g.n.forEach(n=>{O.play.add(n);O.hold.add(n)})}
+  else if(style==='melody'){/* one last low note, on the next bass note that comes; then the tune alone */
+    let bs=null;for(const n of L)if(n.t<t+1.1*SONG.rate&&(!bs||n.m<bs.m-2))bs=n;if(bs){O.play.add(bs);O.hold.add(bs);O.bass=bs;L.forEach(n=>{if(n.t<bs.t)O.play.add(n)})}
+    top(R).forEach(n=>O.play.add(n));R.forEach(n=>{if(n.t<t+.35)O.play.add(n)});const tp=g.n.filter(n=>n.h==='R').reduce((a,b)=>!a||b.m>a.m?b:a,null);if(tp){O.play.add(tp);O.hold.add(tp)}}
+  else{L.forEach(n=>O.play.add(n));R.forEach(n=>{if(n.t<t+.3)O.play.add(n)});g.n.forEach(n=>{if(n.h==='L'){O.play.add(n);O.hold.add(n)}})}
+  SONG.out=O;/* the hands follow only what is really played */
+  O.full={L:HANDS.groups.L,R:HANDS.groups.R};for(const h of ['L','R'])HANDS.groups[h]=(O.full[h]||[]).map(q=>{if(q.t<t-.02)return q;const n=q.n.filter(x=>O.play.has(x));if(n.length===q.n.length)return q;return n.length?{...q,n,use:(q.use||q.n).filter(x=>O.play.has(x))}:null}).filter(q=>q&&(q.t<t-.02||q.t<=O.tg)&&(!q.use||q.use.length));
+  updSongUI();return true}
+const outX=O=>Math.max(0,Math.min(1,(SONG.time-O.t0)/Math.max(.2,O.first-O.t0)));
+/* speed on the way to the end; after the last chord the page glides to a halt */
+function outRate(O){if(O.phase)return O.w*Math.exp(-(T()-O.T1)/.3);const x=outX(O);return Math.pow(1+(Math.pow(O.w,O.q)-1)*x,1/O.q)}
+/* starting again: from a little under tempo and a little softer, for about a second */
+const inX=()=>SONG.inAt==null?1:Math.max(0,Math.min(1,(T()-SONG.inAt)/1.1));
+function songPace(){const O=SONG.out;if(O)return outRate(O);if(SONG.inAt!=null){const x=inX();if(x>=1)SONG.inAt=null;return .86+.14*x*x*(3-2*x)}return 1}
+function songVel(n){let v=n.v||.7;const O=SONG.out;if(O){const x=Math.max(0,Math.min(1,(n.t-O.t0)/Math.max(.2,O.first-O.t0)));const d=O.style==='fade'?.62:O.style==='melody'?(n.h==='R'?.3:.12):.42;v*=1-d*x;if(O.style==='melody'&&n.h==='R')v*=1.04-.04*x;return Math.max(.12,v)}
+  if(SONG.inAt!=null)v*=.8+.2*inX();return v}
+const outSkips=n=>SONG.out&&!SONG.out.play.has(n);
+/* the last chord goes down from the bottom up, not all at one instant */
+function outRoll(n){const O=SONG.out;if(!O||n.t<O.first-.02||!O.hold.has(n)||O.bass===n)return 0;const k=[...O.hold].filter(x=>x!==O.bass).sort((a,b)=>a.m-b.m).indexOf(n);return k>0?Math.min(.16,k*.034):0}
+function outEnd(n){const O=SONG.out;return O&&O.hold.has(n)?1e9:n.t+n.d}
+/* the last chord is down: hold it, let the keys go, then the pedal */
+function outRing(){const O=SONG.out;O.phase=1;O.T1=T();const own=EXT.pedSeen&&performance.now()-(EXT.userPedT||0)<10000;const at=x=>O.ev.push(x);O.ev=[];
+  const emit=v=>{if(!own){BUS.emit('pedal',v>0,v,'play');SONG.appPed=v>0}};at([140,()=>emit(1)]);
+  at([1250,()=>{SONG.sounding.forEach((v,m)=>BUS.emit('off',m,0,'play'));SONG.sounding.clear();SONG.offAt=new Map();if(own)songHoldFlush()}]);
+  [[1700,.8],[2000,.62],[2300,.46],[2600,.32],[2900,.18],[3150,0]].forEach(([ms,v])=>at([ms,()=>emit(v)]));at([3200,()=>outDone(true)])}
+function outDone(ring){const O=SONG.out;if(!O)return;SONG.out=null;HANDS.groups.L=O.full.L;HANDS.groups.R=O.full.R;SONG.playing=false;if(ring)SONG.ended=T();const to=Math.max(0,O.first-.12);
+  if(ring){songHoldFlush();EXT.songPed=false;SONG.glide={a:SONG.time,b:to,T:T()};SONG.idx=SONG.notes.findIndex(n=>n.t>=to-1e-4);if(SONG.idx<0)SONG.idx=SONG.notes.length;SONG.notes.forEach(n=>{n.done=n.t<to-1e-4;n.hit=false})}updSongUI()}
+/* what is due since the last chord (by the clock, so it also runs minimised) */
+function outTick(){const O=SONG.out;if(!O||!O.ev)return;const ms=(T()-O.T1)*1000;while(O.ev.length&&O.ev[0][0]<=ms){O.ev.shift()[1]();if(SONG.out!==O)return}}
+/* the page settles back to the bar it will start from */
+function outGlide(){const g=SONG.glide;if(!g)return;if(SONG.playing){SONG.time=g.b;SONG.glide=null;return}const x=Math.min(1,(T()-g.T)/.6);SONG.time=g.a+(g.b-g.a)*x*x*(3-2*x);if(x>=1)SONG.glide=null}
+/* the pause button: true if the ending has been taken care of */
+function outPause(){const st=stopStyle();if(st==='soft'||st==='cut')return false;if(SONG.out){/* pressed again: stop now, softly */const O=SONG.out;SONG.out=null;HANDS.groups.L=O.full.L;HANDS.groups.R=O.full.R;return false}
+  /* the song only moves on the studio page (or in the background player): elsewhere there is nothing to bring to an end */
+  if(!$('#studio.show')&&!window.__plBg)return false;
+  if(SONG.wait||SONG.hand!=='both'||SONG._fx||(SONG.audio&&SONG.audioOn)||VCLK!=null&&!window.__outTest)return false;return outStart(st)}
+/* after the last chord the page stays clean and the hands leave the keys, as at the end of a performance; the notes come back when the song
+   is played again (or by themselves after a while, for someone who only wanted to stop and look) */
+const OUTB=9;
+const outMs=()=>{const O=SONG.out;return O&&O.phase?(T()-O.T1)*1000:-1};
+function outFade(n){const O=SONG.out;if(O){if(O.phase){const m=outMs();if(!O.play.has(n)&&n.t>=O.t0-.02)return 0;return m<1250?1:Math.max(0,1-(m-1250)/600)}if(O.play.has(n)||n.t<O.t0-.02)return 1;return Math.max(0,1-(T()-O.T0)/.6)}
+  if(SONG.ended!=null){const x=T()-SONG.ended;return x<OUTB?0:Math.min(1,(x-OUTB)/1.2)}return SONG.outBack!=null?Math.min(1,(T()-SONG.outBack)/.4):1}
+/* the hands: 1 on the keys … 0 gone; and how far they have lifted */
+function outHands(){const m=outMs();if(m>=0)return m<2300?1:Math.max(0,1-(m-2300)/800);if(SONG.ended!=null){const x=T()-SONG.ended;return x<OUTB?0:Math.min(1,(x-OUTB)/1.2)}return SONG.outBack!=null&&SONG.outBackH?Math.min(1,(T()-SONG.outBack)/.25):1}
+function outLift(){const m=outMs();if(m<1250)return 0;const x=Math.min(1,(m-1250)/1300);return x*x*(3-2*x)}
+/* then the arms draw back from the keyboard */
+function outAway(){const m=outMs();if(m<1750)return 0;const x=Math.min(1,(m-1750)/1350);return x*x*(3-2*x)}
+function outClean(){if(SONG.ended!=null){SONG.ended=null;SONG.outBack=T();SONG.outBackH=1}}
+(function(){const el=$('#stopStyle');if(!el)return;el.innerHTML=Object.entries(OUTN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');el.value=stopStyle();const ph=()=>{const b=$('#stopPhraseBox');if(b)b.hidden=!['soft','cut'].includes(el.value)};ph();el.onchange=()=>{store.set('stopStyle',el.value);store.set('softStop',el.value!=='cut');ph()}})();
 
 /* ---------- MusicXML reader v2: play the score the way MuseScore plays it ----------
    Before this the reader went through the bars once, top to bottom, with one tempo and every note at the same loudness.
@@ -4148,7 +4561,7 @@ function pedState(t){let on=false,val=0;for(const p of SONG.ped||[]){if(p.t>t+1e
 function pedReset(t){if(!SONG.ped)return;SONG.pidx=SONG.ped.findIndex(p=>p.t>=t-1e-4);if(SONG.pidx<0)SONG.pidx=SONG.ped.length;const st=pedState(t-1e-3);SONG.pState=st.on;
   if(SONG.appPed){BUS.emit('pedal',false,0,'play');SONG.appPed=false}if(st.on&&!pedMine()&&SONG.playing){BUS.emit('pedal',true,(st.val||127)/127,'play');SONG.appPed=true}
   SONG.sidx=(SONG.soft||[]).findIndex(p=>p.t>=t-1e-4);if(SONG.sidx<0)SONG.sidx=(SONG.soft||[]).length}
-function pedTick(){const P=SONG.ped;if(P&&P.length){while(SONG.pidx<P.length&&P[SONG.pidx].t<=SONG.time+1e-4){const p=P[SONG.pidx++];const was=SONG.pState;SONG.pState=p.on;
+function pedTick(){const P=SONG.ped;if(P&&P.length){while(SONG.pidx<P.length&&P[SONG.pidx].t<=SONG.time+songAhead()*SONG.rate+1e-4){const p=P[SONG.pidx++];const was=SONG.pState;SONG.pState=p.on;
       /* never fight your foot: while your real pedal is down the app's pedal stays quiet */
       if(!pedMine()){if(USERPED.on&&window.__pedSeen){if(window.NOIRE)NOIRE.count('pedHeld')}else if(p.on!==SONG.appPed||p.val!=null){BUS.emit('pedal',p.on,(p.val??(p.on?127:0))/127,'play',songDue(p.t));SONG.appPed=p.on}}
       else if(was!==p.on)SONG.pedCue={on:p.on,at:SONG.time}}}
@@ -4861,7 +5274,7 @@ function songPulse(t){const M=SONG.meas;if(!M||M.length<2)return 0;let lo=0,hi=M
 window.LK={
   afterBg(c,now,dt,light){LKS.st=SONG.time-avLag();LKP.v=S.pulse&&SONG.notes.length&&SONG.playing?songPulse(LKS.st):0;if(!(S.ambient>0)||light)return;
     let r=0,g=0,b=0,n=0,xs=0;const add=(m,col)=>{if(!col||col[0]!=='#'||m<G.lo||m>G.hi)return;const v=parseInt(col.slice(1),16);r+=v>>16;g+=v>>8&255;b+=v&255;xs+=G.x[m];n++};
-    live.forEach((v,m)=>add(m,v.col));SONG.sounding.forEach((v,m)=>add(m,colOf(m,.7,SONG.keyH&&SONG.keyH.get(m))));
+    live.forEach((v,m)=>add(m,v.col));SONG.sounding.forEach((v,m)=>songLit(m)&&add(m,colOf(m,.7,SONG.keyH&&SONG.keyH.get(m))));
     const k=Math.min(1,dt*5);LKA.i+=((n?Math.min(1,n/5):0)-LKA.i)*k;if(n){LKA.r+=(r/n-LKA.r)*k;LKA.g+=(g/n-LKA.g)*k;LKA.b+=(b/n-LKA.b)*k;LKA.x+=(xs/n/CW-LKA.x)*k}
     if(LKA.i<.01)return;const a=.34*LKA.i*S.ambient/100,cx=LKA.x*CW,gr=c.createRadialGradient(cx,G.kbTop,0,cx,G.kbTop,CW*.6);const rgb=`${LKA.r|0},${LKA.g|0},${LKA.b|0}`;
     gr.addColorStop(0,`rgba(${rgb},${a})`);gr.addColorStop(.45,`rgba(${rgb},${a*.35})`);gr.addColorStop(1,`rgba(${rgb},0)`);c.save();c.globalCompositeOperation='lighter';c.fillStyle=gr;c.fillRect(0,0,CW,G.kbTop);c.restore()},
@@ -5833,14 +6246,14 @@ function coFill(){$('#coRec').innerHTML=RECS.length?RECS.map(r=>`<option value="
 document.addEventListener('page',e=>{if(e.detail==='coach'){coFill();if(CO.pendingSong){CO.pendingSong=false;if(SONG.log.length){CO.recId=null;runCoach(perfFromSong(),SONG.name)}}}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-coach="song"]'))CO.pendingSong=true},true);
 const perfFromEv=ev=>{const open=new Map(),notes=[],ped=[];ev.forEach(([t,k,a,v])=>{const s=t/1000;if(k===1){if(open.has(a)){const n=open.get(a);n.d=Math.max(.03,s-n.t);notes.push(n)}open.set(a,{m:a,t:s,v:v/127})}else if(k===0&&open.has(a)){const n=open.get(a);n.d=Math.max(.03,s-n.t);notes.push(n);open.delete(a)}else if(k===2)ped.push([s,!!a])});
-  open.forEach(n=>{n.d=.3;notes.push(n)});notes.forEach(n=>n.h=n.m<S.split?'L':'R');return {notes:notes.sort((a,b)=>a.t-b.t),ped,midi:true}};
+  open.forEach(n=>{n.d=.3;notes.push(n)});handsFor(notes);return {notes:notes.sort((a,b)=>a.t-b.t),ped,midi:true}};
 const perfFromRec=r=>perfFromEv(r.ev);
 function perfFromSong(){const played=SONG.log.filter(l=>l.ok).map(l=>({m:l.m,t:l.exp+(l.dt||0),d:.2,v:l.v,h:l.h}));return {notes:played,ped:SONG.log.filter(l=>l.ped!=null).map(l=>[l.at,!!l.ped]),midi:true,song:{name:SONG.name,log:SONG.log.slice(),wait:SONG.wait,hand:SONG.hand}}}
 $('#coUp').onclick=()=>$('#coFile').click();
 $('#coFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#coInfo').textContent='أقرا الملف…';
   try{if(/\.midi?$/i.test(f.name)){const ns=parseMidi(await f.arrayBuffer()).map(n=>({...n,t:n.t-1}));runCoach({notes:ns,ped:[],midi:true},f.name);return}
     if(!window.BPitch){$('#coInfo').textContent='أحمّل نموذج السماع…';await loadScript('bp.js')}const dc=new OfflineAudioContext(1,1,44100);const buf=await dc.decodeAudioData(await f.arrayBuffer());const y=await resampleMono(buf,22050,300);
-    const ns=await BPitch.transcribe(y,p=>$('#coInfo').textContent=`المدرب يسمع عزفك… ${Math.round(p*100)}%`);runCoach({notes:ns.map(n=>({m:n.m,t:n.t,d:n.d,v:Math.min(1,.25+n.v*.75),h:n.m<S.split?'L':'R'})),ped:[],midi:false},f.name)}
+    const ns=await BPitch.transcribe(y,p=>$('#coInfo').textContent=`المدرب يسمع عزفك… ${Math.round(p*100)}%`);runCoach({notes:handsFor(ns.map(n=>({m:n.m,t:n.t,d:n.d,v:Math.min(1,.25+n.v*.75)}))),ped:[],midi:false},f.name)}
   catch(err){console.error(err);$('#coInfo').textContent='ما قدرنا نقرا الملف. جرّب MP3 أو WAV أو MIDI.'}};
 $('#coLive').onclick=()=>{eng();if(CO.live){clearInterval(CO.tim);const ev=CO.live;CO.live=null;$('#coLive').textContent='● سجّل عزفي الحين';$('#coLiveT').textContent='';
     const dur=Math.round(performance.now()-CO.liveT0);if(ev.filter(x=>x[1]===1).length<8){toast('اعزف أكثر شوي (8 نوتات على الأقل)');return}
@@ -6697,7 +7110,7 @@ function rlToRec(name){const ev=[];RL.notes.forEach(n=>{ev.push([Math.round(n.t*
   const dur=ev.length?ev[ev.length-1][0]+300:0;return {id:'r'+Date.now(),name,dur,ev,inst:settingsSound.inst}}
 $('#rlSave').onclick=()=>{if(!RL.notes.length){toast('ما فيه نوتات');return}const r=rlToRec(RL.name.replace(/ \(معدّل\)$/,'')+' (معدّل)');RECS.unshift(r);saveRecs();renderRecs();fillRecSelects();toast('انحفظ في تسجيلاتي ✓')};
 $('#rlMid').onclick=()=>{if(!RL.notes.length)return;saveFile(RL.name+'.mid',makeMidi(rlToRec(RL.name)),'audio/midi')};
-$('#rlStudio').onclick=()=>{if(!RL.notes.length)return;const ns=RL.notes.map(n=>({m:n.m,t:n.t+1,d:n.d,v:n.v,h:n.m<S.split?'L':'R'}));location.hash='#studio';setTimeout(()=>setSong(ns,RL.name),60)};
+$('#rlStudio').onclick=()=>{if(!RL.notes.length)return;const ns=handsFor(RL.notes.map(n=>({m:n.m,t:n.t+1,d:n.d,v:n.v})));location.hash='#studio';setTimeout(()=>setSong(ns,RL.name),60)};
 $('#rlWav').onclick=async()=>{if(!RL.notes.length)return;toast('أطلع الصوت…');const buf=await renderRecBuffer(rlToRec(RL.name));await aeLoadBuf(buf,RL.name);$('[data-etab="aud"]').click()};
 document.addEventListener('etab',e=>{if(e.detail==='roll')setTimeout(rlResize,20)});
 
@@ -7202,11 +7615,11 @@ const liveSongPack=()=>({sid:LIVE.sid,name:SONG.name||'',notes:SONG.notes.map(n=
   const songNow=()=>{LIVE.sid++;LIVE.ref=SONG.notes;LIVE.len=SONG.notes.length;LIVE.args=liveSongPack();if(on())push('song',LIVE.args)};
   const cfg=()=>{const c={...S};delete c.bgImgData;return c};
   const _st=store.set.bind(store);store.set=function(k,v){const r=_st(k,v);if(k==='studio'&&on()){clearTimeout(LIVE.cfgT);LIVE.cfgT=setTimeout(()=>push('cfg',cfg()),150)}return r};
-  const time=()=>({sid:LIVE.sid,t:+SONG.time.toFixed(4),p:SONG.playing&&!SONG.waiting?1:0,r:SONG.rate,h:SONG.hand,A:SONG.A,B:SONG.B,lp:SONG.loop?1:0,n:SONG.notes.length,at:Date.now()});
+  const time=()=>({sid:LIVE.sid,t:+SONG.time.toFixed(4),p:SONG.playing&&!SONG.waiting?1:0,r:SONG.rate*(SONG.rk||1),h:SONG.hand,A:SONG.A,B:SONG.B,lp:SONG.loop?1:0,n:SONG.notes.length,at:Date.now()});
   LIVE.all=()=>{if(!on())return;push('cfg',cfg());if(SONG.notes!==LIVE.ref||!LIVE.args)songNow();else push('song',LIVE.args);push('time',time())};
   /* where the song is: 5 times a second, and at once when it starts, stops or jumps */
   let lp=null,lt=0,lr=1;LIVE.timer=setInterval(()=>{if(!on())return;if(SONG.notes!==LIVE.ref||SONG.notes.length!==LIVE.len)songNow();const p=SONG.playing&&!SONG.waiting,t=SONG.time,now=performance.now();
-    const jump=lp!==null&&Math.abs(t-(lt+(lp?(now-LIVE.lastAt)/1000*lr:0)))>.25;if(p!==lp||jump||now-(LIVE.lastAt||0)>190){push('time',time());lp=p;lt=t;lr=SONG.rate;LIVE.lastAt=now}},50);
+    const jump=lp!==null&&Math.abs(t-(lt+(lp?(now-LIVE.lastAt)/1000*lr:0)))>.25;if(p!==lp||jump||now-(LIVE.lastAt||0)>190){push('time',time());lp=p;lt=t;lr=SONG.rate*(SONG.rk||1);LIVE.lastAt=now}},50);
   BUS.on((type,a,b,src)=>{if(!LIVE.n||!on()||src==='play'||src==='silent'||src==='view')return;push('n',[type==='on'?1:type==='off'?0:2,type==='pedal'?(a?1:0):a,+(+b||0).toFixed(3)])});
   if(L.onCount)L.onCount(n=>{const more=n>LIVE.n;LIVE.n=n;if(more)LIVE.all()});
 })();
@@ -7442,7 +7855,7 @@ async function fxStart(r,opt={}){if(REC.on||EXP.on)return;if(FX.on)fxExit();cons
   cases.forEach((c,i)=>{c.i=i;c.state=c.kind==='missed'?'no':null;c.passed=false});
   Object.assign(FX,{held:null,editing:false,prevT:-FX.OFF,on:true,r,take,cases,ref:who,fit:res.fit,summary:false,ask:null,sel:null,undo:[],edits:0});
   const mk=new Map();cases.forEach(c=>{if(c.kind==='extra')mk.set(c.note,c.conf==='high'?'bad':'ask')});
-  const notes=take.notes.map(n=>({m:n.m,t:n.t+FX.OFF,d:Math.max(.06,n.d),v:n.v/127,h:n.ref?n.ref.h:(n.m<S.split?'L':'R'),mk:mk.get(n.id),fxid:n.id}));
+  const notes=take.notes.map(n=>({m:n.m,t:n.t+FX.OFF,d:Math.max(.06,n.d),v:n.v/127,rh:n.ref?n.ref.h:null,mk:mk.get(n.id),fxid:n.id}));handsFor(notes);notes.forEach(n=>{if(n.rh)n.h=n.rh;delete n.rh});
   SONG._ped=take.ped.map(([t,on])=>({t:t+FX.OFF,on:!!on,val:on?127:0}));SONG._lib=null;
   setSong(notes,'مراجعة: '+r.name);SONG._fx=true;location.hash='#studio';fxPanel();
   const hi=cases.filter(c=>c.conf==='high').length,mid=cases.filter(c=>c.conf==='mid').length;
@@ -7585,8 +7998,8 @@ BUS.on((type,a,b,src)=>{if(!RBX.on||!(src==='midi'||(src==='play'&&RBX.song)))re
 window.rbxKey=rbxKey;window.__rbx=RBX;
 
 /* the pause settings («الإيقاف» in the piano settings) */
-(function(){const a=$('#softStopOn'),b=$('#stopPhraseOn');if(!a)return;a.checked=store.get('softStop',true)!==false;b.checked=!!store.get('stopPhrase',false);
-  a.onchange=()=>store.set('softStop',a.checked);b.onchange=()=>{store.set('stopPhrase',b.checked);if(!b.checked&&SONG.stopAt!=null){SONG.stopAt=null;updSongUI()}}})();
+(function(){const b=$('#stopPhraseOn');if(!b)return;b.checked=!!store.get('stopPhrase',false);
+  b.onchange=()=>{store.set('stopPhrase',b.checked);if(!b.checked&&SONG.stopAt!=null){SONG.stopAt=null;updSongUI()}}})();
 
 /* ---------- a shorter menu ----------
    Fifteen pages in the side menu was a lot for someone new. The menu now shows five: الرئيسية، اعزف، الاستوديو، تعلّم، أدوات, plus حسابي

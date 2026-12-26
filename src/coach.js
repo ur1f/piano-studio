@@ -7,14 +7,14 @@ function coFill(){$('#coRec').innerHTML=RECS.length?RECS.map(r=>`<option value="
 document.addEventListener('page',e=>{if(e.detail==='coach'){coFill();if(CO.pendingSong){CO.pendingSong=false;if(SONG.log.length){CO.recId=null;runCoach(perfFromSong(),SONG.name)}}}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-coach="song"]'))CO.pendingSong=true},true);
 const perfFromEv=ev=>{const open=new Map(),notes=[],ped=[];ev.forEach(([t,k,a,v])=>{const s=t/1000;if(k===1){if(open.has(a)){const n=open.get(a);n.d=Math.max(.03,s-n.t);notes.push(n)}open.set(a,{m:a,t:s,v:v/127})}else if(k===0&&open.has(a)){const n=open.get(a);n.d=Math.max(.03,s-n.t);notes.push(n);open.delete(a)}else if(k===2)ped.push([s,!!a])});
-  open.forEach(n=>{n.d=.3;notes.push(n)});notes.forEach(n=>n.h=n.m<S.split?'L':'R');return {notes:notes.sort((a,b)=>a.t-b.t),ped,midi:true}};
+  open.forEach(n=>{n.d=.3;notes.push(n)});handsFor(notes);return {notes:notes.sort((a,b)=>a.t-b.t),ped,midi:true}};
 const perfFromRec=r=>perfFromEv(r.ev);
 function perfFromSong(){const played=SONG.log.filter(l=>l.ok).map(l=>({m:l.m,t:l.exp+(l.dt||0),d:.2,v:l.v,h:l.h}));return {notes:played,ped:SONG.log.filter(l=>l.ped!=null).map(l=>[l.at,!!l.ped]),midi:true,song:{name:SONG.name,log:SONG.log.slice(),wait:SONG.wait,hand:SONG.hand}}}
 $('#coUp').onclick=()=>$('#coFile').click();
 $('#coFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#coInfo').textContent='أقرا الملف…';
   try{if(/\.midi?$/i.test(f.name)){const ns=parseMidi(await f.arrayBuffer()).map(n=>({...n,t:n.t-1}));runCoach({notes:ns,ped:[],midi:true},f.name);return}
     if(!window.BPitch){$('#coInfo').textContent='أحمّل نموذج السماع…';await loadScript('bp.js')}const dc=new OfflineAudioContext(1,1,44100);const buf=await dc.decodeAudioData(await f.arrayBuffer());const y=await resampleMono(buf,22050,300);
-    const ns=await BPitch.transcribe(y,p=>$('#coInfo').textContent=`المدرب يسمع عزفك… ${Math.round(p*100)}%`);runCoach({notes:ns.map(n=>({m:n.m,t:n.t,d:n.d,v:Math.min(1,.25+n.v*.75),h:n.m<S.split?'L':'R'})),ped:[],midi:false},f.name)}
+    const ns=await BPitch.transcribe(y,p=>$('#coInfo').textContent=`المدرب يسمع عزفك… ${Math.round(p*100)}%`);runCoach({notes:handsFor(ns.map(n=>({m:n.m,t:n.t,d:n.d,v:Math.min(1,.25+n.v*.75)}))),ped:[],midi:false},f.name)}
   catch(err){console.error(err);$('#coInfo').textContent='ما قدرنا نقرا الملف. جرّب MP3 أو WAV أو MIDI.'}};
 $('#coLive').onclick=()=>{eng();if(CO.live){clearInterval(CO.tim);const ev=CO.live;CO.live=null;$('#coLive').textContent='● سجّل عزفي الحين';$('#coLiveT').textContent='';
     const dur=Math.round(performance.now()-CO.liveT0);if(ev.filter(x=>x[1]===1).length<8){toast('اعزف أكثر شوي (8 نوتات على الأقل)');return}

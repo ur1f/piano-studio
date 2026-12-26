@@ -46,7 +46,7 @@ async function fxStart(r,opt={}){if(REC.on||EXP.on)return;if(FX.on)fxExit();cons
   cases.forEach((c,i)=>{c.i=i;c.state=c.kind==='missed'?'no':null;c.passed=false});
   Object.assign(FX,{held:null,editing:false,prevT:-FX.OFF,on:true,r,take,cases,ref:who,fit:res.fit,summary:false,ask:null,sel:null,undo:[],edits:0});
   const mk=new Map();cases.forEach(c=>{if(c.kind==='extra')mk.set(c.note,c.conf==='high'?'bad':'ask')});
-  const notes=take.notes.map(n=>({m:n.m,t:n.t+FX.OFF,d:Math.max(.06,n.d),v:n.v/127,h:n.ref?n.ref.h:(n.m<S.split?'L':'R'),mk:mk.get(n.id),fxid:n.id}));
+  const notes=take.notes.map(n=>({m:n.m,t:n.t+FX.OFF,d:Math.max(.06,n.d),v:n.v/127,rh:n.ref?n.ref.h:null,mk:mk.get(n.id),fxid:n.id}));handsFor(notes);notes.forEach(n=>{if(n.rh)n.h=n.rh;delete n.rh});
   SONG._ped=take.ped.map(([t,on])=>({t:t+FX.OFF,on:!!on,val:on?127:0}));SONG._lib=null;
   setSong(notes,'مراجعة: '+r.name);SONG._fx=true;location.hash='#studio';fxPanel();
   const hi=cases.filter(c=>c.conf==='high').length,mid=cases.filter(c=>c.conf==='mid').length;

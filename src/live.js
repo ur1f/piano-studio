@@ -13,11 +13,11 @@ const liveSongPack=()=>({sid:LIVE.sid,name:SONG.name||'',notes:SONG.notes.map(n=
   const songNow=()=>{LIVE.sid++;LIVE.ref=SONG.notes;LIVE.len=SONG.notes.length;LIVE.args=liveSongPack();if(on())push('song',LIVE.args)};
   const cfg=()=>{const c={...S};delete c.bgImgData;return c};
   const _st=store.set.bind(store);store.set=function(k,v){const r=_st(k,v);if(k==='studio'&&on()){clearTimeout(LIVE.cfgT);LIVE.cfgT=setTimeout(()=>push('cfg',cfg()),150)}return r};
-  const time=()=>({sid:LIVE.sid,t:+SONG.time.toFixed(4),p:SONG.playing&&!SONG.waiting?1:0,r:SONG.rate,h:SONG.hand,A:SONG.A,B:SONG.B,lp:SONG.loop?1:0,n:SONG.notes.length,at:Date.now()});
+  const time=()=>({sid:LIVE.sid,t:+SONG.time.toFixed(4),p:SONG.playing&&!SONG.waiting?1:0,r:SONG.rate*(SONG.rk||1),h:SONG.hand,A:SONG.A,B:SONG.B,lp:SONG.loop?1:0,n:SONG.notes.length,at:Date.now()});
   LIVE.all=()=>{if(!on())return;push('cfg',cfg());if(SONG.notes!==LIVE.ref||!LIVE.args)songNow();else push('song',LIVE.args);push('time',time())};
   /* where the song is: 5 times a second, and at once when it starts, stops or jumps */
   let lp=null,lt=0,lr=1;LIVE.timer=setInterval(()=>{if(!on())return;if(SONG.notes!==LIVE.ref||SONG.notes.length!==LIVE.len)songNow();const p=SONG.playing&&!SONG.waiting,t=SONG.time,now=performance.now();
-    const jump=lp!==null&&Math.abs(t-(lt+(lp?(now-LIVE.lastAt)/1000*lr:0)))>.25;if(p!==lp||jump||now-(LIVE.lastAt||0)>190){push('time',time());lp=p;lt=t;lr=SONG.rate;LIVE.lastAt=now}},50);
+    const jump=lp!==null&&Math.abs(t-(lt+(lp?(now-LIVE.lastAt)/1000*lr:0)))>.25;if(p!==lp||jump||now-(LIVE.lastAt||0)>190){push('time',time());lp=p;lt=t;lr=SONG.rate*(SONG.rk||1);LIVE.lastAt=now}},50);
   BUS.on((type,a,b,src)=>{if(!LIVE.n||!on()||src==='play'||src==='silent'||src==='view')return;push('n',[type==='on'?1:type==='off'?0:2,type==='pedal'?(a?1:0):a,+(+b||0).toFixed(3)])});
   if(L.onCount)L.onCount(n=>{const more=n>LIVE.n;LIVE.n=n;if(more)LIVE.all()});
 })();

@@ -33,5 +33,5 @@ BUS.on((type,a,b,src)=>{if(!RBX.on||!(src==='midi'||(src==='play'&&RBX.song)))re
 window.rbxKey=rbxKey;window.__rbx=RBX;
 
 /* the pause settings («الإيقاف» in the piano settings) */
-(function(){const a=$('#softStopOn'),b=$('#stopPhraseOn');if(!a)return;a.checked=store.get('softStop',true)!==false;b.checked=!!store.get('stopPhrase',false);
-  a.onchange=()=>store.set('softStop',a.checked);b.onchange=()=>{store.set('stopPhrase',b.checked);if(!b.checked&&SONG.stopAt!=null){SONG.stopAt=null;updSongUI()}}})();
+(function(){const b=$('#stopPhraseOn');if(!b)return;b.checked=!!store.get('stopPhrase',false);
+  b.onchange=()=>{store.set('stopPhrase',b.checked);if(!b.checked&&SONG.stopAt!=null){SONG.stopAt=null;updSongUI()}}})();
