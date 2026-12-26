@@ -3168,11 +3168,16 @@ function kbTopShade(c){const st=S.kbStyle;if(st==='warm'&&window.WARM)return WAR
 function kbBase(){const key=[S.kbStyle,CW,CH,G.kbTop,G.kbH,G.handH,G.lo,G.hi,G.ww,G.camL,S.names,S.c1,S.c2].join('|');if(KBC.key===key&&KBC.cv)return KBC.cv;
   const cv2=KBC.cv||document.createElement('canvas');cv2.width=CW;cv2.height=CH;const c=cv2.getContext('2d');c.clearRect(0,0,CW,CH);kbCase(c);
   for(let m=G.lo;m<=G.hi;m++)if(!isBlack(m))kbWhite(c,m,null,false);for(let m=G.lo;m<=G.hi;m++)if(isBlack(m))kbBlack(c,m,null,false);kbTopShade(c);KBC.cv=cv2;KBC.key=key;return cv2}
+/* with the real hands shown: a key whose finger has gone on to another place comes up and keeps only a faint colour while its sound is still held
+   (that is what the pedal does at a piano) */
+const KBH=.24;
+function kbHold(m,songMode){const l=live.get(m);if(!songMode||(l&&l.src!=='play')||SONG.need.has(m)||!S.hands||S.handStyle!=='real'||!SONG.sounding.has(m))return 1;const q=h3Holds(SONG.keyH&&SONG.keyH.get(m)||'R',m,SONG.time);return q>=1?1:KBH+(1-KBH)*q}
+function kbKey(draw,c,m,songMode){const col=kbPressedCol(m,songMode),need=songMode&&SONG.need.has(m),q=col?kbHold(m,songMode):1;if(q<1){draw(c,m,null,need);c.save();c.globalAlpha*=q;draw(c,m,col,false);c.restore()}else draw(c,m,col,need)}
 function drawKeyboard(c,songMode,light,full){const top=G.kbTop-G.kbH*(S.kbStyle==='grand'?.2:.12);if(full){kbCase(c);for(let m=G.lo;m<=G.hi;m++)if(!isBlack(m))kbWhite(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m));for(let m=G.lo;m<=G.hi;m++)if(isBlack(m))kbBlack(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m));kbTopShade(c);return}
   const base=kbBase();c.drawImage(base,0,top,CW,CH-top,0,top,CW,CH-top);
   const act=new Set();live.forEach((v,m)=>act.add(m));if(songMode){SONG.sounding.forEach((v,m)=>{if(songLit(m))act.add(m)});SONG.need.forEach((v,m)=>act.add(m))}if(!act.size)return;
-  const blacks=new Set();act.forEach(m=>{if(m<G.lo||m>G.hi)return;if(isBlack(m))blacks.add(m);else{kbWhite(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m));[m-1,m+1].forEach(b=>{if(b>=G.lo&&b<=G.hi&&isBlack(b))blacks.add(b)})}});
-  blacks.forEach(m=>kbBlack(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m)));if(act.size&&[...act].some(m=>!isBlack(m)))kbTopShade(c)}
+  const blacks=new Set();act.forEach(m=>{if(m<G.lo||m>G.hi)return;if(isBlack(m))blacks.add(m);else{kbKey(kbWhite,c,m,songMode);[m-1,m+1].forEach(b=>{if(b>=G.lo&&b<=G.hi&&isBlack(b))blacks.add(b)})}});
+  blacks.forEach(m=>kbKey(kbBlack,c,m,songMode));if(act.size&&[...act].some(m=>!isBlack(m)))kbTopShade(c)}
 /* tabs + style picker */
 $$('.tabs [data-tab]').forEach(b=>b.onclick=()=>{$$('.tabs [data-tab]').forEach(x=>{x.classList.toggle('sel',x===b);x.setAttribute('aria-selected',x===b)});$$('.tabp').forEach(p=>p.hidden=p.dataset.p!==b.dataset.tab)});
 function kbPreview(cv,style){cv.width=300;cv.height=150;const c=cv.getContext('2d');const sv={G,CW,CH,st:S.kbStyle,nm:S.names,hs:S.hands};
@@ -3457,7 +3462,7 @@ const HANDMESH={"nv": 4630, "ni": 27768, "joints": {"wrist": [0.0734, -3.8999, 0
      bend: a waiting finger is long and reaches in, and curls as it comes down; its neighbours follow it part of the way
    - the ring finger opens with the little finger, the knuckle sinks under a playing finger and rises with a lifted one */
 const H3={song:{L:null,R:null},plan:{L:null,R:null},live:{L:null,R:null},cv:null,sh:null};
-const H3C={SIN:Math.sin(62*Math.PI/180),COS:Math.cos(62*Math.PI/180),ZB:.5,TRAVEL:.22,HOVER:.36,LIFT:.62,MCPZ:1.92,REACH:1,DIP:.14};
+const H3C={SIN:Math.sin(62*Math.PI/180),COS:Math.cos(62*Math.PI/180),ZB:.5,TRAVEL:.22,HOVER:.36,LIFT:.66,MCPZ:1.92,REACH:1,DIP:.14,ARM:10.5};
 /* key centres in white-key units, the same for any camera */
 const WU=(()=>{const a=new Float64Array(128);let n=0;for(let m=0;m<128;m++){if(isBlack(m))a[m]=n;else{a[m]=n+.5;n++}}return a})();
 /* bones (U). fingers: [proximal, middle, distal]; thumb: [metacarpal, proximal, distal] */
@@ -3474,13 +3479,16 @@ const HB={len:{1:[1.385,1.437,.632],2:[1.93,1.03,.49],3:[1.99,1.17,.52],4:[1.82,
 const H3SC=[1,1,1],H3SZ={s:1,m:1.07,l:1.15};let H3K=1;
 /* how supple the hand is (S.handFlex): how far it goes along with the playing finger (keys), turns, rolls and dips at the wrist (radians),
    how much a lifted finger reaches in, how much the knuckles give */
-const H3FX={calm:{u:.18,yaw:.03,roll:.12,pit:.06,ext:.5,kn:.8,cl:.22},mid:{u:.36,yaw:.08,roll:.2,pit:.1,ext:.85,kn:1.1,cl:.3},free:{u:.75,yaw:.15,roll:.34,pit:.17,ext:1.2,kn:1.5,cl:.42}};let H3X=H3FX.mid;
+/* go: how much of a far reach is done by the hand (it leans and turns to that side) instead of by stretching the finger */
+const H3FX={calm:{u:.14,yaw:.03,roll:.12,pit:.06,ext:.5,kn:.8,cl:.2,go:.25},mid:{u:.36,yaw:.08,roll:.22,pit:.1,ext:.85,kn:1.1,cl:.26,go:.6},free:{u:.6,yaw:.13,roll:.34,pit:.16,ext:1.15,kn:1.45,cl:.38,go:.75}};let H3X=H3FX.mid;
 function h3Flex(k){H3X=H3FX[k]||H3FX.mid;H3.plan={L:null,R:null}}
 const h3J=n=>{const q=HANDMESH.joints[n],k=H3K;return [q[0]*H3SC[0]*k,q[1]*H3SC[1]*k,q[2]*H3SC[2]*k]};
 function h3Bone(){if(typeof HANDMESH==='undefined')return;const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
   const F={2:'index',3:'middle',4:'ring',5:'pinky'};for(const f in F){const c=['proximal','intermediate','distal'].map(x=>h3J(F[f]+'-finger-phalanx-'+x)).concat([h3J(F[f]+'-finger-tip')]);HB.len[f]=[d(c[0],c[1]),d(c[1],c[2]),d(c[2],c[3])];HB.mcp[f]=c[0]}
   const t=['metacarpal','phalanx-proximal','phalanx-distal','tip'].map(x=>h3J('thumb-'+x));HB.len[1]=[d(t[0],t[1]),d(t[1],t[2]),d(t[2],t[3])];HB.cmc=t[0];HB.wrist=h3J('wrist')}
-const h3Curl=()=>{const R={};for(let f=2;f<=5;f++){const L=HB.len[f],tab=[];for(let i=0;i<=64;i++){const a=i/64*1.8,b=a*H3C.DIP,x=L[0]+L[1]*Math.cos(a)+L[2]*Math.cos(a+b),y=-(L[1]*Math.sin(a)+L[2]*Math.sin(a+b));tab.push({a,r:Math.hypot(x,y),ang:Math.atan2(y,x)})}R[f]=tab}return R};let H3S={};
+/* bend of the middle joint for a finger to span r, when its last joint bends q as much; and the direction from knuckle to tip then */
+function h3Bend3(L,r,q){let a0=0,a1=1.8;const at=a=>{const x=L[0]+L[1]*Math.cos(a)+L[2]*Math.cos(a+a*q),y=-(L[1]*Math.sin(a)+L[2]*Math.sin(a+a*q));return [Math.hypot(x,y),Math.atan2(y,x)]};
+  if(r>=at(0)[0])return {a:0,ang:0};for(let k=0;k<18;k++){const m=(a0+a1)/2;if(at(m)[0]>r)a0=m;else a1=m}const a=(a0+a1)/2;return {a,ang:at(a)[1]}}
 const mjs=x=>x<=0?0:x>=1?1:x*x*x*(10+x*(-15+6*x));/* minimum-jerk */
 const sstep=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const v3=(x,y,z)=>({x,y,z}),vadd=(a,b)=>v3(a.x+b.x,a.y+b.y,a.z+b.z),vsub=(a,b)=>v3(a.x-b.x,a.y-b.y,a.z-b.z),vmul=(a,k)=>v3(a.x*k,a.y*k,a.z*k),vdot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z,vlen=a=>Math.hypot(a.x,a.y,a.z),vnorm=a=>{const l=vlen(a)||1;return v3(a.x/l,a.y/l,a.z/l)},vcross=(a,b)=>v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x),vmix=(a,b,k)=>v3(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,a.z+(b.z-a.z)*k);
@@ -3497,23 +3505,23 @@ const h3DW=()=>((1-.7)*G.kbH/G.ww)/H3C.SIN;
    to each side a finger can play (little finger: toward the right for a right hand). The knuckle gives a little in a stretch (h3Spread). */
 const H3F={1:[-.75,.3],2:[2.2,3.3],3:[2.35,3.45],4:[2.05,3.1],5:[1.1,2]};
 /* where free fingertips are in an easy hand [to the side, forward] (measured) */
-const H3N={1:[-3.05,.2],2:[-.95,3.3],3:[.1,3.5],4:[1.08,3.15],5:[1.98,2.05]};
+const H3N={1:[-3.12,.35],2:[-.95,3.3],3:[.1,3.5],4:[1.08,3.15],5:[1.98,2.05]};
 const h3Spread=(f,a)=>f===5?Math.max(0,Math.min(.38,(a-HB.mcp[5][0]-.75)*.35)):f===4?Math.max(0,Math.min(.15,(a-HB.mcp[4][0]-.7)*.3)):f===2?-Math.max(0,Math.min(.2,(HB.mcp[2][0]-.7-a)*.3)):f===1?-Math.max(0,Math.min(.4,(-2.4-a)*.4)):0;
 const H3AB={2:[-.5,.36],3:[-.32,.32],4:[-.3,.42],5:[-.3,.72]};/* how far each finger opens to either side (radians) */
-function h3Fmax(f,a){const L=HB.len[f],b=f===1?HB.cmc:HB.mcp[f],R=(L[0]+L[1]+L[2])*(f===1?1.09:.975),drop=H3C.MCPZ+b[2]-HB.pad[f]+.1,x=a-b[0]-h3Spread(f,a),q=R*R-drop*drop-x*x;return q>0?b[1]+Math.sqrt(q):-9}
+function h3Fmax(f,a){const L=HB.len[f],b=f===1?HB.cmc:HB.mcp[f],R=(L[0]+L[1]+L[2])*(f===1?.985:.975),drop=H3C.MCPZ+b[2]-HB.pad[f]+.1,x=a-b[0]-h3Spread(f,a),q=R*R-drop*drop-x*x;return q>0?b[1]+Math.sqrt(q):-9}
 const h3Reach=()=>{const o={};for(let f=1;f<=5;f++){let lo=9,hi=-9;for(let a=-5.4;a<=4.8;a+=.02){const m=h3Fmax(f,a);if(m<H3F[f][0])continue;if(f>1){const b=HB.mcp[f],y=Math.min(m,H3F[f][1])-b[1],an=Math.atan2(a-b[0]-h3Spread(f,a),y);if(an<H3AB[f][0]||an>H3AB[f][1])continue}
   lo=Math.min(lo,a);hi=Math.max(hi,a)}o[f]=[lo+.05,f===1?Math.min(hi,2.3):hi-.05]}return o};
-const H3R={},H3REST={};
+const H3R={},H3P={},H3REST={};
 /* the hand is turned a little outward, so a fingertip lands further toward the little finger than its place in the hand, the more the longer it is */
 const H3YAW=.09,h3Sh=(f,y=H3YAW)=>H3F[f][1]*Math.tan(y);
 /* the size of the hand (S.handSize): bones, reach and mesh together; the fingering plans with the same reach */
-function h3Size(k){H3K=k;h3Bone();H3S=h3Curl();Object.assign(H3R,h3Reach());for(const f in H3N)H3REST[f]=H3N[f][0]*k/1.07;
-  HFP.R={};HFP.O={};for(let f=1;f<=5;f++){const q=h3Sh(f);HFP.R[f]=[H3R[f][0]+q,H3R[f][1]+q];HFP.O[f]=H3REST[f]+q}H3.plan={L:null,R:null};if(H3.gl)h3Mesh()}
+function h3Size(k){H3K=k;h3Bone();Object.assign(H3R,h3Reach());for(const f in H3N)H3REST[f]=H3N[f][0]*k/1.07;
+  HFP.R={};HFP.O={};for(let f=1;f<=5;f++){const q=h3Sh(f);H3P[f]=[H3R[f][0]+q,H3R[f][1]+q];/* fingers are chosen as if the thumb reached a little further: the hand leans over to it */HFP.R[f]=f===1?[H3P[1][0]-.33,H3P[1][1]+.4]:H3P[f];HFP.O[f]=H3REST[f]+q}H3.plan={L:null,R:null};if(H3.gl)h3Mesh()}
 /* the part of a key a finger may touch (depth from the front edge): a white key, also between the black ones when the hand is in there (a thumb stays in front), a black key from its near end in */
-function h3Zone(m,f){const k=G.kbH/G.ww;if(isBlack(m)){const e=(.38*k-H3C.ZB*H3C.COS)/H3C.SIN;return [e+.14,e+(f===1?1.2:f===5?2.1:3)]}const e=.38*k/H3C.SIN;return [.3,Math.max(.6,Math.min(k/H3C.SIN-1.2,e+(f===1?.15:f===5?1.5:2.5)))]}
+function h3Zone(m,f){const k=G.kbH/G.ww;if(isBlack(m)){const e=(.38*k-H3C.ZB*H3C.COS)/H3C.SIN;return [e+(f===1?.32:.2),e+(f===1?1.3:f===5?2.1:3)]}const e=.38*k/H3C.SIN;return [.3,Math.max(.6,Math.min(k/H3C.SIN-1.2,e+(f===1?.15:f===5?1.5:2.5)))]}
 /* depth in the world of a point b forward of the hand, straight in line with a key x to the side (the hand may be turned) */
 const h3Fwd=(x,b,yaw)=>{const c=Math.cos(yaw),sn=Math.sin(yaw);return c*b-sn*(x-sn*b)/c};
-function h3Range(m,f,s,k){const r=HFP.R[f],c=HFP.O[f],a=c+(r[0]-c)*k,b=c+(r[1]-c)*k,u=WU[m];return s>0?[u-b,u-a]:[u+a,u+b]}
+function h3Range(m,f,s,k){const r=H3P[f],c=HFP.O[f],a=c+(r[0]-c)*k,b=c+(r[1]-c)*k,u=WU[m];return s>0?[u-b,u-a]:[u+a,u+b]}
 function h3Funnel(pt,y0){/* pt: [{t,lo,hi}] sorted by t; returns corner points of the shortest path through every [lo,hi] */
   const out=[];if(!pt.length)return out;let ax=pt[0].t,ay=y0==null?(pt[0].lo+pt[0].hi)/2:Math.max(pt[0].lo,Math.min(pt[0].hi,y0));out.push([ax,ay]);let i=1;
   while(i<pt.length){let up=null,dn=null,ui=-1,di=-1,moved=false;
@@ -3543,7 +3551,8 @@ function h3Build(gs,hand){
         at the release, or a little before it if the leap needs the time (pianists let go early to jump) */
       const dist=Math.max(0,Math.max(lo-prev.hi,prev.lo-hi)),dur=Math.min(.9,.3+.08*dist);
       if(dist>.5){/* a leap: hold through the last notes (at least until they are struck), then go */
-        let depart=Math.max(pk.t+.03,Math.min(pk.end-.02,K.t-lead-.7*dur));depart=Math.min(depart,K.t-lead-.03);
+        /* a leap itself is quick (a quarter to a third of a second); the hand holds its keys until then, at least a good third of the way */
+        const gap=K.t-pk.t,go=Math.min(.17+.013*dist,.62*gap-lead*.4);let depart=Math.max(pk.t+.03,K.t-lead-Math.max(.05,go));depart=Math.min(depart,Math.max(pk.t+.03,pk.end-.02),K.t-lead-.03);
         const stay=Math.min(Math.max(depart,K.t-lead-dur),K.t-lead-.05);
         if(depart>prev.t+.03)pt.push({t:depart,lo:prev.lo,hi:prev.hi,i:prev.i});if(stay>Math.max(depart,prev.t)+.06)pt.push({t:stay,lo:prev.lo,hi:prev.hi})}}
     /* the place is a wish, the reach of the fingers is a must */const must=lo2<=hi2-.1;pt.push({t:K.t-lead,lo,hi,i,L:must?lo2+.04:lo,H:must?hi2-.04:hi});K.all=all.slice();K.notes.forEach(n=>held.push(n))});
@@ -3556,6 +3565,12 @@ function h3Build(gs,hand){
   /* a settled hand still breathes: it goes along a little with the finger that plays (how much: S.handFlex), and rolls toward it (h3HandAt) */
   const Lr=new Float32Array(N);{let j=0;for(let i=0;i<N;i++){const t=t0+i*DT+.05;while(j<kf.length-1&&kf[j+1].t<=t)j++;const K=kf[j];if(!K||t<K.t-.3||t>K.end+.35)continue;let a=0;for(const n of K.notes)a+=(WU[n.m]-U[i])*s;a/=K.notes.length;Lr[i]=Math.max(-1,Math.min(1,(a+.6)/3.2))*(K.gh?.4:1)}}
   const Ls=sm(Lr,.12);for(let i=0;i<N;i++)U[i]+=s*H3X.u*Ls[i];
+  /* a key far out to one side: the whole hand goes toward it, from the wrist, as far as the notes still held allow, so the thumb (or the little
+     finger) plays it at an easy length and does not stretch there by itself. When both ends play together it stays between them */
+  const Gr=new Float32Array(N);{const G0=kf.map(K=>{if(K.gh)return 0;const u=U[Math.max(0,Math.min(N-1,Math.round((K.t-t0)/DT)))];let a=0,b=0;for(const n of K.all||K.notes){const x=(WU[n.m]-u)*s-HFP.O[n.f],e=n.f===1||n.f===5?.25:.35;a=Math.min(a,x+e);b=Math.max(b,x-e)}
+      let g=H3X.go*(a+b),lo=-1e9,hi=1e9;for(const n of K.all||K.notes){const r=h3Range(n.m,n.f,s,.92);lo=Math.max(lo,r[0]);hi=Math.min(hi,r[1])}if(lo>hi)return 0;const v=Math.max(Math.min(lo,u),Math.min(Math.max(hi,u),u+s*g));return Math.max(-1.6,Math.min(1.6,(v-u)*s))});
+    let j=0;for(let i=0;i<N;i++){const t=t0+i*DT+.09;while(j<kf.length-1&&kf[j+1].t<=t)j++;const K=kf[j];if(!K||t<K.t-.3||t>K.end+.5)continue;Gr[i]=G0[j]}}
+  const Gs=sm(Gr,.09);for(let i=0;i<N;i++)U[i]+=s*Gs[i];
   /* smoothing cuts corners; nudge the path back inside every note's range with small smooth bumps (keeps leaps on time) */
   {const sb=.045,R=Math.ceil(sb*3/DT),bump=[];for(let k=-R;k<=R;k++)bump.push(Math.exp(-.5*Math.pow(k*DT/sb,2)));
     for(let it=0;it<6;it++){let worst=0;for(const q of pt){if(q.i==null)continue;const i=Math.round((q.t-t0)/DT);if(i<0||i>=N)continue;const v=U[i],lo=q.L??q.lo,hi=q.H??q.hi,d=v<lo-.01?lo-v:v>hi+.01?hi-v:0;if(!d)continue;worst=Math.max(worst,Math.abs(d));
@@ -3564,14 +3579,16 @@ function h3Build(gs,hand){
      simply a little late and the fingers stretch or let go. Limit speed forwards and backwards and take the middle. */
   {const VM=75*DT,F=new Float32Array(U),B=new Float32Array(U);for(let i=1;i<N;i++)F[i]=Math.max(F[i-1]-VM,Math.min(F[i-1]+VM,F[i]));for(let i=N-2;i>=0;i--)B[i]=Math.max(B[i+1]-VM,Math.min(B[i+1]+VM,B[i]));
     for(let i=0;i<N;i++)U[i]=(F[i]+B[i])/2;const U2=sm(U,.03);for(let i=0;i<N;i++)U[i]=U2[i]}
-  /* the forearm: the elbow hangs out to the side, about 30° in the middle of the piano, less further out; it follows the hand a moment later */
-  const deg=Math.PI/180,Ue=sm(U,.2),AR=new Float32Array(N);for(let i=0;i<N;i++)AR[i]=-s*Math.max(-6,Math.min(28,20-.75*(Ue[i]-body)*s))*deg;
-  /* turn of the hand: the fingers point a little outward (5–15° measured), as far as the wrist can bend (about 38°) */
-  const Yr=new Float32Array(N);for(let i=0;i<N;i++){const y=Math.min(H3YAW,AR[i]*s+.56);Yr[i]=s*Math.max(-.27,y)+s*H3X.yaw*Ls[i]}
+  /* the forearm: the elbow hangs a little out to the side (about 11° in the middle of the piano, less further out) and is slow: when the hand goes
+     somewhere quickly the forearm first turns about the elbow, then the elbow comes after. As the wrist moves, so does the arm. */
+  const deg=Math.PI/180,AL=H3C.ARM,El=sm(U,.16),AR=new Float32Array(N);for(let i=0;i<N;i++)El[i]+=s*AL*Math.sin(Math.max(2,Math.min(16,11-.5*(El[i]-body)*s))*deg);
+  /* turn of the hand: the fingers point a little outward, as far as the wrist can bend */
+  const Yr=new Float32Array(N);for(let i=0;i<N;i++){const y=Math.min(H3YAW,.5-Math.asin(Math.max(-.7,Math.min(.7,(El[i]-U[i])*s/AL))));Yr[i]=s*Math.max(-.27,y)+s*(H3X.yaw*Ls[i]+.1*Gs[i])}
   /* the hand rides higher over black keys (they stand half a key up), by the share of them it is playing */
   const Zr=new Float32Array(N);{let j=0,z=0;for(let i=0;i<N;i++){const t=t0+i*DT+LEAD+.06;while(j<kf.length-1&&kf[j+1].t<=t)j++;const q=kf[j].all||kf[j].notes;z=q.length?q.reduce((a,n)=>a+(isBlack(n.m)?1:0),0)/q.length:z;Zr[i]=z*H3C.ZB*.9}}
   const HZ=sm(Zr,.16);
   const Y=sm(Yr,.12),at=x=>Math.max(0,Math.min(N-1,Math.round((x-t0)/DT)));
+  {const ar=new Float32Array(N);for(let i=0;i<N;i++){const q=(U[i]+Math.sin(Y[i])*HB.wrist[1]-El[i])/AL;ar[i]=.32*Math.tanh(q/.32)};AR.set(sm(ar,.05))}
   /* depth of the hand: in far enough that every finger reaches its key (black keys start further in), and no further than it must */
   const base=h3DW()-H3C.REACH,pd=[];
   kf.forEach((K,q)=>{const i=at(K.t),u=U[i],y=Y[i];let lo=-1e9,hi=1e9,lb=-1e9;
@@ -3587,13 +3604,13 @@ function h3Build(gs,hand){
   /* where the hand leaves a held key behind, the finger lets go at that moment (then eases after the hand) */
   /* a note the hand cannot be near in time (the score asks the impossible): the finger reaches as far as it can toward it and lets go at once */
   const uAt=x=>{const i=Math.max(0,Math.min(N-1,Math.round((x-t0)/DT)));return U[i]};
-  for(let f=1;f<=5;f++)for(const e of ev[f]){const r=HFP.R[f],off=(WU[e.m]-uAt(e.on))*s;if(off<r[0]-.4||off>r[1]+.4){e.far=Math.max(r[0]-.4,Math.min(r[1]+.4,off));e.off=Math.min(e.off,e.on+.12);e.esc=1}}
+  for(let f=1;f<=5;f++)for(const e of ev[f]){const r=H3P[f],off=(WU[e.m]-uAt(e.on))*s;if(off<r[0]-.4||off>r[1]+.4){e.far=Math.max(r[0]-.4,Math.min(r[1]+.4,off));e.off=Math.min(e.off,e.on+.12);e.esc=1}}
   /* (sooner when the hand is off to another place and the same finger is wanted there) */
-  for(let f=1;f<=5;f++)for(let i=0;i<ev[f].length;i++){const e=ev[f][i],b=ev[f][i+1];if(e.far!=null)continue;const go=b&&Math.abs(uAt(b.on)-uAt(e.on))>1.5&&b.on-e.off<.4?.42:.85,c=HFP.O[f],a0=(WU[e.m]-uAt(e.on))*s,r=[Math.min(a0-.35,c+(HFP.R[f][0]-c)*go),Math.max(a0+.35,c+(HFP.R[f][1]-c)*go)];for(let x=e.on+.04;x<e.off;x+=DT){const i=Math.max(0,Math.min(N-1,Math.round((x-t0)/DT))),off=(WU[e.m]-U[i])*s;if(off<r[0]-.2||off>r[1]+.2){e.off=x;e.esc=1;break}}}
+  for(let f=1;f<=5;f++)for(let i=0;i<ev[f].length;i++){const e=ev[f][i],b=ev[f][i+1];if(e.far!=null)continue;const go=b&&Math.abs(uAt(b.on)-uAt(e.on))>1.5&&b.on-e.off<.4?.42:.85,c=HFP.O[f],a0=(WU[e.m]-uAt(e.on))*s,r=[Math.min(a0-.35,c+(H3P[f][0]-c)*go),Math.max(a0+.35,c+(H3P[f][1]-c)*go)];for(let x=e.on+.04;x<e.off;x+=DT){const i=Math.max(0,Math.min(N-1,Math.round((x-t0)/DT))),off=(WU[e.m]-U[i])*s;if(off<r[0]-.2||off>r[1]+.2){e.off=x;e.esc=1;break}}}
   /* between two notes a finger waits over its key, unless there is plenty of time or the hand moves on: then it goes back to its place (e.r) */
   for(let f=1;f<=5;f++){const E=ev[f];for(let i=0;i<E.length;i++){const a=E[i],b=E[i+1];a.r=1;if(!b||a.esc)continue;const mv=Math.abs(uAt(b.on)-uAt(a.off));a.r=Math.max(sstep((b.on-a.off-.8)/1.8),sstep((mv-.5)/1.1))}}
   kf.forEach(K=>{K.n=K.notes.length});
-  return {src:gs,k:G.kbH/G.ww,s,ev,kf,t0,DT,U,D,Y,A:Ls,AR,HZ}}
+  return {src:gs,k:G.kbH/G.ww,s,ev,kf,t0,DT,U,D,Y,A:Ls,GO:Gs,AR,HZ}}
 /* is the hand in use? 1 while playing, fading out when it has nothing to play for a while (and back in before it starts again) */
 function h3Presence(P,t){const kf=P.kf;let lo=0,hi=kf.length;while(lo<hi){const md=(lo+hi)>>1;if(kf[md].t<=t)lo=md+1;else hi=md}
   const prev=lo>0?kf[lo-1]:null,next=lo<kf.length?kf[lo]:null;let lastEnd=-9;for(let i=lo-1;i>=0&&i>=lo-6;i--)lastEnd=Math.max(lastEnd,kf[i].end);
@@ -3606,7 +3623,7 @@ function h3HandAt(P,t){const x=(t-P.t0)/P.DT,i=Math.max(0,Math.min(P.U.length-2,
     if(j>=0){const nx=kf[j+1];rise=sstep((t-end-.08)/.4)*(nx?sstep((nx.t-t)/.26):Math.max(0,1-(t-end)/6))}}
   const lean=L(P.A),br=Math.sin(t*1.7+P.s)*.6+Math.sin(t*2.9+P.s*2)*.4;
   /* roll toward the playing side; the wrist is lower for the thumb, higher for the little finger */
-  return {u:L(P.U)+.02*br,d:L(P.D),yaw:L(P.Y)+.004*br,sink:.09*sink-.22*rise-L(P.HZ),roll:H3X.roll*lean+.008*br,pit:.05+H3X.pit*(.8*sink-.55*lean-1.1*rise),arm:L(P.AR)}}
+  return {u:L(P.U)+.02*br,d:L(P.D),yaw:L(P.Y)+.004*br,sink:.09*sink-.22*rise-L(P.HZ),roll:H3X.roll*lean+.1*L(P.GO)+.008*br,pit:.05+H3X.pit*(.8*sink-.55*lean-1.1*rise),arm:L(P.AR)}}
 /* ---------- the hand frame ----------
    O is the middle knuckle; R to the right, F toward the fingertips, Z up the back of the hand. roll: the little-finger side goes down;
    pit: the wrist goes down; arm: the direction of the forearm */
@@ -3617,11 +3634,14 @@ function h3Frame(hand,st){return h3Set(hand,v3(st.u,h3DW()-H3C.REACH+st.d,H3C.MC
 /* where a free fingertip rests: fingers in their natural fan over the white keys, the thumb on its side near the front of the keys */
 /* the further in the hand is, the more the fingers curl (they do not stretch on to the end of the keys) */
 const h3Curled=(f,d)=>H3F[f][1]-(f===1?.05:.1)-(f===1?0:Math.max(0,Math.min(1.8,d))*.12);
-function h3Rest(f,fr){const a=H3REST[f],c=Math.cos(fr.yaw),sn=Math.sin(fr.yaw),b=H3N[f][1]-(f===1?0:Math.max(0,Math.min(1.8,fr.O.y-h3DW()+H3C.REACH))*.12),e=.38*G.kbH/G.ww/H3C.SIN;
+function h3Rest(f,fr){const a=H3REST[f]+(f===1&&fr.tuck?1.25*fr.tuck:0),c=Math.cos(fr.yaw),sn=Math.sin(fr.yaw),b=H3N[f][1]-(f===1?0:Math.max(0,Math.min(1.8,fr.O.y-h3DW()+H3C.REACH))*.12),e=.38*G.kbH/G.ww/H3C.SIN;
   const x=fr.O.x+c*fr.s*a+sn*b,d=Math.max(.25,fr.O.y-sn*fr.s*a+c*b);
   /* over the black keys the free fingers are carried a little higher; they go up and down with the roll of the hand */
   return v3(x,d,Math.max(.16,H3C.HOVER+(f===1?.04:0)+.3*sstep((d-e+.35)/.5)-a*Math.sin(fr.roll||0)*.7))}
 h3Flex(S.handFlex);h3Size(H3SZ[S.handSize]||H3SZ.m);
+/* is a finger of this hand on the key at time t? 1 on it, falling to 0 just after it has left; 1 too for a key no finger was given */
+function h3Holds(hand,m,t){const P=h3Plan(hand);if(!P)return 1;if(!P.by){P.by=new Map();for(let f=1;f<=5;f++)for(const e of P.ev[f]){if(!P.by.has(e.m))P.by.set(e.m,[]);P.by.get(e.m).push(e)}for(const a of P.by.values())a.sort((x,y)=>x.on-y.on)}
+  const A=P.by.get(m);if(!A)return 1;let lo=0,hi=A.length;while(lo<hi){const k=(lo+hi)>>1;if(A[k].on<=t+.06)lo=k+1;else hi=k}if(!lo)return 1;return 1-sstep((t-A[lo-1].off)/.16)}
 /* ---------- fingers in time: where each fingertip should be at time t ---------- */
 function h3Tip(P,f,t,fr){const E=P.ev[f];let lo=0,hi=E.length;while(lo<hi){const md=(lo+hi)>>1;if(E[md].on<=t&&!E[md].gh)lo=md+1;else hi=md}
   if(lo<E.length&&E[lo].gh)t=Math.min(t,Math.max(lo?E[lo-1].off:-1e9,E[lo].on-.13));/* a guessed note: ready over the key, never pressed */
@@ -3646,21 +3666,21 @@ function h3Tip(P,f,t,fr){const E=P.ev[f];let lo=0,hi=E.length;while(lo<hi){const
     else z=z+(K.z+Math.max(.12,H3C.HOVER+side(K.u))-z)*w}
   /* a lifted finger is longer: it reaches in, and curls back onto its key as it comes down */
   if(!th&&ext>0)pos=vadd(pos,vmul(v3(Math.sin(fr.yaw),Math.cos(fr.yaw),0),H3X.ext*ext*(f===5?.6:1)));
+  if(th||f===5){const a=(pos.x-fr.O.x)*Math.cos(fr.yaw)*fr.s-(pos.y-fr.O.y)*Math.sin(fr.yaw)*fr.s,o=H3REST[f],d=th?o-.35-a:a-o-.35;if(d>0){const near=Math.max(next?sstep(1-(next.on-t)/.2):0,prev?sstep(1-(t-prev.off)/.16):0),k=d*.6*(1-near)*(th?1:-1)*fr.s;pos=v3(pos.x+Math.cos(fr.yaw)*k,pos.y-Math.sin(fr.yaw)*k,0)}}
   return {p:v3(pos.x,pos.y,z),down:0,lift,m:next?next.m:null,on:0,soon:next&&!next.gh?next.on-t:9,w:wN,h:z-base,rel:prev?1-sstep((t-prev.off)/.16):0}}
 /* the knuckle of a finger, given a little toward a far key */
 function h3Base(f,T,fr,h){const b=f===1?HB.cmc:HB.mcp[f],a=vdot(vsub(T,fr.O),fr.R)*fr.s;
   /* the knuckle sinks under a playing finger and rises with a lifted one (the outer two have looser bones in the palm) */
   const g=f===1||h==null?0:H3X.kn*(f===5?.26:f===4?.2:.14)*Math.max(-1,Math.min(1,(h-.36)/.55));return fr.at(b[0]+h3Spread(f,a),b[1],b[2]+g)}
 /* ---------- inverse kinematics ---------- */
-function h3Finger(f,M,T,fr){const v=vsub(T,M),hu=v.x,hd=v.y;let ang=Math.atan2(hu,hd),abd=ang-fr.yaw;while(abd>Math.PI)abd-=2*Math.PI;while(abd<-Math.PI)abd+=2*Math.PI;
+function h3Finger(f,M,T,fr,q=H3C.DIP){const v=vsub(T,M),hu=v.x,hd=v.y;let ang=Math.atan2(hu,hd),abd=ang-fr.yaw;while(abd>Math.PI)abd-=2*Math.PI;while(abd<-Math.PI)abd+=2*Math.PI;
   const ab=H3AB[f];abd=Math.max(ab[0],Math.min(ab[1],abd*fr.s))*fr.s;const pa=fr.yaw+abd,e=v3(Math.sin(pa),Math.cos(pa),0);
-  const a=hu*e.x+hd*e.y,b=v.z,dist=Math.hypot(a,b);const tab=H3S[f];let row;
-  if(dist>=tab[0].r)row=tab[0];else if(dist<=tab[64].r)row=tab[64];else{let i=0;while(i<64&&tab[i+1].r>dist)i++;const r0=tab[i],r1=tab[i+1],k=(dist-r0.r)/(r1.r-r0.r);row={a:r0.a+(r1.a-r0.a)*k,ang:r0.ang+(r1.ang-r0.ang)*k}}
-  let t1=row.ang-Math.atan2(b,a);t1=Math.max(-.5,Math.min(1.45,t1));const t2=row.a,t3=t2*H3C.DIP,L=HB.len[f];
+  const a=hu*e.x+hd*e.y,b=v.z,dist=Math.hypot(a,b);const row=h3Bend3(HB.len[f],dist,q);
+  let t1=row.ang-Math.atan2(b,a);t1=Math.max(-.5,Math.min(1.45,t1));const t2=row.a,t3=t2*q,L=HB.len[f];
   const dir=th=>vadd(vmul(e,Math.cos(th)),v3(0,0,-Math.sin(th)));const J1=M,J2=vadd(J1,vmul(dir(t1),L[0])),J3=vadd(J2,vmul(dir(t1+t2),L[1])),J4=vadd(J3,vmul(dir(t1+t2+t3),L[2]));
   return [J1,J2,J3,J4]}
-/* the thumb: almost straight when it reaches out, bowed when it is near; it gives up to an eighth in a stretch (loose joint at its root) */
-function h3Thumb(C,T,fr){const Q=HB.len[1],sum=Q[0]+Q[1]+Q[2],X=vmul(fr.R,fr.s);let v=vsub(T,C),D=vlen(v);const st=Math.max(.93,Math.min(1.12,D/(sum*.985))),L=Q.map(x=>x*st),mx=sum*st*.999;
+/* the thumb: almost straight when it reaches out, bowed when it is near; it keeps its length: for a key further out the hand goes there. Only when the hand is held open from the little finger to the thumb (pin) does its root give a little */
+function h3Thumb(C,T,fr,pin=0){const Q=HB.len[1],sum=Q[0]+Q[1]+Q[2],X=vmul(fr.R,fr.s);let v=vsub(T,C),D=vlen(v);const st=Math.max(.95,Math.min(1.02+.07*pin,D/(sum*.985))),L=Q.map(x=>x*st),mx=sum*st*.999;
   if(D>mx){T=vadd(C,vmul(v,mx/D));D=mx;v=vsub(T,C)}D=Math.max(D,.4);const an=vnorm(v),tot=L[1]+L[2],ort=(p,a)=>vnorm(vsub(p,vmul(a,vdot(p,a))));
   let dd=tot*(.9+.09*sstep((D/(sum*st)-.62)/.33));dd=Math.min(D+L[0]-.002,Math.max(dd,D-L[0]+.002,L[0]-D+.002));dd=Math.min(dd,tot-.001);
   /* flexed, its joints stand out to the side and a little back (never in under the index finger) */
@@ -3821,18 +3841,18 @@ void main(){vec3 N=normalize(vN);vec2 p=vB.xy;float bk=smoothstep(.15,.6,vB.z);
  if(bk>0.&&p.y<.9&&p.y>-3.7){float e=.05,h0=hh(p);vec2 g=vec2(hh(p+vec2(e,0.))-h0,hh(p+vec2(0.,e))-h0)/e;N=normalize(N-(g.x*uX+g.y*uY)*bk);}
  float cs=0.;if(bk>0.&&p.y>.2){cs=max(max(cr(p,vec2(-.86,1.8),vec2(.03,1.),38.),cr(p,vec2(.19,1.99),vec2(.1,.995),38.)),max(cr(p,vec2(1.21,1.49),vec2(.21,.977),38.),cr(p,vec2(1.88,.68),vec2(.24,.97),42.)));
   cs=max(cs,.7*max(max(cr(p,vec2(-.81,2.84),vec2(.05,1.),46.),cr(p,vec2(.32,3.15),vec2(.13,.99),46.)),max(cr(p,vec2(1.49,2.57),vec2(.2,.98),46.),cr(p,vec2(2.16,1.49),vec2(.24,.97),50.))));cs*=bk*(1.-vK.x);}
- float ao=mix(.42,1.,vK.w);float d1=dot(N,uL);float wrap=clamp((d1+.3)/1.3,0.,1.);float d2=clamp(dot(N,normalize(vec3(.65,-.25,.45))),0.,1.);float hemi=.5+.5*N.z;
+ float ao=mix(.42,1.,vK.w);float d1=dot(N,uL);float wrap=clamp((d1+.42)/1.42,0.,1.);float d2=clamp(dot(N,normalize(vec3(.4,.55,.55))),0.,1.);float hemi=.5+.5*N.z;
  vec3 alb=uS;alb=mix(alb,alb*vec3(1.,.8,.76),vK.y*.6);alb=mix(alb,vec3(.96,.74,.68),vK.z*.25);alb*=1.-cs*vec3(.08,.14,.15);
  alb*=1.+.02*sin(p.x*5.1+p.y*2.3)*sin(p.y*4.3-p.x*1.7);
- vec3 col=alb*(wrap*.84*mix(.7,1.,vK.w)+d2*.1+hemi*.2*ao+.04);col+=vec3(.55,.1,.05)*pow(1.-abs(d1),3.)*.2*ao;
+ vec3 col=alb*(wrap*.84*mix(.7,1.,vK.w)+d2*.16+hemi*.2*ao+.04);col+=vec3(.55,.1,.05)*pow(1.-abs(d1),3.)*.2*ao;
  vec3 H=normalize(uL+uV);float sp=pow(max(dot(N,H),0.),20.)*.08*ao;
  col=mix(col,vec3(.98,.88,.86)*(.48+.58*wrap),vK.x*.85);sp+=vK.x*pow(max(dot(N,H),0.),60.)*.35;
- float rim=pow(1.-max(dot(N,uV),0.),2.4);col=mix(col,col*vec3(.78,.6,.54),rim*.38);
+ float rim=pow(1.-max(dot(N,uV),0.),2.4);col=mix(col,col*vec3(.78,.6,.54),rim*.24);
  gl_FragColor=vec4((col+sp)*uA,uA);}`;
 /* how much of the forearm's turn the skin takes, going up the arm from the hand */
-const h3Bend=y=>sstep((-2.5-y)/3);
+const h3Bend=y=>sstep((-2.2-y)/3.8);/* over a good length, so the wrist curves and has no corner */
 /* the wrist and forearm at y: middle and half widths [across, up] (measured: wrist 6 × 4 cm, a hand's length up 8 × 6.5 cm) */
-const h3Arm=y=>{const q=-y,a=sstep((q-3.2)/1.6),b=sstep((q-4.6)/7);return {x:.17-.05*a,z:.1-.03*q*b,rx:1.27-.07*a+.52*b,rz:.8+.02*a+.42*b}};
+const h3Arm=y=>{const q=-y,a=sstep((q-3.2)/1.6),b=sstep((q-4.2)/8);return {x:.17-.05*a,z:.1-.03*q*b,rx:1.27-.03*a+.44*b,rz:.8+.02*a+.42*b}};
 function h3Skin(pos,nrm,jn,wt,att,ix,nv){const YC=-3.15,keep=[];for(let i=0;i<ix.length;i+=3)if(pos[ix[i]*3+1]>YC&&pos[ix[i+1]*3+1]>YC&&pos[ix[i+2]*3+1]>YC)keep.push(ix[i],ix[i+1],ix[i+2]);
   /* the open edge, once round */
   const key=v=>Math.round(pos[v*3]*2e3)+','+Math.round(pos[v*3+1]*2e3)+','+Math.round(pos[v*3+2]*2e3),id=new Map(),rep=v=>{const k=key(v);if(!id.has(k))id.set(k,v);return id.get(k)};
@@ -3886,7 +3906,7 @@ function h3Bones(fr,J,thumb){const G3=H3G,B=G3.B,I=G3.idx,out=new Float32Array(2
   /* the bones of the palm point to their knuckles, wherever these have gone: the back of the hand gives with the fingers */
   [['index',2],['middle',3],['ring',4],['pinky',5]].forEach(([n,f])=>{const a=I[n+'-finger-metacarpal'],b=I[n+'-finger-phalanx-proximal'];put(a,h3RotTo(vnorm(vsub(B[b],B[a])),vnorm(vsub(loc(J[f][0]),B[a]))),B[a])});
   /* the forearm turns about the wrist */
-  {const A=v3(Math.sin(fr.arm),Math.cos(fr.arm),0),W=v3(...HB.wrist),Q=h3RotTo(v3(0,1,0),vnorm(v3(vdot(A,fr.R)*fr.s,vdot(A,fr.F),vdot(A,fr.Z)))),b=B[4];put(4,Q,vadd(W,m3v(Q,vsub(b,W))))}
+  {const w=fr.at(...HB.wrist),A=vnorm(v3(Math.sin(fr.arm),Math.cos(fr.arm),(w.z-1.35)/H3C.ARM)),W=v3(...HB.wrist),Q=h3RotTo(v3(0,1,0),vnorm(v3(vdot(A,fr.R)*fr.s,vdot(A,fr.F),vdot(A,fr.Z)))),b=B[4];put(4,Q,vadd(W,m3v(Q,vsub(b,W))))}
   return out}
 function h3GLDraw(cam,draws,y0,hh){const G3=H3G,gl=G3.gl,L=G3.loc;
   /* draw only the box around the hands (much less to fill and copy) */
@@ -3917,13 +3937,22 @@ function livePresence(H,t,dt){const last=H.groups[H.groups.length-1];let end=H.o
 function liveFlow(H,hand,t,fr,tips,info){const KS=['yaw','roll','pit','arm'],X={u:fr.O.x,d:fr.O.y,z:fr.O.z,tips:{},on:{}};for(const k of KS)X[k]=fr[k];for(let f=1;f<=5;f++)X.tips[f]=tips[f];
   if(H.X&&H.ver!==H.Xver){const o=H.X;H.e={u:o.u-X.u,d:o.d-X.d,z:o.z-X.z,tips:{}};for(const k of KS)H.e[k]=o[k]-X[k];for(let f=1;f<=5;f++)H.e.tips[f]=vsub(o.tips[f],tips[f]);H.te=H.Xt}
   H.Xver=H.ver;H.Xt=t;const e=H.e;if(e){const x=t-H.te,dec=q=>{const y=x/q;return y>9?0:(1+y)*Math.exp(-y)};const k=dec(H.slow||.03),k2=dec((H.slow||.03)*2);
-    if(k2<.002)H.e=null;else{X.u+=e.u*k;X.d+=e.d*k;X.z+=e.z*k;for(const q of KS)X[q]+=e[q]*k2;for(let f=1;f<=5;f++)X.tips[f]=vadd(tips[f],vmul(e.tips[f],info[f].on?dec(.014):k))}}
+    if(k2<.002)H.e=null;else{X.u+=e.u*k;X.d+=e.d*k;X.z+=e.z*k;for(const q of KS)X[q]+=e[q]*k2;for(let f=1;f<=5;f++)X.tips[f]=vadd(tips[f],vmul(e.tips[f],info[f].on&&!H.rest?dec(.014):k))}}
   H.X=X;return {tips:X.tips,fr:h3Set(hand,v3(X.u,X.d,X.z),X,fr.P)}}
+/* two hands close together: free thumbs are drawn in, the hands lean away from each other, and when there is still no room the right hand
+   goes over the left: higher and further in, the left flatter and nearer the player. It works from where both plans are, so it comes and goes smoothly. */
+const H3A={L:{th:0,ov:0,t:-9},R:{th:0,ov:0,t:-9}};
+function h3Other(hand,t){const o=hand==='L'?'R':'L',P=SONG.notes.length?h3Plan(o):LIVEH[o]&&LIVEH[o].P;if(!P||!P.kf||!P.kf.length)return null;const al=SONG.notes.length?h3Presence(P,t):LIVEH[o].a;if(al<.05)return null;return {P,al,u:h3HandAt(P,t).u}}
+function h3Apart(hand,st,t){const A=H3A[hand],now=T(),s=hand==='R'?1:-1,o=h3Other(hand,t);let th=0,ov=0;if(o){const d=(st.u-o.u)*s;/* between the middle knuckles; negative: crossed */
+    const E=o.P.ev[1];let busy=0;for(let i=0,lo=0,hi=E.length;;){while(lo<hi){const m=(lo+hi)>>1;if(E[m].on<=t+.3)lo=m+1;else hi=m}const e=E[lo-1];if(e&&!e.gh&&e.off>t-.15)busy=Math.abs(WU[e.m]-o.u);break}
+    th=sstep((6.9+(busy>3?busy-3:0)-d)/2)*o.al;ov=sstep((4.5-d)/1.9)*o.al}
+  const k=now-A.t>.3||now<A.t?1:1-Math.exp(-(now-A.t)/.05);A.t=now;A.th+=(th-A.th)*k;A.ov+=(ov-A.ov)*k;return A}
 /* where one hand and its fingertips are right now: from the plan in a song, from the keys you hold in free play */
 function h3Pose(hand,dt){const songMode=SONG.notes.length>0;let t=SONG.time,H=null;let fr,tips={},info={};
     let alpha=1,P;if(songMode){P=h3Plan(hand);if(!P||!P.kf.length)return null;alpha=h3Presence(P,t)*outHands()}
     else{H=liveSync(hand);P=H.P;if(!P)return null;t=T();alpha=livePresence(H,t,dt)}
-    if(alpha<=.01){if(H){H.X=null;H.e=null}return null}{const st=h3HandAt(P,Math.min(t,H?H.gh-.03:1e9));if(!st)return null;fr=h3Frame(hand,st);fr.P=P;
+    if(alpha<=.01){if(H){H.X=null;H.e=null}return null}{const st=h3HandAt(P,Math.min(t,H?H.gh-.03:1e9));if(!st)return null;const ap=h3Apart(hand,st,t);if(ap.ov>.001){const o=ap.ov,s=hand==='R'?1:-1;st.u+=s*.35*o;st.sink+=hand==='R'?-1.15*o:.35*o;st.d+=hand==='R'?.7*o:-.75*o;st.pit+=hand==='R'?-.16*o:.08*o;st.roll+=hand==='R'?0:.05*o}
+      fr=h3Frame(hand,st);fr.P=P;fr.tuck=ap.th;
       for(let f=1;f<=5;f++){const T=h3Tip(P,f,t,fr);tips[f]=T.p;info[f]=T}
       const ax=v3(Math.cos(fr.yaw)*fr.s,-Math.sin(fr.yaw)*fr.s,0),pos=f=>(tips[f].x-fr.O.x)*ax.x+(tips[f].y-fr.O.y)*ax.y,fx=f=>info[f].on?1:Math.max(info[f].w||0,info[f].lift||0,info[f].rel||0),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
       /* fingers are not independent: the ring finger opens with the little finger, the long ones follow the thumb a little */
@@ -3937,10 +3966,10 @@ function h3Pose(hand,dt){const songMode=SONG.notes.length>0;let t=SONG.time,H=nu
       for(let pass=0;pass<3;pass++)for(let f=3;f<=5;f++){const gap=pos(f)-pos(f-1),need=.74;if(gap<need){const sh=need-gap,a=1-fx(f),b=1-fx(f-1),tot=a+b;if(tot<.02)continue;tips[f]=vadd(tips[f],vmul(ax,sh*a/tot));tips[f-1]=vadd(tips[f-1],vmul(ax,-sh*b/tot))}}}
     if(H){const F=liveFlow(H,hand,t,fr,tips,info);fr=F.fr;tips=F.tips}
     else{/* a song: only when its plan is made again (an ending, a new size), or it jumps back a little */const Q=H3.song[hand]||(H3.song[hand]={ver:0,Xver:0,X:null,e:null,P:null,t:0});const now=T(),jump=Math.abs(t-Q.t)>.35;if(P!==Q.P||(jump&&Math.abs(t-Q.t)<3)){Q.P=P;Q.ver++}else if(jump)Q.X=null;if(now-(Q.now||0)>.3)Q.X=null;Q.now=now;Q.t=t;
-      Q.P=P;Q.slow=.055;const F=liveFlow(Q,hand,now,fr,tips,info);fr=F.fr;tips=F.tips;
+      Q.P=P;/* a hand that has just stopped playing (an ending) stays where it is */const O=SONG.out,rs=O&&(O.style==='right'&&hand==='L'||O.style==='fade'&&hand==='R');Q.slow=rs?(O.style==='right'?1e6:.3):.055;Q.rest=rs;const F=liveFlow(Q,hand,now,fr,tips,info);fr=F.fr;tips=F.tips;
       /* leaving the keys at the end: the wrist goes up first and the fingers follow */
       const up=outLift();if(up>0){const aw=outAway(),O=vadd(fr.O,v3(0,-.35*up-6.5*aw,1.5*up)),f0=fr;fr={...f0,O,at:(a,b,z)=>vadd(O,vadd(vmul(f0.R,a*f0.s),vadd(vmul(f0.F,b),vmul(f0.Z,z))))};for(let f=1;f<=5;f++){info[f].on=0;info[f].soon=9;tips[f]=vadd(tips[f],v3(0,-.35*up-6.5*aw,(H3C.TRAVEL+1.15)*up))}}}
-    const J={};for(let f=2;f<=5;f++)J[f]=h3Finger(f,h3Base(f,tips[f],fr,info[f].h),vadd(tips[f],v3(0,0,HB.pad[f])),fr);const thumb=h3Thumb(h3Base(1,tips[1],fr),vadd(tips[1],v3(0,0,HB.pad[1])),fr);
+    const J={};for(let f=2;f<=5;f++)J[f]=h3Finger(f,h3Base(f,tips[f],fr,info[f].h),vadd(tips[f],v3(0,0,HB.pad[f])),fr,.1+.2*Math.max(0,Math.min(1,((info[f].h??.36)+.05)/.45)));const thumb=h3Thumb(h3Base(1,tips[1],fr),vadd(tips[1],v3(0,0,HB.pad[1])),fr,(g=>Math.min(g(1),Math.max(g(5),g(4))))(f=>info[f].on?1:Math.max(info[f].rel||0,info[f].w||0)));
     return {hand,fr,J,thumb,info,alpha,tips}}
 function drawRealHands(c){const {kbTop,kbH,ww,sc}=G;const cam=h3Cam(),dt=Math.min(HANDS.dt||.016,.05);
   const draws=[];
@@ -3972,10 +4001,11 @@ function drawRealHands(c){const {kbTop,kbH,ww,sc}=G;const cam=h3Cam(),dt=Math.mi
    end is looked for in the next few seconds (the start of a bar, a long note, a chord that sounds at rest), and the way there is played:
    - rit:    both hands slow down and get softer, and the last chord is laid down and left to ring
    - melody: the left hand sets one last low note and lets go; the tune goes on alone, slower and slower, and stops on a note at rest
+   - right:  the left hand simply stops; the right goes on by itself, slows down and ends, with nothing under it
    - fade:   the tune stops and the accompaniment dies away under it
    The slowing follows the curve measured in recorded performances (Friberg & Sundberg 1999: like a runner coming to a stop). Then the keys
    are held, let go, and the pedal comes up slowly. The song waits at the bar it ended on, and starts again gently from there. */
-const OUTN={auto:'عازف حقيقي (ينوّع)',rit:'يبطّي ويختم',melody:'يترك اليسار ويكمّل اللحن',fade:'يخفّ لين يتلاشى',soft:'ناعم وسريع',cut:'فوري'};
+const OUTN={auto:'عازف حقيقي (ينوّع)',rit:'يبطّي ويختم',melody:'يترك اليسار ويكمّل اللحن',right:'يختم باليمين لحالها',fade:'يخفّ لين يتلاشى',soft:'ناعم وسريع',cut:'فوري'};
 const stopStyle=()=>{const v=store.get('stopStyle',store.get('softStop',true)===false?'cut':'auto');return OUTN[v]?v:'auto'};
 /* the note the piece is at home on: from how often each note is heard (Krumhansl's key profiles) */
 function outTonic(){if(SONG._tonic&&SONG._tonic.n===SONG.notes)return SONG._tonic.k;const h=new Float64Array(12);for(const n of SONG.notes)h[n.m%12]+=Math.min(2,n.d);
@@ -3992,14 +4022,16 @@ function outPlace(t){const N=SONG.notes,eff=SONG.rate||1,A=t+.9*eff,B=Math.min(t
   return best&&best.g}
 function outStart(style){const t=SONG.time,g=outPlace(t);if(!g)return false;const N=SONG.notes;let end=g.t;for(const n of g.n)end=Math.max(end,n.t);
   const mid=[];for(let i=SONG.idx;i<N.length&&N[i].t<g.t-.02;i++)mid.push(N[i]);const R=mid.filter(n=>n.h==='R'),L=mid.filter(n=>n.h==='L'),tune=g.n.some(n=>n.h==='R')&&R.length>=2;
-  if(style==='auto'){const can=['rit'];if(tune&&L.length>=2)can.push('melody','melody');if(L.length>=4&&g.n.some(n=>n.h==='L'))can.push('fade');const last=store.get('stopLast','');const o=can.filter(x=>x!==last);style=(o.length?o:can)[Math.random()*(o.length||can.length)|0];store.set('stopLast',style)}
-  if(style==='melody'&&!tune)style='rit';if(style==='fade'&&(!g.n.some(n=>n.h==='L')||L.length<4))style='rit';/* nothing to fade under */
-  const O={style,t0:t,tg:end+.001,first:g.t,T0:T(),w:style==='melody'?.42:style==='fade'?.5:.46,q:2.4,phase:0,play:new Set(),hold:new Set()};
+  if(style==='auto'){const can=['rit'];if(tune&&L.length>=2)can.push('melody','right','right');if(L.length>=4&&g.n.some(n=>n.h==='L'))can.push('fade');const last=store.get('stopLast','');const o=can.filter(x=>x!==last);style=(o.length?o:can)[Math.random()*(o.length||can.length)|0];store.set('stopLast',style)}
+  if((style==='melody'||style==='right')&&!tune)style='rit';if(style==='fade'&&(!g.n.some(n=>n.h==='L')||L.length<4))style='rit';/* nothing to fade under */
+  const O={style,t0:t,tg:end+.001,first:g.t,T0:T(),w:style==='melody'||style==='right'?.42:style==='fade'?.5:.46,q:2.4,phase:0,play:new Set(),hold:new Set()};
   const top=(H)=>{const by=new Map();H.forEach(n=>{const k=Math.round(n.t*20);const o=by.get(k);if(!o||n.m>o.m)by.set(k,n)});return new Set(by.values())};
   if(style==='rit'){mid.forEach(n=>O.play.add(n));g.n.forEach(n=>{O.play.add(n);O.hold.add(n)})}
   else if(style==='melody'){/* one last low note, on the next bass note that comes; then the tune alone */
     let bs=null;for(const n of L)if(n.t<t+1.1*SONG.rate&&(!bs||n.m<bs.m-2))bs=n;if(bs){O.play.add(bs);O.hold.add(bs);O.bass=bs;L.forEach(n=>{if(n.t<bs.t)O.play.add(n)})}
     top(R).forEach(n=>O.play.add(n));R.forEach(n=>{if(n.t<t+.35)O.play.add(n)});const tp=g.n.filter(n=>n.h==='R').reduce((a,b)=>!a||b.m>a.m?b:a,null);if(tp){O.play.add(tp);O.hold.add(tp)}}
+  else if(style==='right'){/* what the left hand is just about to play still sounds, then nothing */
+    L.forEach(n=>{if(n.t<t+.12*SONG.rate)O.play.add(n)});R.forEach(n=>O.play.add(n));g.n.forEach(n=>{if(n.h==='R'){O.play.add(n);O.hold.add(n)}})}
   else{L.forEach(n=>O.play.add(n));R.forEach(n=>{if(n.t<t+.3)O.play.add(n)});g.n.forEach(n=>{if(n.h==='L'){O.play.add(n);O.hold.add(n)}})}
   SONG.out=O;/* the hands follow only what is really played */
   O.full={L:HANDS.groups.L,R:HANDS.groups.R};for(const h of ['L','R'])HANDS.groups[h]=(O.full[h]||[]).map(q=>{if(q.t<t-.02)return q;const n=q.n.filter(x=>O.play.has(x));if(n.length===q.n.length)return q;return n.length?{...q,n,use:(q.use||q.n).filter(x=>O.play.has(x))}:null}).filter(q=>q&&(q.t<t-.02||q.t<=O.tg)&&(!q.use||q.use.length));
@@ -4010,7 +4042,7 @@ function outRate(O){if(O.phase)return O.w*Math.exp(-(T()-O.T1)/.3);const x=outX(
 /* starting again: from a little under tempo and a little softer, for about a second */
 const inX=()=>SONG.inAt==null?1:Math.max(0,Math.min(1,(T()-SONG.inAt)/1.1));
 function songPace(){const O=SONG.out;if(O)return outRate(O);if(SONG.inAt!=null){const x=inX();if(x>=1)SONG.inAt=null;return .86+.14*x*x*(3-2*x)}return 1}
-function songVel(n){let v=n.v||.7;const O=SONG.out;if(O){const x=Math.max(0,Math.min(1,(n.t-O.t0)/Math.max(.2,O.first-O.t0)));const d=O.style==='fade'?.62:O.style==='melody'?(n.h==='R'?.3:.12):.42;v*=1-d*x;if(O.style==='melody'&&n.h==='R')v*=1.04-.04*x;return Math.max(.12,v)}
+function songVel(n){let v=n.v||.7;const O=SONG.out;if(O){const x=Math.max(0,Math.min(1,(n.t-O.t0)/Math.max(.2,O.first-O.t0)));const d=O.style==='fade'?.62:O.style==='melody'?(n.h==='R'?.3:.12):O.style==='right'?.34:.42;v*=1-d*x;if(O.style==='melody'&&n.h==='R')v*=1.04-.04*x;return Math.max(.12,v)}
   if(SONG.inAt!=null)v*=.8+.2*inX();return v}
 const outSkips=n=>SONG.out&&!SONG.out.play.has(n);
 /* the last chord goes down from the bottom up, not all at one instant */

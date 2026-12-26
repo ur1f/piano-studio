@@ -664,11 +664,16 @@ function kbTopShade(c){const st=S.kbStyle;if(st==='warm'&&window.WARM)return WAR
 function kbBase(){const key=[S.kbStyle,CW,CH,G.kbTop,G.kbH,G.handH,G.lo,G.hi,G.ww,G.camL,S.names,S.c1,S.c2].join('|');if(KBC.key===key&&KBC.cv)return KBC.cv;
   const cv2=KBC.cv||document.createElement('canvas');cv2.width=CW;cv2.height=CH;const c=cv2.getContext('2d');c.clearRect(0,0,CW,CH);kbCase(c);
   for(let m=G.lo;m<=G.hi;m++)if(!isBlack(m))kbWhite(c,m,null,false);for(let m=G.lo;m<=G.hi;m++)if(isBlack(m))kbBlack(c,m,null,false);kbTopShade(c);KBC.cv=cv2;KBC.key=key;return cv2}
+/* with the real hands shown: a key whose finger has gone on to another place comes up and keeps only a faint colour while its sound is still held
+   (that is what the pedal does at a piano) */
+const KBH=.24;
+function kbHold(m,songMode){const l=live.get(m);if(!songMode||(l&&l.src!=='play')||SONG.need.has(m)||!S.hands||S.handStyle!=='real'||!SONG.sounding.has(m))return 1;const q=h3Holds(SONG.keyH&&SONG.keyH.get(m)||'R',m,SONG.time);return q>=1?1:KBH+(1-KBH)*q}
+function kbKey(draw,c,m,songMode){const col=kbPressedCol(m,songMode),need=songMode&&SONG.need.has(m),q=col?kbHold(m,songMode):1;if(q<1){draw(c,m,null,need);c.save();c.globalAlpha*=q;draw(c,m,col,false);c.restore()}else draw(c,m,col,need)}
 function drawKeyboard(c,songMode,light,full){const top=G.kbTop-G.kbH*(S.kbStyle==='grand'?.2:.12);if(full){kbCase(c);for(let m=G.lo;m<=G.hi;m++)if(!isBlack(m))kbWhite(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m));for(let m=G.lo;m<=G.hi;m++)if(isBlack(m))kbBlack(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m));kbTopShade(c);return}
   const base=kbBase();c.drawImage(base,0,top,CW,CH-top,0,top,CW,CH-top);
   const act=new Set();live.forEach((v,m)=>act.add(m));if(songMode){SONG.sounding.forEach((v,m)=>{if(songLit(m))act.add(m)});SONG.need.forEach((v,m)=>act.add(m))}if(!act.size)return;
-  const blacks=new Set();act.forEach(m=>{if(m<G.lo||m>G.hi)return;if(isBlack(m))blacks.add(m);else{kbWhite(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m));[m-1,m+1].forEach(b=>{if(b>=G.lo&&b<=G.hi&&isBlack(b))blacks.add(b)})}});
-  blacks.forEach(m=>kbBlack(c,m,kbPressedCol(m,songMode),songMode&&SONG.need.has(m)));if(act.size&&[...act].some(m=>!isBlack(m)))kbTopShade(c)}
+  const blacks=new Set();act.forEach(m=>{if(m<G.lo||m>G.hi)return;if(isBlack(m))blacks.add(m);else{kbKey(kbWhite,c,m,songMode);[m-1,m+1].forEach(b=>{if(b>=G.lo&&b<=G.hi&&isBlack(b))blacks.add(b)})}});
+  blacks.forEach(m=>kbKey(kbBlack,c,m,songMode));if(act.size&&[...act].some(m=>!isBlack(m)))kbTopShade(c)}
 /* tabs + style picker */
 $$('.tabs [data-tab]').forEach(b=>b.onclick=()=>{$$('.tabs [data-tab]').forEach(x=>{x.classList.toggle('sel',x===b);x.setAttribute('aria-selected',x===b)});$$('.tabp').forEach(p=>p.hidden=p.dataset.p!==b.dataset.tab)});
 function kbPreview(cv,style){cv.width=300;cv.height=150;const c=cv.getContext('2d');const sv={G,CW,CH,st:S.kbStyle,nm:S.names,hs:S.hands};

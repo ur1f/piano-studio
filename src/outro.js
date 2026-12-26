@@ -3,10 +3,11 @@
    end is looked for in the next few seconds (the start of a bar, a long note, a chord that sounds at rest), and the way there is played:
    - rit:    both hands slow down and get softer, and the last chord is laid down and left to ring
    - melody: the left hand sets one last low note and lets go; the tune goes on alone, slower and slower, and stops on a note at rest
+   - right:  the left hand simply stops; the right goes on by itself, slows down and ends, with nothing under it
    - fade:   the tune stops and the accompaniment dies away under it
    The slowing follows the curve measured in recorded performances (Friberg & Sundberg 1999: like a runner coming to a stop). Then the keys
    are held, let go, and the pedal comes up slowly. The song waits at the bar it ended on, and starts again gently from there. */
-const OUTN={auto:'عازف حقيقي (ينوّع)',rit:'يبطّي ويختم',melody:'يترك اليسار ويكمّل اللحن',fade:'يخفّ لين يتلاشى',soft:'ناعم وسريع',cut:'فوري'};
+const OUTN={auto:'عازف حقيقي (ينوّع)',rit:'يبطّي ويختم',melody:'يترك اليسار ويكمّل اللحن',right:'يختم باليمين لحالها',fade:'يخفّ لين يتلاشى',soft:'ناعم وسريع',cut:'فوري'};
 const stopStyle=()=>{const v=store.get('stopStyle',store.get('softStop',true)===false?'cut':'auto');return OUTN[v]?v:'auto'};
 /* the note the piece is at home on: from how often each note is heard (Krumhansl's key profiles) */
 function outTonic(){if(SONG._tonic&&SONG._tonic.n===SONG.notes)return SONG._tonic.k;const h=new Float64Array(12);for(const n of SONG.notes)h[n.m%12]+=Math.min(2,n.d);
@@ -23,14 +24,16 @@ function outPlace(t){const N=SONG.notes,eff=SONG.rate||1,A=t+.9*eff,B=Math.min(t
   return best&&best.g}
 function outStart(style){const t=SONG.time,g=outPlace(t);if(!g)return false;const N=SONG.notes;let end=g.t;for(const n of g.n)end=Math.max(end,n.t);
   const mid=[];for(let i=SONG.idx;i<N.length&&N[i].t<g.t-.02;i++)mid.push(N[i]);const R=mid.filter(n=>n.h==='R'),L=mid.filter(n=>n.h==='L'),tune=g.n.some(n=>n.h==='R')&&R.length>=2;
-  if(style==='auto'){const can=['rit'];if(tune&&L.length>=2)can.push('melody','melody');if(L.length>=4&&g.n.some(n=>n.h==='L'))can.push('fade');const last=store.get('stopLast','');const o=can.filter(x=>x!==last);style=(o.length?o:can)[Math.random()*(o.length||can.length)|0];store.set('stopLast',style)}
-  if(style==='melody'&&!tune)style='rit';if(style==='fade'&&(!g.n.some(n=>n.h==='L')||L.length<4))style='rit';/* nothing to fade under */
-  const O={style,t0:t,tg:end+.001,first:g.t,T0:T(),w:style==='melody'?.42:style==='fade'?.5:.46,q:2.4,phase:0,play:new Set(),hold:new Set()};
+  if(style==='auto'){const can=['rit'];if(tune&&L.length>=2)can.push('melody','right','right');if(L.length>=4&&g.n.some(n=>n.h==='L'))can.push('fade');const last=store.get('stopLast','');const o=can.filter(x=>x!==last);style=(o.length?o:can)[Math.random()*(o.length||can.length)|0];store.set('stopLast',style)}
+  if((style==='melody'||style==='right')&&!tune)style='rit';if(style==='fade'&&(!g.n.some(n=>n.h==='L')||L.length<4))style='rit';/* nothing to fade under */
+  const O={style,t0:t,tg:end+.001,first:g.t,T0:T(),w:style==='melody'||style==='right'?.42:style==='fade'?.5:.46,q:2.4,phase:0,play:new Set(),hold:new Set()};
   const top=(H)=>{const by=new Map();H.forEach(n=>{const k=Math.round(n.t*20);const o=by.get(k);if(!o||n.m>o.m)by.set(k,n)});return new Set(by.values())};
   if(style==='rit'){mid.forEach(n=>O.play.add(n));g.n.forEach(n=>{O.play.add(n);O.hold.add(n)})}
   else if(style==='melody'){/* one last low note, on the next bass note that comes; then the tune alone */
     let bs=null;for(const n of L)if(n.t<t+1.1*SONG.rate&&(!bs||n.m<bs.m-2))bs=n;if(bs){O.play.add(bs);O.hold.add(bs);O.bass=bs;L.forEach(n=>{if(n.t<bs.t)O.play.add(n)})}
     top(R).forEach(n=>O.play.add(n));R.forEach(n=>{if(n.t<t+.35)O.play.add(n)});const tp=g.n.filter(n=>n.h==='R').reduce((a,b)=>!a||b.m>a.m?b:a,null);if(tp){O.play.add(tp);O.hold.add(tp)}}
+  else if(style==='right'){/* what the left hand is just about to play still sounds, then nothing */
+    L.forEach(n=>{if(n.t<t+.12*SONG.rate)O.play.add(n)});R.forEach(n=>O.play.add(n));g.n.forEach(n=>{if(n.h==='R'){O.play.add(n);O.hold.add(n)}})}
   else{L.forEach(n=>O.play.add(n));R.forEach(n=>{if(n.t<t+.3)O.play.add(n)});g.n.forEach(n=>{if(n.h==='L'){O.play.add(n);O.hold.add(n)}})}
   SONG.out=O;/* the hands follow only what is really played */
   O.full={L:HANDS.groups.L,R:HANDS.groups.R};for(const h of ['L','R'])HANDS.groups[h]=(O.full[h]||[]).map(q=>{if(q.t<t-.02)return q;const n=q.n.filter(x=>O.play.has(x));if(n.length===q.n.length)return q;return n.length?{...q,n,use:(q.use||q.n).filter(x=>O.play.has(x))}:null}).filter(q=>q&&(q.t<t-.02||q.t<=O.tg)&&(!q.use||q.use.length));
@@ -41,7 +44,7 @@ function outRate(O){if(O.phase)return O.w*Math.exp(-(T()-O.T1)/.3);const x=outX(
 /* starting again: from a little under tempo and a little softer, for about a second */
 const inX=()=>SONG.inAt==null?1:Math.max(0,Math.min(1,(T()-SONG.inAt)/1.1));
 function songPace(){const O=SONG.out;if(O)return outRate(O);if(SONG.inAt!=null){const x=inX();if(x>=1)SONG.inAt=null;return .86+.14*x*x*(3-2*x)}return 1}
-function songVel(n){let v=n.v||.7;const O=SONG.out;if(O){const x=Math.max(0,Math.min(1,(n.t-O.t0)/Math.max(.2,O.first-O.t0)));const d=O.style==='fade'?.62:O.style==='melody'?(n.h==='R'?.3:.12):.42;v*=1-d*x;if(O.style==='melody'&&n.h==='R')v*=1.04-.04*x;return Math.max(.12,v)}
+function songVel(n){let v=n.v||.7;const O=SONG.out;if(O){const x=Math.max(0,Math.min(1,(n.t-O.t0)/Math.max(.2,O.first-O.t0)));const d=O.style==='fade'?.62:O.style==='melody'?(n.h==='R'?.3:.12):O.style==='right'?.34:.42;v*=1-d*x;if(O.style==='melody'&&n.h==='R')v*=1.04-.04*x;return Math.max(.12,v)}
   if(SONG.inAt!=null)v*=.8+.2*inX();return v}
 const outSkips=n=>SONG.out&&!SONG.out.play.has(n);
 /* the last chord goes down from the bottom up, not all at one instant */
